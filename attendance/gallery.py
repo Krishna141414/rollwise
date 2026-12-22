@@ -80,7 +80,7 @@ def cache_key(session_id: int, part: str = "gallery") -> str:
 
 
 def forget_session(session_id: int) -> None:
-    cache.delete_many([cache_key(session_id, part) for part in ("gallery", "live", "strangers")])
+    cache.delete_many([cache_key(session_id, part) for part in ("gallery", "live", "strangers", "turns")])
 
 
 def forget_galleries() -> None:

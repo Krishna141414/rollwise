@@ -32,7 +32,9 @@ function addRow(listName, title, details, pill, id) {
 function addMark(mark) {
   let how = "marked by hand";
   if (mark.method === "Face") {
-    how = `match ${mark.score.toFixed(2)}${mark.liveness === "Yes" ? "" : ", liveness not checked"}`;
+    how = `match ${mark.score.toFixed(2)}`;
+    if (mark.turn_score !== null) how += `, turn match ${mark.turn_score.toFixed(2)}`; // only in demo mode
+    if (mark.liveness !== "Yes") how += ", liveness not checked";
   }
   addRow("marked", mark.name, `${mark.roll}, ${mark.time}, ${how}`, mark.status, mark.id);
 }

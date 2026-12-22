@@ -13,8 +13,9 @@ from students.models import Student
 
 from . import face_engine
 from .camera import is_dark
-from .gallery import cache_key, class_gallery
-from .liveness import CENTRED, FRAMES_TO_LOCK, Event, LivenessCheck, SeenFace, Step
+from .enrolment import POSES
+from .gallery import Gallery, cache_key, class_gallery
+from .liveness import CENTRED, FRAMES_TO_LOCK, SAME_PLACE, Event, LivenessCheck, SeenFace, Step, overlap
 from .models import Attendance, AttendanceSession
 from .services import mark_by_face, students_of_class
 
@@ -29,15 +30,18 @@ FAILURES_BEFORE_HELP = 3
 PAUSE_SECONDS = 3
 READING_SECONDS = 2.5
 KEEP_STATE_SECONDS = 60
-KEEP_STRANGERS_SECONDS = 12 * 60 * 60
+KEEP_LISTS_SECONDS = 12 * 60 * 60
 
 TOO_DARK = "It's too dark to see a face. Turn on a light"
 FAILED = {
     Event.WRONG_WAY: "That was the other way",
     Event.TOO_SLOW: "No head turn seen in time",
     Event.SECOND_FACE: "Someone else came into view",
-    Event.OTHER_FACE: "A different face came back",
+    Event.OTHER_FACE: "A different face came into view",
+    Event.NOT_MATCHED: "The face stopped matching",
+    Event.TURN_NOT_MATCHED: "The turned face didn't match",
     Event.LEFT: "The face left the picture",
+    Event.JUMPED: "The face jumped to another place",
 }
 
 
@@ -70,11 +74,15 @@ class View:
     session: AttendanceSession
     picture: np.ndarray
     faces: list[dict]  # near enough to use, each with "student" and "match"
+    gallery: Gallery
     too_far: bool
-    nobody_registered: bool
     now: float
     marked: list[Attendance] = field(default_factory=list)
     strangers: list[dict] = field(default_factory=list)
+
+    @property
+    def nobody_registered(self) -> bool:
+        return not self.gallery.owner_ids
 
 
 def process_picture(session: AttendanceSession, picture: np.ndarray, now: float | None = None) -> dict:
@@ -106,7 +114,15 @@ def look(session: AttendanceSession, picture: np.ndarray, now: float) -> View:
         settings.FACE_MATCH_THRESHOLD, settings.FACE_MATCH_MARGIN,
     )
     faces = [face | {"student": student, "match": score} for face, (student, score) in zip(near, matches)]
-    return View(session, picture, faces, len(found) > len(near), not gallery.owner_ids, now)
+    return View(session, picture, faces, gallery, len(found) > len(near), now)
+
+
+def turn_match(gallery: Gallery, student: int, embedding: np.ndarray) -> float:
+    """How well a turned face matches the samples this student gave while turning left and right."""
+    samples = gallery.embeddings[np.array(gallery.owner_ids) == student]
+    if not len(samples):
+        return 0.0  # the consent was withdrawn during the check
+    return max(float(sample @ embedding) for sample, pose in zip(samples, POSES) if pose != "front")
 
 
 def one_by_one(state: LiveState, view: View) -> dict:
@@ -115,9 +131,15 @@ def one_by_one(state: LiveState, view: View) -> dict:
     if state.note:
         state.note = state.locked = None
 
-    event = state.check.see(
-        [SeenFace(face["student"], face["yaw"]) for face in view.faces], view.now, settings.LIVENESS_TURN
-    )
+    turning = state.check.student if state.check.step == Step.TURN else None
+    seen = [
+        SeenFace(
+            face["student"], face["yaw"], face["box"],
+            turn_match(view.gallery, turning, face["embedding"]) if turning else 0.0,
+        )
+        for face in view.faces
+    ]
+    event = state.check.see(seen, view.now, settings.LIVENESS_TURN, settings.FACE_TURN_THRESHOLD)
     if event == Event.LOCKED:
         state.locked = state.check.student
         row = view.session.attendance.filter(student=state.locked).first()
@@ -129,6 +151,8 @@ def one_by_one(state: LiveState, view: View) -> dict:
             view.session, state.locked, view.faces[0]["match"], Attendance.Liveness.PASSED
         )
         if created:
+            if settings.DEMO_MODE:
+                keep_turn_score(view.session, state.locked, state.check.turn_score)
             view.marked.append(row)
             state.tell(view.now, f"Marked present: {name_of(state.locked)}", "good")
         else:
@@ -203,7 +227,7 @@ def follow_strangers(state: LiveState, view: View, faces: list[dict]) -> bool:
     left = state.strangers
     state.strangers = []
     for face in faces:
-        stranger = next((old for old in left if overlap(old.box, face["box"]) > 0.3), None)
+        stranger = next((old for old in left if overlap(old.box, face["box"]) > SAME_PLACE), None)
         if stranger:
             left.remove(stranger)
             stranger.box, stranger.frames, stranger.missing = face["box"], stranger.frames + 1, 0
@@ -219,13 +243,6 @@ def follow_strangers(state: LiveState, view: View, faces: list[dict]) -> bool:
     return in_view
 
 
-def overlap(first: list[int], second: list[int]) -> float:
-    width = min(first[0] + first[2], second[0] + second[2]) - max(first[0], second[0])
-    height = min(first[1] + first[3], second[1] + second[3]) - max(first[1], second[1])
-    shared = max(width, 0) * max(height, 0)
-    return shared / (first[2] * first[3] + second[2] * second[3] - shared)
-
-
 def list_stranger(session: AttendanceSession, score: float) -> dict:
     """Only the time and the closest score are kept. There is no picture to keep."""
     entry = {
@@ -234,13 +251,25 @@ def list_stranger(session: AttendanceSession, score: float) -> dict:
         "too_close": score >= settings.FACE_MATCH_THRESHOLD,  # like two students at once
     }
     kept = [entry, *strangers_seen(session)][:STRANGERS_KEPT]
-    cache.set(cache_key(session.pk, "strangers"), kept, KEEP_STRANGERS_SECONDS)
+    cache.set(cache_key(session.pk, "strangers"), kept, KEEP_LISTS_SECONDS)
     return entry
 
 
 def strangers_seen(session: AttendanceSession) -> list[dict]:
     """Newest first. Kept in memory until the session closes or the server restarts."""
     return cache.get(cache_key(session.pk, "strangers"), [])
+
+
+def keep_turn_score(session: AttendanceSession, student_id: int, score: float) -> None:
+    """Only for tuning FACE_TURN_THRESHOLD, so it stays in memory like the list of strangers."""
+    key = cache_key(session.pk, "turns")
+    cache.set(key, cache.get(key, {}) | {student_id: round(score, 2)}, KEEP_LISTS_SECONDS)
+
+
+def turn_score(row: Attendance) -> float | None:
+    if not settings.DEMO_MODE:
+        return None
+    return cache.get(cache_key(row.session_id, "turns"), {}).get(row.student_id)
 
 
 def say(message: str, tone: str = "", by_hand: bool = False) -> dict:
@@ -278,6 +307,7 @@ def describe_mark(row: Attendance) -> dict:
         "status": row.attendance_status,
         "method": row.recognition_method,
         "score": row.confidence_score and round(row.confidence_score, 2),
+        "turn_score": turn_score(row),
         "liveness": row.liveness_passed,
         "time": date_format(timezone.localtime(row.recorded_date), "g:i A"),
     }

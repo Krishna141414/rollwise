@@ -4,9 +4,11 @@ import pytest
 from attendance import live, liveness
 from attendance.live import process_picture, strangers_seen
 from attendance.models import Attendance
-from attendance.services import close_session, mark_by_hand, start_session
+from attendance.services import (
+    close_session, give_consent, mark_by_hand, register_face, start_session, withdraw_consent,
+)
 
-from .made_up import draw_face
+from .made_up import draw_face, person
 
 pytestmark = pytest.mark.django_db
 
@@ -46,7 +48,7 @@ def test_one_by_one_marks_present_only_after_the_head_turn(session, student, enr
     assert answers[2]["faces"][0]["name"] == "Asha Verma" and answers[2]["faces"][0]["locked"]
     assert not Attendance.objects.exists()
 
-    assert show(session, face(9, 0.3))["message"] == "Now look back at the camera"
+    assert show(session, face(1, 0.3))["message"] == "Now look back at the camera"
     answer = show(session, face(1))
 
     row = Attendance.objects.get()
@@ -57,6 +59,101 @@ def test_one_by_one_marks_present_only_after_the_head_turn(session, student, enr
     assert answer["message"] == "Marked present: Asha Verma" and answer["tone"] == "good"
     assert [mark["name"] for mark in answer["marked"]] == ["Asha Verma"]
     assert answer["counts"] == {"present": 1, "class": 1}
+
+
+@pytest.mark.parametrize("helper_is_registered", [False, True])
+@pytest.mark.parametrize("helper_turns", [[0, 0.1, 0.2, 0.3, 0.3], [0.2, 0.3, 0.3], [0.3] * 8, [0.05, 0.3]])
+def test_another_person_can_not_turn_for_a_photo(
+    session, student, add_student, enrol, show, face, helper_is_registered, helper_turns
+):
+    enrol(student, 1)
+    if helper_is_registered:
+        enrol(add_student("0099"), 9)
+    for _ in range(3):
+        locked = show(session, face(1))
+    assert locked["turn"]
+    for yaw in helper_turns:
+        show(session, face(9, yaw))
+    for _ in range(2):
+        show(session, face(1))
+    assert not Attendance.objects.exists()
+
+
+@pytest.fixture
+def pass_check(show, face):
+    def pass_check(session, person=1, **turned):
+        for _ in range(3):
+            show(session, face(person))
+        show(session, face(person, 0.3, **turned))
+        return show(session, face(person))
+
+    return pass_check
+
+
+def test_the_turn_is_compared_with_the_turned_samples_not_the_straight_ones(session, student, admin, show, face):
+    give_consent(student, by=admin)
+    front, left, right = person(1), person(11), person(12)
+    register_face(student, [front, left, right, front, front], by=admin)
+    for turned, step in ((1, "Turn your head to your left"), (11, "Now look back at the camera")):
+        for _ in range(3):
+            show(session, face(1))
+        assert show(session, face(turned, 0.3))["message"] == step
+        show(session, wait=10)
+
+
+def test_a_turn_may_score_below_the_normal_limit(session, student, enrol, pass_check, face, settings):
+    settings.FACE_MATCH_THRESHOLD, settings.FACE_TURN_THRESHOLD = 0.5, 0.363
+    enrol(student, 1)
+    assert 0.363 < float(face(1, noise=2)["embedding"] @ person(1, noise=1 / 20)) < 0.5
+    assert pass_check(session, noise=2)["message"] == "Marked present: Asha Verma"
+    assert Attendance.objects.get().confidence_score > 0.9  # the straight face, not the turned one
+
+
+@pytest.mark.parametrize(
+    ("then", "message"),
+    [
+        ([{"person": 9, "yaw": 0.3}] * 5, "The turned face didn't match"),
+        ([{"person": 9}] * 2, "The face stopped matching"),
+        ([{"person": 1, "x": 420}], "The face jumped to another place"),
+        ([None], "The face left the picture"),
+    ],
+)
+def test_each_failed_check_says_why(session, student, enrol, show, face, then, message):
+    enrol(student, 1)
+    for _ in range(3):
+        show(session, face(1))
+    for details in then:
+        answer = show(session, *([face(**details)] if details else []))
+    assert message in answer["message"] and answer["tone"] == "wait"
+
+
+def test_withdrawing_consent_during_the_check_never_marks(session, student, enrol, show, face, admin):
+    enrol(student, 1)
+    for _ in range(3):
+        show(session, face(1))
+    withdraw_consent(student, by=admin)
+    for yaw in (0.3, 0.3, 0.3, 0.3, 0.3, 0):
+        show(session, face(1, yaw))
+    assert not Attendance.objects.exists()
+
+
+def test_demo_mode_shows_the_turn_match(session, student, enrol, pass_check, settings):
+    settings.DEMO_MODE = True
+    enrol(student, 1)
+    (mark,) = pass_check(session, noise=1)["marked"]
+    assert mark["score"] > 0.9 and 0.5 < mark["turn_score"] < 0.9
+    row = Attendance.objects.get()
+    assert live.describe_mark(row)["turn_score"] == mark["turn_score"]  # also after the page reloads
+    settings.DEMO_MODE = False
+    assert live.describe_mark(row)["turn_score"] is None
+
+
+def test_without_demo_mode_the_turn_match_is_not_kept(session, student, enrol, pass_check, settings):
+    settings.DEMO_MODE = False
+    enrol(student, 1)
+    (mark,) = pass_check(session)["marked"]
+    settings.DEMO_MODE = True
+    assert mark["turn_score"] is None and live.describe_mark(Attendance.objects.get())["turn_score"] is None
 
 
 def test_a_flat_photo_is_never_marked(session, student, enrol, show, face):
@@ -89,7 +186,7 @@ def test_the_result_stays_on_screen_long_enough_to_read(session, student, enrol,
 
 def test_the_next_person_never_carries_the_last_name(session, student, enrol, show, face):
     enrol(student, 1)
-    for shown in ([face(1)], [face(1)], [face(1)], [face(9, 0.3)], [face(1)]):
+    for shown in ([face(1)], [face(1)], [face(1)], [face(1, 0.3)], [face(1)]):
         answer = show(session, *shown)
     assert answer["faces"][0]["name"] == "Asha Verma"
     answer = show(session, face(9))
@@ -143,7 +240,7 @@ def test_a_stranger_in_the_dark_or_looking_away_is_not_listed(session, student, 
     enrol(student, 1)
     for _ in range(12):
         assert "too dark" in show(session, face(9), picture=draw_face(light=0.15))["message"]
-        show(session, face(9, 0.3), wait=0.2)
+        show(session, face(1, 0.3), wait=0.2)
     assert strangers_seen(session) == []
 
 

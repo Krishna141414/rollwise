@@ -1,5 +1,7 @@
 """Asks for a random head turn, so a photo held in front of the camera isn't marked.
 
+The turned face has to match the same student, so nobody else can turn their head for a photo.
+
 It doesn't stop a video of the student turning their head, or a good mask.
 """
 import secrets
@@ -9,7 +11,9 @@ from enum import Enum
 FRAMES_TO_LOCK = 3
 CENTRED = 0.12
 SECONDS_PER_STEP = 6
-MISSING_FRAMES_ALLOWED = 2  # the detector can lose a moving face for a moment
+STRAIGHT_FRAMES_TO_FAIL = 2  # nearly straight faces during the turn that aren't the locked student
+TURNED_FRAMES_TO_FAIL = 5  # fully turned faces that don't match
+SAME_PLACE = 0.3  # how much of the face box has to overlap from one picture to the next
 
 
 class Step(Enum):
@@ -25,13 +29,18 @@ class Event(Enum):
     TOO_SLOW = "too slow"
     SECOND_FACE = "second face"
     OTHER_FACE = "other face"
+    NOT_MATCHED = "not matched"
+    TURN_NOT_MATCHED = "turn not matched"
     LEFT = "left"
+    JUMPED = "jumped"
 
 
 @dataclass
 class SeenFace:
-    student: int | None
+    student: int | None  # by the normal limit, compared with the whole class
     yaw: float
+    box: list[int]
+    turn_match: float = 0.0  # against the left and right samples of the locked student
 
 
 @dataclass
@@ -42,24 +51,32 @@ class LivenessCheck:
     direction: str = ""  # the person's own left or right
     progress: float = 0.0  # how much of the asked turn is done, from 0 to 1
     deadline: float = 0.0
-    missing: int = 0
+    box: list[int] | None = None  # where the face was in the last picture
+    straight_misses: int = 0
+    turned_misses: int = 0
+    turn_score: float = 0.0  # the match that let the turn pass
     failures: int = 0  # in a row, for the same student
     failed_student: int | None = None
 
-    def see(self, faces: list[SeenFace], now: float, turn_limit: float) -> Event | None:
+    def see(self, faces: list[SeenFace], now: float, turn_limit: float, turn_threshold: float) -> Event | None:
         if self.step == Step.WAITING:
             return self._wait(faces, now)
         if len(faces) > 1:
             return self._fail(Event.SECOND_FACE)
         if now > self.deadline:
             return self._fail(Event.TOO_SLOW)
+        # Faces can be swapped while nobody is in view or between two places, so both start the check again.
         if not faces:
-            self.missing += 1
-            return self._fail(Event.LEFT) if self.missing > MISSING_FRAMES_ALLOWED else None
-        self.missing = 0
+            return self._fail(Event.LEFT)
+        face, last_box = faces[0], self.box
+        self.box = face.box
+        if overlap(last_box, face.box) < SAME_PLACE:
+            return self._fail(Event.JUMPED)
+        if face.student not in (None, self.student):
+            return self._fail(Event.OTHER_FACE)
         if self.step == Step.TURN:
-            return self._turn(faces[0], now, turn_limit)
-        return self._return(faces[0])
+            return self._turn(face, now, turn_limit, turn_threshold)
+        return self._return(face)
 
     def _wait(self, faces: list[SeenFace], now: float) -> Event | None:
         face = faces[0] if len(faces) == 1 else None
@@ -73,24 +90,32 @@ class LivenessCheck:
         if self.failed_student != self.student:
             self.failures, self.failed_student = 0, None
         self.step, self.direction = Step.TURN, secrets.choice(["left", "right"])
-        self.progress, self.missing, self.deadline = 0.0, 0, now + SECONDS_PER_STEP
+        self.box, self.straight_misses, self.turned_misses, self.turn_score = face.box, 0, 0, 0.0
+        self.progress, self.deadline = 0.0, now + SECONDS_PER_STEP
         return Event.LOCKED
 
-    def _turn(self, face: SeenFace, now: float, turn_limit: float) -> Event | None:
-        # A turned face scores lower, so who it is gets checked again when it comes back.
+    def _turn(self, face: SeenFace, now: float, turn_limit: float, turn_threshold: float) -> Event | None:
+        if abs(face.yaw) < CENTRED:
+            self.straight_misses = 0 if face.student else self.straight_misses + 1
+            if self.straight_misses >= STRAIGHT_FRAMES_TO_FAIL:
+                return self._fail(Event.NOT_MATCHED)
         turned = face.yaw if self.direction == "left" else -face.yaw
         self.progress = min(max(turned / turn_limit, 0.0), 1.0)
         if turned <= -turn_limit:
             return self._fail(Event.WRONG_WAY)
-        if turned >= turn_limit:
+        if turned < turn_limit:
+            return None
+        # A turned face scores lower, so it has its own limit.
+        if face.turn_match >= turn_threshold:
+            self.turn_score = face.turn_match
             self.step, self.deadline = Step.RETURN, now + SECONDS_PER_STEP
-        return None
+            return None
+        self.turned_misses += 1
+        return self._fail(Event.TURN_NOT_MATCHED) if self.turned_misses >= TURNED_FRAMES_TO_FAIL else None
 
     def _return(self, face: SeenFace) -> Event | None:
         if abs(face.yaw) >= CENTRED or face.student is None:
             return None
-        if face.student != self.student:
-            return self._fail(Event.OTHER_FACE)
         self.failures, self.failed_student = 0, None
         self.start_over()
         return Event.PASSED
@@ -103,3 +128,10 @@ class LivenessCheck:
 
     def start_over(self) -> None:
         self.step, self.student, self.frames, self.direction, self.progress = Step.WAITING, None, 0, "", 0.0
+
+
+def overlap(first: list[int], second: list[int]) -> float:
+    width = min(first[0] + first[2], second[0] + second[2]) - max(first[0], second[0])
+    height = min(first[1] + first[3], second[1] + second[3]) - max(first[1], second[1])
+    shared = max(width, 0) * max(height, 0)
+    return shared / (first[2] * first[3] + second[2] * second[3] - shared)

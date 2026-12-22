@@ -20,6 +20,20 @@
     <div><dt>Mobile</dt><dd>{{ student.user.mobile|default:"Not given" }}</dd></div>
   </dl>
   {% endcard %}
+  <section class="bento-card login-card" aria-labelledby="face-title">
+    <div>
+      <h2 id="face-title">Face {% if face %}{% pill "Registered" %}{% else %}{% pill "Not registered" %}{% endif %}</h2>
+      <p>
+        {% if face %}Registered on {{ face.registered_date|date:"j F Y" }}. Attendance can be taken with the camera.
+        {% elif consent %}Consent is recorded, but no face is registered yet. Attendance is marked by hand.
+        {% else %}Attendance is marked by hand. The student can also agree to use the camera.{% endif %}
+      </p>
+    </div>
+    <div class="login-card-actions">
+      {% url "face_register" student.pk as face_url %}
+      {% if face %}{% button "Manage face" icon="person-bounding-box" variant="secondary" href=face_url %}{% elif student.status == "Active" %}{% button "Register face" icon="person-bounding-box" variant="secondary" href=face_url %}{% endif %}
+    </div>
+  </section>
   <section class="bento-card login-card" aria-labelledby="login-title">
     <div>
       <h2 id="login-title">Login {% pill student.status %}</h2>

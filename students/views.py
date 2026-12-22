@@ -9,6 +9,7 @@ from django.views.decorators.cache import never_cache
 from django.views.generic import DetailView, FormView, ListView
 
 from accounts.mixins import AdminRequiredMixin, StudentRequiredMixin
+from attendance.services import current_consent, current_face
 from core.import_views import ExcelImportView, TemplateDownloadView, workbook_link
 from core.models import Status
 
@@ -71,6 +72,11 @@ def show_temporary_password(request, student: Student, temporary_password: str, 
 class StudentDetailView(AdminRequiredMixin, DetailView):
     queryset = Student.objects.select_related("user", "course", "department")
     template_name = "students/detail.html"
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            face=current_face(self.object), consent=current_consent(self.object), **kwargs
+        )
 
 
 class StudentEditView(AdminRequiredMixin, FormView):

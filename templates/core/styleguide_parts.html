@@ -1,0 +1,128 @@
+{% load ui %}
+<div class="guide" id="{{ theme }}" data-bs-theme="{{ theme }}">
+  <h2 class="guide-title">{{ theme|title }}</h2>
+
+  <section>
+    <h3>Colours</h3>
+    <ul class="swatches">
+      {% for name in sample.swatches %}<li><span class="swatch swatch-{{ name }}"></span>{{ name }}</li>{% endfor %}
+    </ul>
+  </section>
+
+  <section>
+    <h3>Type</h3>
+    <p class="guide-page-title">Page title, Bricolage Grotesque 28</p>
+    <h2>Card and section title, 18</h2>
+    <p>Body text, Figtree 15. The fee for semester 3 is ₹1,25,000.00.</p>
+    <p class="field-help">Small label, 13, in sentence case</p>
+  </section>
+
+  <section>
+    <h3>Buttons</h3>
+    <div class="guide-row">
+      {% button "Add student" icon="plus-lg" type="button" %}
+      {% button "Download template" icon="download" variant="secondary" type="button" %}
+      {% button "Cancel" variant="quiet" type="button" %}
+      {% button "Deactivate student" variant="danger" type="button" %}
+      <button class="btn btn-primary" type="button" disabled>Not available</button>
+      <button class="btn btn-primary" type="button" aria-disabled="true"><span class="spinner-border" aria-hidden="true"></span>Saving</button>
+    </div>
+  </section>
+
+  <section>
+    <h3>Status pills</h3>
+    <div class="guide-row">{% for status in sample.statuses %}{% pill status %}{% endfor %}</div>
+  </section>
+
+  <section>
+    <h3>Cards and numbers</h3>
+    <div class="bento">
+      {% card title="Today's attendance" span=5 link_text="All sessions" link_url="#"|add:theme %}
+      <dl class="stats">{% stat "Present" "46" %}{% stat "Absent" "8" %}{% stat "Sessions" "3" %}</dl>
+      {% endcard %}
+      {% card title="Fees collected" span=4 %}
+      <dl class="stats">{% stat "This year" "₹18,40,500" %}</dl>
+      {% endcard %}
+      {% card title="Students" span=3 %}
+      <dl class="stats">{% stat "Active" "60" %}</dl>
+      {% endcard %}
+    </div>
+  </section>
+
+  <section>
+    <h3>Filters and table</h3>
+    {% filter_bar %}{% for field in sample.filters %}{{ field.as_field_group }}{% endfor %}{% endfilter_bar %}
+    {% data_table caption="Sample fees" %}
+    <thead>
+      <tr>
+        <th scope="col">Student</th>
+        <th scope="col" class="col-more">Roll number</th>
+        <th scope="col" class="col-more">Course</th>
+        <th scope="col" class="col-more">Class</th>
+        <th scope="col" class="num col-more">Fee</th>
+        <th scope="col">Status</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for roll, name, course, class, fee, status in sample.rows %}
+      <tr>
+        <th scope="row">{{ name }}</th>
+        <td class="col-more">{{ roll }}</td>
+        <td class="col-more">{{ course }}</td>
+        <td class="col-more">{{ class }}</td>
+        <td class="num col-more">{{ fee }}</td>
+        <td>{% pill status %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    {% enddata_table %}
+    {% include "components/pagination.html" with page_obj=sample.page_obj %}
+  </section>
+
+  <section>
+    <h3>Form fields</h3>
+    <form class="guide-form" novalidate>
+      {% for field in sample.form %}{{ field.as_field_group }}{% endfor %}
+    </form>
+  </section>
+
+  <section>
+    <h3>Notices</h3>
+    {% notice "Liveness is not checked in group mode." %}
+    {% notice "Student added." tone="good" %}
+    {% notice "Low attendance: 68%. The limit is 75%." tone="wait" %}
+    <div class="notice notice-bad"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><p>This payment is ₹2,000 more than the pending ₹8,000. Enter ₹8,000 or less.</p></div>
+  </section>
+
+  <section>
+    <h3>Stepper</h3>
+    {% stepper sample.steps 3 %}
+  </section>
+
+  <section>
+    <h3>Upload box</h3>
+    {% upload_box sample.upload.file "Or drop it here. Excel .xlsx, up to 2 MB and 2,000 rows." %}
+  </section>
+
+  <section>
+    <h3>Empty state</h3>
+    {% empty_state "No sessions yet" "Start one to take attendance." icon="calendar-check" action_text="Start session" action_url="#"|add:theme %}
+  </section>
+
+  <section>
+    <h3>Messages</h3>
+    <div class="guide-toasts">{% for message in sample.messages %}{% toast message %}{% endfor %}</div>
+  </section>
+
+  <section>
+    <h3>Modal</h3>
+    {% button "Open the modal" variant="secondary" modal=theme|add:"-modal" %}
+    {% modal id=theme|add:"-modal" title="Deactivate Asha Verma?" %}
+    <div class="modal-body"><p>They won't be able to log in. Attendance, fees and results stay.</p></div>
+    <div class="modal-footer">
+      <button class="btn btn-quiet" type="button" data-bs-dismiss="modal">Cancel</button>
+      <button class="btn btn-danger" type="button" data-bs-dismiss="modal">Deactivate student</button>
+    </div>
+    {% endmodal %}
+  </section>
+</div>

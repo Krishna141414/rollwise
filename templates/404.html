@@ -1,0 +1,8 @@
+{% extends "plain.html" %}
+{% load ui %}
+{% block title %}Page not found{% endblock %}
+{% block content %}
+<h1>Page not found</h1>
+<p>The link may be old, or the address may have a typing mistake.</p>
+<div>{% url "home" as home_url %}{% button "Go to the start page" variant="secondary" href=home_url %}</div>
+{% endblock %}

@@ -1,10 +1,12 @@
 # Progress
 
-**Phase 1 (data models and login): done, 22 December 2026.**
+**Phase 2 (design shell): built and checked, 22 December 2026. Waiting at STOP 1 for Krishna's okay on the look.**
 
 ## Next step
 
-Start Phase 2, the design shell, which ends at STOP 1 (login page and style guide need approval). Read `docs/DESIGN_SYSTEM.md` fully first. The Phase 1 templates are plain on purpose and get replaced there. Phase 2 must also add its own 403, 404 and 500 pages.
+STOP 1: Krishna looks at `/login/` and `/styleguide/` in both themes. Make any changes he asks for first.
+
+After his okay, start Phase 3 (academics, students, Excel import). Read `docs/PRD.md` (ACAD, STU, XL), `docs/ARCHITECTURE.md` section 3, `docs/DESIGN_SYSTEM.md`, `docs/CODE_STYLE.md` and the Excel part of `docs/TESTING.md`. Ponytail: full for backend, off for templates.
 
 ## Decisions
 
@@ -13,11 +15,27 @@ Start Phase 2, the design shell, which ends at STOP 1 (login page and style guid
 
 ## Notes for later phases
 
+- **All screens:** the shared parts are tags in `core/templatetags/ui.py` (`{% load ui %}`), and `/styleguide/` shows each one. Form fields use `{{ form.name.as_field_group }}`. Pages extend `base.html`, and need both the `title` and the `heading` block.
+- **All screens:** the sidebar shows a page without a link until its URL name exists. The names are in `core/navigation.py`: `student_list`, `academics`, `attendance`, `fees`, `question_bank`, `paper_list`, `results`, `feedback`, `reports`, `how_it_works`, `my_attendance`, `my_fees`, `my_results`, `my_feedback`, `profile`. Remove the `NoReverseMatch` fallback after Phase 9.
+- **Tables:** give a column the class `col-more` to move it behind a button on phones.
+- **Forms:** `ui.js` blocks a second click on every POST form until the next page loads. A POST that answers with a file download never loads a page, so its button would stay busy. Use a link for downloads, or handle that case.
+- **Phase 8:** the count-up effect for dashboard numbers is not built yet. The two dashboards only have an empty state.
+- **Phase 10:** `runserver` doesn't serve static files with `DEBUG=False`, so checking that mode needs a way to serve them.
 - **Phase 3:** `create_student` and `set_student_status` in `students/services.py` already exist and are tested. Use them for the form and the Excel import. They leave checking the email and tidying the text (spaces, upper-case section) to the form.
 - **Phase 4:** `CSRF_COOKIE_HTTPONLY` is on, so `camera.js` can't read the CSRF cookie. It must read the token from the page.
 - **Phase 4:** a student marked Absent when a session closes has no method of their own in the requirements (Face, Manual, Excel). Decide which one to store.
 
 ## Phase log
+
+### Phase 2
+
+- `static/css/tokens.css` holds every colour, for both themes, and maps them onto Bootstrap. No other CSS file has a hex code.
+- Contrast calculated for 88 pairs, including the hover and pressed shades: all pass (4.5 for text, 3 for outlines).
+- Shell with sidebar, top bar and phone menu, 12 shared components, login page, style guide, theme switch, and own 403, 404, 500 and expired-form pages.
+- `pytest -q`: 36 passed, 8 of them new.
+- Playwright at 1440 and 390 px in both themes: login, wrong login, dashboard, phone menu, change password, account menu, 403 and style guide. No sideways scroll, also none at 320 px for login and style guide. The only console messages were the 403 and 404 pages opened on purpose.
+- Also checked in the browser: the theme is set before the first paint and kept after a reload, System follows the computer, login and logout by keyboard only, Escape closes a modal, and no bracket movement with reduced motion.
+- Last30days gave nothing usable: Reddit blocked it, and Hacker News returned unrelated political news.
 
 ### Phase 1
 
@@ -267,7 +285,7 @@ Tick an ID only after seeing it work. The number in brackets is the phase.
 - [ ] **E-1** Liveness check (random head turn) (4)
 - [ ] **E-2** How it works page (9)
 - [ ] **E-3** Guided demo tour (9)
-- [ ] **E-4** Dark mode (2)
+- [x] **E-4** Dark mode (2)
 - [ ] **E-5** Face accuracy report: wrong matches against missed matches on a public dataset, and why our threshold was chosen (4)
 - [ ] **E-6** "Classes needed" calculator: how many classes in a row bring a student back to the limit (4)
 - [ ] **E-7** Course outcome (CO) and Bloom's level on each question, printed on the paper (6)

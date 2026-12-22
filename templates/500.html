@@ -1,0 +1,8 @@
+{% extends "plain.html" %}
+{% load ui %}
+{% block title %}Something went wrong{% endblock %}
+{% block content %}
+<h1>Something went wrong</h1>
+<p>The page could not be loaded. Try again in a minute. If it keeps happening, tell the college office.</p>
+<div>{% url "home" as home_url %}{% button "Go to the start page" variant="secondary" href=home_url %}</div>
+{% endblock %}

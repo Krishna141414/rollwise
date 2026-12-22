@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Style guide{% endblock %}
+{% block heading %}Style guide{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/styleguide.css' %}">{% endblock %}
+{% block page_header %}
+<div class="page-header">
+  <p>Every shared part, once in light and once in dark. All names and numbers here are made up.</p>
+  <div class="page-actions"><a class="btn btn-secondary" href="#light">Light</a><a class="btn btn-secondary" href="#dark">Dark</a></div>
+</div>
+{% endblock %}
+{% block content %}
+{% for sample in samples %}{% include "core/styleguide_parts.html" with sample=sample theme=sample.theme %}{% endfor %}
+{% endblock %}

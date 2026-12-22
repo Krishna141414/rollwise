@@ -1,5 +1,11 @@
 {% load ui %}<form class="filter-bar" method="get" role="search">
-  {{ content }}
+  {{ search.as_field_group }}
+  <button class="btn btn-secondary filter-toggle" type="button" aria-expanded="false" aria-controls="{{ search.auto_id }}_more">
+    <i class="bi bi-funnel" aria-hidden="true"></i>Filters{% if in_use %}<span class="filter-count">{{ in_use }}</span><span class="visually-hidden">in use</span>{% endif %}
+  </button>
+  <div class="filter-more" id="{{ search.auto_id }}_more">
+    {% for field in others %}{{ field.as_field_group }}{% endfor %}
+  </div>
   {% button "Apply" variant="secondary" icon="search" %}
   {% button "Clear" variant="quiet" href="?" %}
 </form>

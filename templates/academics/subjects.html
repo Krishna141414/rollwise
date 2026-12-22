@@ -8,7 +8,7 @@
 {% with add_url=add_page|add:class_query %}
 {% include "academics/tabs.html" with tab="subjects" add_text="Add subject" %}
 {% if page_obj or is_filtered %}
-{% filter_bar %}{% for field in filters %}{{ field.as_field_group }}{% endfor %}{% endfilter_bar %}
+{% filter_bar filters %}
 {% endif %}
 {% if page_obj %}
 {% data_table caption="Subjects" %}

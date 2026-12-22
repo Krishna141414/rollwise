@@ -67,9 +67,12 @@ def data_table(content, caption):
     return render_to_string("components/table.html", {"content": content, "caption": caption})
 
 
-@register.simple_block_tag
-def filter_bar(content):
-    return render_to_string("components/filter_bar.html", {"content": content})
+@register.inclusion_tag("components/filter_bar.html")
+def filter_bar(form):
+    """The search field is called q. On phones the other fields wait behind a button."""
+    others = [field for field in form if field.name != "q"]
+    chosen = getattr(form, "cleaned_data", {})
+    return {"search": form["q"], "others": others, "in_use": sum(bool(chosen.get(field.name)) for field in others)}
 
 
 @register.simple_block_tag

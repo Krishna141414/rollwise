@@ -51,7 +51,7 @@
 
   <section>
     <h3>Filters and table</h3>
-    {% filter_bar %}{% for field in sample.filters %}{{ field.as_field_group }}{% endfor %}{% endfilter_bar %}
+    {% filter_bar sample.filters %}
     {% data_table caption="Sample fees" %}
     <thead>
       <tr>

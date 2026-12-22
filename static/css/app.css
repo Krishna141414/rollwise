@@ -541,6 +541,21 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
 .filter-bar .field > label { font-size: var(--size-label); font-weight: 500; }
 
 .filter-bar .optional { display: none; } /* every filter is optional */
+.filter-more { display: contents; }
+.filter-toggle { display: none; }
+
+.filter-count {
+  display: grid;
+  place-items: center;
+  min-width: 1.375rem;
+  height: 1.375rem;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--brand);
+  color: var(--on-brand);
+  font-size: var(--size-label);
+  font-variant-numeric: tabular-nums;
+}
 
 /* Excel's own row number, set apart like the edge of a sheet. */
 .table-frame .sheet-row {
@@ -790,7 +805,10 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
   .user-name { display: none; }
   .page-actions { width: 100%; }
   .page-actions .btn { flex: 1; }
-  .filter-bar .field { flex-basis: 100%; max-width: none; }
+  .filter-bar .field { flex: 1 1 calc(100% - 9rem); max-width: none; } /* leaves room for the Filters button only */
+  .filter-more { display: grid; flex-basis: 100%; gap: var(--space-3); }
+  .js .filter-toggle { display: inline-flex; }
+  .js .filter-toggle[aria-expanded="false"] + .filter-more { display: none; }
   .toast-stack { inset-inline-end: var(--space-4); inset-block-end: var(--space-4); }
   .stepper li:not([aria-current]) span { display: none; }
 

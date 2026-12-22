@@ -49,6 +49,13 @@ for (const button of document.querySelectorAll("[data-show-password]")) {
   });
 }
 
+for (const button of document.querySelectorAll(".filter-toggle")) {
+  button.addEventListener("click", () => {
+    const open = button.getAttribute("aria-expanded") === "false";
+    button.setAttribute("aria-expanded", String(open));
+  });
+}
+
 for (const box of document.querySelectorAll(".upload-box")) {
   const input = box.querySelector("input");
   const name = box.querySelector(".upload-name");

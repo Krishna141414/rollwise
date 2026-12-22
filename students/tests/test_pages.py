@@ -1,3 +1,5 @@
+import re
+
 import pytest
 from django.urls import reverse
 
@@ -118,6 +120,22 @@ def test_search_by_name_roll_number_and_course(office, course):
     assert found(status="Inactive") == ["BC25001"]
     assert found(q="nobody") == []
     assert len(found(course="abc", semester="x", status="zz")) == 3  # a broken link shows everyone
+
+
+def test_search_stays_in_sight_and_the_other_filters_are_counted(office, student, course):
+    def filter_bar(**filters):
+        html = office.get(reverse("student_list"), filters).content.decode()
+        bar = html.split('class="filter-bar"')[1].split("</form>")[0]
+        search, others = bar.split('class="filter-more"')
+        in_use = re.search(r'class="filter-count">(\d+)<', search)
+        return search, others, int(in_use[1]) if in_use else 0
+
+    search, others, in_use = filter_bar()
+    assert 'name="q"' in search and 'name="q"' not in others and in_use == 0
+    assert all(f'name="{name}"' in others for name in ("course", "semester", "status"))
+    assert filter_bar(q="asha")[2] == 0
+    assert filter_bar(q="asha", course=course.pk, status="Active")[2] == 2
+    assert filter_bar(status="zz")[2] == 0  # left out of the search, so not in use
 
 
 def test_list_shows_25_and_the_queries_do_not_grow(office, course, django_assert_max_num_queries):

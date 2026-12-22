@@ -1,0 +1,71 @@
+.login {
+  display: grid;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-7);
+  width: min(100%, 70rem);
+  margin-inline: auto;
+  padding: var(--space-5) var(--space-6) calc(var(--space-7) * 2);
+}
+
+.login-intro { max-width: 30rem; }
+
+.login-tagline {
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-heading);
+  font-size: var(--size-display);
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  line-height: 1.05;
+}
+
+.login-intro p:last-child { max-width: 24rem; margin: 0; color: var(--muted); font-size: var(--size-section); }
+
+.login-frame {
+  position: relative;
+  padding: var(--space-7);
+}
+
+.login-frame h1 { margin-block-end: var(--space-2); }
+.login-frame h1 + p { margin-block-end: var(--space-5); color: var(--muted); }
+.login-frame .btn-primary { width: 100%; min-height: 2.75rem; }
+.login-frame .form-control { min-height: 2.75rem; }
+
+.corner {
+  position: absolute;
+  width: 3.5rem;
+  height: 3.5rem;
+  color: var(--brand);
+  pointer-events: none;
+}
+
+.corner-1 { inset: 0 auto auto 0; }
+.corner-2 { inset: 0 0 auto auto; rotate: 90deg; }
+.corner-3 { inset: auto 0 0 auto; rotate: 180deg; }
+.corner-4 { inset: auto auto 0 0; rotate: 270deg; }
+
+.login-frame.settles .corner { animation: settle 560ms var(--ease-out) backwards 80ms; }
+
+@keyframes settle {
+  /* Each corner is already rotated, so one offset moves all four outwards. */
+  from { opacity: 0; transform: translate(-18px, -18px); }
+}
+
+@media (min-width: 992px) {
+  .login { grid-template-columns: minmax(0, 1fr) 27rem; }
+}
+
+@media (max-width: 991.98px) {
+  .login { align-content: start; justify-items: center; gap: var(--space-6); padding: var(--space-4) var(--space-4) var(--space-7); }
+  .login-intro, .login-frame { width: min(100%, 27rem); }
+}
+
+@media (max-width: 767.98px) {
+  .login-tagline { margin-block-end: var(--space-2); }
+  .login-intro p:last-child { font-size: var(--size-body); }
+  .login-frame { padding: var(--space-6) var(--space-5); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-frame.settles .corner { animation: none; }
+}

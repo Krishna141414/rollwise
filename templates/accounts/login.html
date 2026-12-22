@@ -1,12 +1,25 @@
-{% extends "base.html" %}
+{% extends "plain.html" %}
+{% load static ui %}
 {% block title %}Log in{% endblock %}
-{% block content %}
-<h1 class="h3">Log in</h1>
-<p>Students: your username is your roll number.</p>
-<form method="post">
-  {% csrf_token %}
-  <input type="hidden" name="next" value="{{ next }}">
-  {{ form.as_div }}
-  <button class="btn btn-primary mt-3">Log in</button>
-</form>
+{% block styles %}<link rel="stylesheet" href="{% static 'css/login.css' %}">{% endblock %}
+{% block plain_main %}
+<main class="login" id="main" tabindex="-1">
+  <div class="login-intro">
+    <p class="login-tagline">Smart College Portal</p>
+    <p>Attendance, fees, question papers and results in one place.</p>
+  </div>
+  <div class="login-frame{% if not form.errors %} settles{% endif %}">
+    {% for corner in "1234" %}<svg class="corner corner-{{ corner }}" viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" aria-hidden="true"><path d="M2 54V20A18 18 0 0 1 20 2h34"/></svg>{% endfor %}
+    <h1>Log in</h1>
+    <p>Students: your username is your roll number.</p>
+    {% for error in form.non_field_errors %}{% notice error tone="bad" %}{% endfor %}
+    <form method="post" novalidate>
+      {% csrf_token %}
+      <input type="hidden" name="next" value="{{ next }}">
+      {{ form.username.as_field_group }}
+      {{ form.password.as_field_group }}
+      {% button "Log in" %}
+    </form>
+  </div>
+</main>
 {% endblock %}

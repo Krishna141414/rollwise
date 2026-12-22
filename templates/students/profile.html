@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Profile{% endblock %}
+{% block heading %}Profile{% endblock %}
+{% block content %}
+<div class="bento">
+  {% card title="Academic details" span=8 %}
+  {% include "students/academic_details.html" %}
+  <p class="muted card-note">Something wrong here? Ask the college office to correct it.</p>
+  {% endcard %}
+  {% card title="Contact details" span=4 %}
+  <form method="post" novalidate>
+    {% csrf_token %}
+    {{ form.mobile.as_field_group }}
+    {{ form.email.as_field_group }}
+    {% button "Save contact details" %}
+  </form>
+  {% endcard %}
+</div>
+{% endblock %}

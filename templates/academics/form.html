@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{% if saved %}{{ saved }}{% else %}Add {{ kind.noun }}{% endif %}{% endblock %}
+{% block heading %}{% if saved %}{{ saved }}{% else %}Add {{ kind.noun }}{% endif %}{% endblock %}
+{% block page_header %}{% include "components/back_link.html" with url=list_url text="All "|add:kind.noun|add:"s" %}{% endblock %}
+{% block content %}
+<form class="form-panel" method="post" novalidate>
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}{% notice error tone="bad" %}{% endfor %}
+  <div class="form-grid">
+    {% for field in form %}{{ field.as_field_group }}{% endfor %}
+  </div>
+  <div class="form-actions">
+    {% if saved %}{% button "Save "|add:kind.noun %}{% else %}{% button "Add "|add:kind.noun %}{% endif %}
+    {% button "Cancel" variant="quiet" href=list_url %}
+  </div>
+</form>
+{% if saved %}
+<section class="status-row" aria-labelledby="status-title">
+  <div>
+    <h2 id="status-title">Status {% pill saved.status %}</h2>
+    <p>{% if saved.status == "Active" %}Offered for {{ kind.offered_for }}.{% else %}Not offered for {{ kind.offered_for }}. Existing records stay as they are.{% endif %}</p>
+  </div>
+  {% with title="Deactivate "|add:saved_name|add:"?" text="It won't be offered for "|add:kind.offered_for|add:". Existing records stay as they are." %}
+  {% include "components/status_action.html" with status=saved.status url=status_url noun=kind.noun %}
+  {% endwith %}
+</section>
+{% endif %}
+{% endblock %}

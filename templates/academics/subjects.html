@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Subjects{% endblock %}
+{% block heading %}Academics{% endblock %}
+{% block content %}
+{% url "subject_add" as add_page %}
+{% querystring q=None page=None as class_query %}
+{% with add_url=add_page|add:class_query %}
+{% include "academics/tabs.html" with tab="subjects" add_text="Add subject" %}
+{% if page_obj or is_filtered %}
+{% filter_bar %}{% for field in filters %}{{ field.as_field_group }}{% endfor %}{% endfilter_bar %}
+{% endif %}
+{% if page_obj %}
+{% data_table caption="Subjects" %}
+<thead>
+  <tr>
+    <th scope="col">Subject</th>
+    <th scope="col">Code</th>
+    <th scope="col" class="col-more">Course</th>
+    <th scope="col" class="num col-more">Semester</th>
+    <th scope="col" class="num col-more">Credits</th>
+    <th scope="col" class="num col-more"><abbr title="Pass marks and maximum marks">Pass / max</abbr></th>
+    <th scope="col" class="col-more">Status</th>
+  </tr>
+</thead>
+<tbody>
+  {% for subject in page_obj %}
+  <tr>
+    <th scope="row"><a href="{% url 'subject_edit' subject.pk %}">{{ subject.subject_name }}</a></th>
+    <td>{{ subject.subject_code }}</td>
+    <td class="col-more">{{ subject.course }}</td>
+    <td class="num col-more">{{ subject.semester }}</td>
+    <td class="num col-more">{{ subject.credits.normalize }}</td>
+    <td class="num col-more">{{ subject.pass_marks }} / {{ subject.maximum_marks }}</td>
+    <td class="col-more">{% pill subject.status %}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% elif is_filtered %}
+{% empty_state "No subjects match" "Try another code or name, or clear the filters." icon="search" action_text="Clear filters" action_url="?" %}
+{% else %}
+{% empty_state "No subjects yet" "Each subject belongs to one course and one semester." icon="journal-text" action_text="Add subject" action_url=add_page %}
+{% endif %}
+{% endwith %}
+{% endblock %}

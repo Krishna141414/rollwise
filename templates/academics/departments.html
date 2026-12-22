@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Departments{% endblock %}
+{% block heading %}Academics{% endblock %}
+{% block content %}
+{% url "department_add" as add_url %}
+{% include "academics/tabs.html" with tab="departments" add_text="Add department" %}
+{% if page_obj %}
+{% data_table caption="Departments" %}
+<thead>
+  <tr>
+    <th scope="col">Department</th>
+    <th scope="col" class="col-more">Description</th>
+    <th scope="col" class="num col-more">Courses</th>
+    <th scope="col" class="num col-more">Students</th>
+    <th scope="col">Status</th>
+  </tr>
+</thead>
+<tbody>
+  {% for department in page_obj %}
+  <tr>
+    <th scope="row"><a href="{% url 'department_edit' department.pk %}">{{ department }}</a></th>
+    <td class="col-more col-text">{{ department.description|default:"None" }}</td>
+    <td class="num col-more">{{ department.course_count }}</td>
+    <td class="num col-more">{{ department.student_count }}</td>
+    <td>{% pill department.status %}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% else %}
+{% empty_state "No departments yet" "Start here. Each course belongs to a department." icon="building" action_text="Add department" action_url=add_url %}
+{% endif %}
+{% endblock %}

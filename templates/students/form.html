@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{% if student %}Edit {{ student.user.name }}{% else %}Add student{% endif %}{% endblock %}
+{% block heading %}{% if student %}Edit student{% else %}Add student{% endif %}{% endblock %}
+{% block page_header %}
+{% if student %}{% url "student_detail" student.pk as back_url %}{% else %}{% url "student_list" as back_url %}{% endif %}
+{% include "components/back_link.html" with url=back_url text=student.user.name|default:"All students" %}
+{% endblock %}
+{% block content %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}{% notice error tone="bad" %}{% endfor %}
+  <section class="form-section" aria-labelledby="person-title">
+    <header>
+      <h2 id="person-title">Student</h2>
+      <p>{% if student %}If you change the roll number, the student logs in with the new one.{% else %}You get a temporary password on the next page.{% endif %}</p>
+    </header>
+    <div class="form-grid">
+      {{ form.roll_number.as_field_group }}
+      {{ form.name.as_field_group }}
+      {{ form.email.as_field_group }}
+      {{ form.mobile.as_field_group }}
+    </div>
+  </section>
+  <section class="form-section" aria-labelledby="class-title">
+    <header>
+      <h2 id="class-title">Class</h2>
+      <p>The department comes from the course.</p>
+    </header>
+    <div class="form-grid">
+      <div class="field-wide">{{ form.course.as_field_group }}</div>
+      {{ form.semester.as_field_group }}
+      {{ form.section.as_field_group }}
+      {{ form.academic_year.as_field_group }}
+      {{ form.admission_year.as_field_group }}
+    </div>
+  </section>
+  <div class="form-actions">
+    {% if student %}{% button "Save student" %}{% else %}{% button "Add student" %}{% endif %}
+    {% button "Cancel" variant="quiet" href=back_url %}
+  </div>
+</form>
+{% endblock %}

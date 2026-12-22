@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Courses{% endblock %}
+{% block heading %}Academics{% endblock %}
+{% block content %}
+{% url "course_add" as add_url %}
+{% include "academics/tabs.html" with tab="courses" add_text="Add course" %}
+{% if page_obj %}
+{% data_table caption="Courses" %}
+<thead>
+  <tr>
+    <th scope="col">Course</th>
+    <th scope="col" class="col-more">Department</th>
+    <th scope="col" class="num col-more">Years</th>
+    <th scope="col" class="num col-more">Semesters</th>
+    <th scope="col" class="num col-more">Subjects</th>
+    <th scope="col" class="num col-more">Students</th>
+    <th scope="col">Status</th>
+  </tr>
+</thead>
+<tbody>
+  {% for course in page_obj %}
+  <tr>
+    <th scope="row"><a href="{% url 'course_edit' course.pk %}">{{ course }}</a></th>
+    <td class="col-more">{{ course.department }}</td>
+    <td class="num col-more">{{ course.duration }}</td>
+    <td class="num col-more">{{ course.total_semesters }}</td>
+    <td class="num col-more"><a href="{% url 'subject_list' %}?course={{ course.pk }}" aria-label="{{ course.subject_count }} subjects of {{ course }}">{{ course.subject_count }}</a></td>
+    <td class="num col-more"><a href="{% url 'student_list' %}?course={{ course.pk }}" aria-label="{{ course.student_count }} students of {{ course }}">{{ course.student_count }}</a></td>
+    <td>{% pill course.status %}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% else %}
+{% empty_state "No courses yet" "Add a course before its subjects and students." icon="mortarboard" action_text="Add course" action_url=add_url %}
+{% endif %}
+{% endblock %}

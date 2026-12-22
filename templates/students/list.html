@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Students{% endblock %}
+{% block heading %}Students{% endblock %}
+{% block page_header %}
+<div class="page-header">
+  <p>{% if is_filtered %}{{ paginator.count }} student{{ paginator.count|pluralize }} match{{ paginator.count|pluralize:"es," }} these filters.{% else %}{{ paginator.count }} student{{ paginator.count|pluralize }}, active and inactive.{% endif %}</p>
+  <div class="page-actions">
+    {% url "student_import" as import_url %}{% button "Upload Excel" icon="file-earmark-spreadsheet" variant="secondary" href=import_url %}
+    {% url "student_add" as add_url %}{% button "Add student" icon="plus-lg" href=add_url %}
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+{% if page_obj or is_filtered %}
+{% filter_bar %}{% for field in filters %}{{ field.as_field_group }}{% endfor %}{% endfilter_bar %}
+{% endif %}
+{% if page_obj %}
+{% data_table caption="Students" %}
+<thead>
+  <tr>
+    <th scope="col">Student</th>
+    <th scope="col">Roll number</th>
+    <th scope="col" class="col-more">Course</th>
+    <th scope="col" class="num col-more">Semester</th>
+    <th scope="col" class="col-more">Section</th>
+    <th scope="col" class="col-more">Status</th>
+  </tr>
+</thead>
+<tbody>
+  {% for student in page_obj %}
+  <tr>
+    <th scope="row"><a href="{% url 'student_detail' student.pk %}">{{ student.user.name }}</a></th>
+    <td>{{ student.roll_number }}</td>
+    <td class="col-more">{{ student.course }}</td>
+    <td class="num col-more">{{ student.semester }}</td>
+    <td class="col-more">{{ student.section }}</td>
+    <td class="col-more">{% pill student.status %}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% elif is_filtered %}
+{% empty_state "No students match" "Check the spelling, or clear the filters to see everyone." icon="search" action_text="Clear filters" action_url="?" %}
+{% else %}
+{% empty_state "No students yet" "Add them one at a time, or upload a whole class from Excel." icon="people" action_text="Add student" action_url=add_url %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "core/import_upload.html" %}
+{% load ui %}
+{% block title %}Upload students{% endblock %}
+{% block heading %}Upload students{% endblock %}
+{% block page_header %}{% url "student_list" as list_url %}{% include "components/back_link.html" with url=list_url text="All students" %}{% endblock %}
+{% block options %}
+<fieldset class="form-group">
+  <legend>For every student in the file</legend>
+  <div class="form-grid">{{ form.academic_year.as_field_group }}{{ form.admission_year.as_field_group }}</div>
+</fieldset>
+{% endblock %}
+{% block template_link %}{% url "student_template" as template_url %}{% button "Download template" icon="download" variant="secondary" href=template_url %}{% endblock %}
+{% block file_help %}
+<h3>Roll numbers that start with 0</h3>
+<p>Keep the Roll Number column as Text, or Excel turns 0012 into 12. The template already does this.</p>
+<h3>Names to use</h3>
+{% for department, courses in form.courses %}
+<dl class="name-list"><dt>{{ department }}</dt>{% for pk, course in courses %}<dd>{{ course }}</dd>{% endfor %}</dl>
+{% empty %}
+<p>There are no active courses yet. <a href="{% url 'course_add' %}">Add a course</a> first.</p>
+{% endfor %}
+{% endblock %}

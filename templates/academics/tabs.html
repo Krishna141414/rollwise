@@ -1,0 +1,11 @@
+{% load ui %}
+<div class="tab-row">
+  <nav aria-label="Academics">
+    <ul class="tabs">
+      <li><a href="{% url 'academics' %}"{% if tab == "departments" %} aria-current="page"{% endif %}>Departments</a></li>
+      <li><a href="{% url 'course_list' %}"{% if tab == "courses" %} aria-current="page"{% endif %}>Courses</a></li>
+      <li><a href="{% url 'subject_list' %}"{% if tab == "subjects" %} aria-current="page"{% endif %}>Subjects</a></li>
+    </ul>
+  </nav>
+  {% button add_text icon="plus-lg" href=add_url %}
+</div>

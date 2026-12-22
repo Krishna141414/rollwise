@@ -1,0 +1,8 @@
+{% extends "core/import_done.html" %}
+{% load ui %}
+{% block saved %}
+{% notice "Download the temporary passwords now. They can't be shown again after you leave this page." tone="wait" %}
+<div><a class="btn btn-primary" href="{{ passwords_link }}" download="temporary-passwords.xlsx" data-must-download><i class="bi bi-download" aria-hidden="true"></i>Download passwords</a></div>
+<p class="muted">Each student logs in with their roll number and has to choose their own password. Delete the file once everyone has theirs.</p>
+{% endblock %}
+{% block next %}{% url "student_list" as list_url %}{% button "Go to students" variant="secondary" href=list_url %}{% endblock %}

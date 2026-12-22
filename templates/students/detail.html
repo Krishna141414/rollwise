@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ student.user.name }}{% endblock %}
+{% block heading %}{{ student.user.name }}{% endblock %}
+{% block page_header %}
+{% url "student_list" as list_url %}
+<div class="page-header">
+  {% include "components/back_link.html" with url=list_url text="All students" %}
+  <div class="page-actions">
+    {% url "student_edit" student.pk as edit_url %}{% button "Edit student" icon="pencil" href=edit_url %}
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+<div class="bento">
+  {% card title="Academic details" span=8 %}{% include "students/academic_details.html" %}{% endcard %}
+  {% card title="Contact" span=4 %}
+  <dl class="details details-stacked">
+    <div><dt>Email</dt><dd>{{ student.user.email }}</dd></div>
+    <div><dt>Mobile</dt><dd>{{ student.user.mobile|default:"Not given" }}</dd></div>
+  </dl>
+  {% endcard %}
+  <section class="bento-card login-card" aria-labelledby="login-title">
+    <div>
+      <h2 id="login-title">Login {% pill student.status %}</h2>
+      <p>
+        {% if student.status == "Inactive" %}This student can't log in. Attendance, fees and results are kept.
+        {% elif student.user.must_change_password %}Username {{ student.roll_number }}. Still has a temporary password to change.
+        {% else %}Username {{ student.roll_number }}. Uses their own password.{% endif %}
+      </p>
+    </div>
+    <div class="login-card-actions">
+      {% if student.status == "Active" %}{% button "Reset password" icon="key" variant="secondary" modal="reset-password" %}{% endif %}
+      {% url "student_status" student.pk as status_url %}
+      {% with title="Deactivate "|add:student.user.name|add:"?" text="They won't be able to log in, and are logged out now if they are using the app. Attendance, fees and results are kept." %}
+      {% include "components/status_action.html" with status=student.status url=status_url noun="student" %}
+      {% endwith %}
+    </div>
+  </section>
+</div>
+{% if student.status == "Active" %}
+{% with title="Reset the password of "|add:student.user.name|add:"?" %}
+{% modal id="reset-password" title=title %}
+<div class="modal-body"><p>The old password stops working and they are logged out everywhere. You get a new temporary password to give them. It is shown only once.</p></div>
+<form class="modal-footer" method="post" action="{% url 'student_password' student.pk %}">
+  {% csrf_token %}
+  <button class="btn btn-quiet" type="button" data-bs-dismiss="modal">Cancel</button>
+  {% button "Reset password" %}
+</form>
+{% endmodal %}
+{% endwith %}
+{% endif %}
+{% endblock %}

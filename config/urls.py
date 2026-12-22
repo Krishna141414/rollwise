@@ -3,6 +3,8 @@ from django.urls import include, path
 urlpatterns = [
     path("", include("accounts.urls")),
     path("", include("core.urls")),
+    path("", include("academics.urls")),
+    path("", include("students.urls")),
 ]
 
 handler500 = "core.views.server_error"

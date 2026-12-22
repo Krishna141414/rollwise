@@ -25,9 +25,12 @@ class SampleForm(forms.Form):
     email = forms.EmailField()
     course = forms.ChoiceField(choices=[("", "Choose a course"), ("1", "B.Tech Computer Science"), ("2", "B.Com General")])
     mobile = forms.CharField(required=False)
-    password = forms.CharField(widget=forms.PasswordInput)
+    password = forms.CharField(widget=forms.PasswordInput, error_messages={"required": "Enter your password."})
     notes = forms.CharField(widget=forms.Textarea(attrs={"rows": 3}), required=False)
-    consent = forms.BooleanField(label="The student has agreed to face attendance")
+    consent = forms.BooleanField(
+        label="The student has agreed to face attendance",
+        error_messages={"required": "Record the consent before you continue."},
+    )
 
 
 class UploadForm(forms.Form):

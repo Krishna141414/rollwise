@@ -61,6 +61,11 @@
 
   --shadow: 0 1px 2px rgb(42 31 43 / 0.06), 0 12px 32px rgb(42 31 43 / 0.14);
 
+  /* Colours inside an image can't use a variable, so each theme has its own icons. */
+  --select-arrow: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%232A1F2B' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  --check-tick: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%23FFFDFB' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+  --radio-dot: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%23FFFDFB'/%3e%3c/svg%3e");
+
   /* Bootstrap needs the numbers on their own for its rgba() colours. */
   --bs-body-color-rgb: 42, 31, 43;
   --bs-body-bg-rgb: 255, 253, 251;
@@ -93,6 +98,10 @@
   --bad-bg: #3D201E;
 
   --shadow: 0 0 0 1px var(--line), 0 16px 40px rgb(0 0 0 / 0.45);
+
+  --select-arrow: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23F1EBF0' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+  --check-tick: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%232A142B' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+  --radio-dot: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%232A142B'/%3e%3c/svg%3e");
 
   --bs-body-color-rgb: 241, 235, 240;
   --bs-body-bg-rgb: 33, 26, 34;
@@ -228,11 +237,7 @@
   --bs-modal-header-padding: var(--space-5) var(--space-5) 0;
 }
 
-/* The tick is part of the image, so dark mode needs its own dark tick. */
-[data-bs-theme="dark"] .form-check-input:checked[type="checkbox"] {
-  --bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%232A142B' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
-}
-
-[data-bs-theme="dark"] .form-check-input:checked[type="radio"] {
-  --bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%232A142B'/%3e%3c/svg%3e");
-}
+/* Bootstrap picks its dark icons by any dark parent. These follow the nearest theme instead. */
+[data-bs-theme] .form-select { --bs-form-select-bg-img: var(--select-arrow); }
+[data-bs-theme] .form-check-input:checked[type="checkbox"] { --bs-form-check-bg-image: var(--check-tick); }
+[data-bs-theme] .form-check-input:checked[type="radio"] { --bs-form-check-bg-image: var(--radio-dot); }

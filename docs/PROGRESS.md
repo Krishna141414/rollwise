@@ -1,15 +1,21 @@
 # Progress
 
-**Phase 2 (design shell): done. Look approved in general, and the changes asked for afterwards are in, 22 December 2026.**
+**Phase 3 (academics, students, Excel import): done, 22 December 2026. The look was approved the same day.**
 
 ## Next step
 
-Wait for Krishna's go-ahead, then start Phase 3 (academics, students, Excel import). Read `docs/PRD.md` (ACAD, STU, XL), `docs/ARCHITECTURE.md` section 3, `docs/DESIGN_SYSTEM.md`, `docs/CODE_STYLE.md` and the Excel part of `docs/TESTING.md`. Ponytail: full for backend, off for templates.
+Wait for Krishna's go-ahead, then start Phase 4 (face recognition attendance). Read `docs/PRD.md` (FACE, S-ATT, R-FACE, E-1, E-5, E-6, XL-2), `docs/ARCHITECTURE.md` section 4, `docs/SECURITY.md` section 2, `docs/DATABASE.md` and the attendance part of `docs/TESTING.md`. Ponytail: lighter or off for backend, off for screens. Build it in the order `BUILD_PROMPT.md` gives.
 
 ## Decisions
 
-- The nine planning files (`CLAUDE.md`, `BUILD_PROMPT.md` and every `.md` in `docs/` except this one) stay private. They are listed in `.git/info/exclude`, which is not part of the repo, so a new clone doesn't have them or the exclude list.
+- The ten planning files (`CLAUDE.md`, `BUILD_PROMPT.md` and every `.md` in `docs/` except this one) stay private. They are listed in `.git/info/exclude`, which is not part of the repo, so a new clone doesn't have them or the exclude list.
 - When a phase needs a browser check, the server is started and checked first, and only the link and what to look at are handed over. No `.env` edits or setup commands are asked for.
+- Phase 8 charts use the `dataviz` skill, with our palette and the rules in `docs/DESIGN_SYSTEM.md` section 7.
+- Design Auditor replaces SlopScan in Phase 10.
+- The Admin can reset a student's password on the student page: it asks first, shows the new temporary password once, forces a change at the next login, clears a login lockout, ends open sessions and writes an audit row without the password. The login page says "Forgot your password? Ask the college office."
+- The list of tools not used moved to `docs/TOOLS_NOT_USED.md`, which is private.
+- Excel import: when a roll number or email appears twice in one file, every copy is refused, because the file doesn't say which one is right.
+- Temporary passwords are never stored in readable form. They are on the page that made them, or in the file downloaded from it, and nowhere else.
 
 ## Notes for later phases
 
@@ -19,15 +25,29 @@ Wait for Krishna's go-ahead, then start Phase 3 (academics, students, Excel impo
 - **Forms:** `ui.js` blocks a second click on every POST form until the next page loads. A POST that answers with a file download never loads a page, so its button would stay busy. Use a link for downloads, or handle that case.
 - **Phase 8:** the count-up effect for dashboard numbers is not built yet. The two dashboards only have an empty state.
 - **Phase 10:** `runserver` doesn't serve static files with `DEBUG=False`, so checking that mode needs a way to serve them.
-- **Phase 3:** `create_student` and `set_student_status` in `students/services.py` already exist and are tested. Use them for the form and the Excel import. They leave checking the email and tidying the text (spaces, upper-case section) to the form.
-- **Phase 3:** remove TEST001 before adding demo students.
-- **Phase 3:** store roll numbers in capitals, and accept any letter case at login.
-- **Phase 3, open question:** the documents give a student a temporary password once, when the account is made. They don't say what happens when a student forgets a password, so the login page offers no help for it yet.
-- **Forms:** Django's own "This field is required." still shows unless a form sets its own text. Give each new form short wording, as in `accounts/forms.py`.
+- **Forms:** Django's own "This field is required." still shows unless a form sets its own text. Add the `PlainErrors` mixin from `core/forms.py` to a new form for short wording.
 - **Phase 4:** `CSRF_COOKIE_HTTPONLY` is on, so `camera.js` can't read the CSRF cookie. It must read the token from the page.
 - **Phase 4:** a student marked Absent when a session closes is stored as Manual, with no confidence score.
+- **Phases 4 and 7, Excel:** subclass `ExcelImport` (`core/excel.py`) for the columns and row checks, and `ExcelImportView` and `TemplateDownloadView` (`core/import_views.py`) for the pages. `students/excel_import.py` is the example. `unique_fields` compares one column at a time. Attendance and results repeat a roll number on purpose, so they need a check on several columns together.
+- **Phases 4 to 7:** `AcademicYearField`, `current_academic_year`, `grouped_courses` and `semester_choices` are in `academics/forms.py`.
+- **Phase 7:** the subject form lets the Admin lower the maximum marks. Once results exist, it must refuse a value below marks already given.
+- **Phase 8:** audit rows are written but have no page yet. It belongs to Reports.
+- **Phase 10:** a deactivated student is logged out at once, but if the account is activated again before the old session expires, that session works again. Decide whether to end it for good.
+- **Passwords:** temporary passwords use a lighter hash (20,000 rounds), because the full one takes 0.3 seconds each and an import can have 2,000 students. Django stores the student's own password with the full strength.
 
 ## Phase log
+
+### Phase 3
+
+- Departments, courses and subjects: add, view, edit, deactivate. Subjects are filtered by course and semester.
+- Students: add, search by name, roll number or course, filter, view, edit, activate, deactivate, reset password. Students see their profile and can change only mobile and email.
+- Excel import: upload, check, preview, confirm, save. Nothing is saved before the confirm step, and the file is checked again then. The rows with a mistake can be downloaded with the reasons beside them.
+- `seed_demo` adds 60 made-up students, 20 in each course, and prints one login per course once.
+- Fixed a Phase 2 fault: page numbers under long tables always centred on page 1.
+- `pytest -q`: 145 passed, 96 of them new.
+- Eight files saved by Excel itself were uploaded in the browser: good, missing column, duplicate roll number, unknown course, bad email, empty cell, roll number 0012, and one with everything. Each bad row showed its reason and was not saved, and 0012 stayed 0012. The template also keeps 0012 when it is typed in Excel.
+- Playwright at 1440 and 390 px in both themes, and most pages also at 320, 768 and 1024 px. Fixed on the way: the mistakes table was too wide on phones, and the one-time password page ran off the right edge there. Text contrast measured on the pages in all four combinations: all pass.
+- Password reset checked with two browsers: the open session ended, the lockout was cleared, the student had to choose a new password, and the Back button didn't show the password again.
 
 ### Phase 2, changes after the look was approved
 
@@ -80,20 +100,20 @@ Tick an ID only after seeing it work. The number in brackets is the phase.
 
 ### Department, Course and Subject Management
 
-- [ ] **ACAD-1** Add / View / Update / Deactivate Department. (3)
-- [ ] **ACAD-2** Add / View / Update Course. (3)
-- [ ] **ACAD-3** Add / View / Update Subject. (3)
-- [ ] **ACAD-4** Assign Subjects to Courses and Semesters. (3)
+- [x] **ACAD-1** Add / View / Update / Deactivate Department. (3)
+- [x] **ACAD-2** Add / View / Update Course. (3)
+- [x] **ACAD-3** Add / View / Update Subject. (3)
+- [x] **ACAD-4** Assign Subjects to Courses and Semesters. (3)
 
 ### Student Management
 
-- [ ] **STU-1** Add Student. (3)
-- [ ] **STU-2** Upload Students through Excel. (3)
-- [ ] **STU-3** Validate Excel Records. (3)
-- [ ] **STU-4** View Registered Students. (3)
-- [ ] **STU-5** Search Students by Name, Roll Number or Course. (3)
-- [ ] **STU-6** View / Update Student Details. (3)
-- [ ] **STU-7** Activate / Deactivate Student. (3)
+- [x] **STU-1** Add Student. (3)
+- [x] **STU-2** Upload Students through Excel. (3)
+- [x] **STU-3** Validate Excel Records. (3)
+- [x] **STU-4** View Registered Students. (3)
+- [x] **STU-5** Search Students by Name, Roll Number or Course. (3)
+- [x] **STU-6** View / Update Student Details. (3)
+- [x] **STU-7** Activate / Deactivate Student. (3)
 
 ### Face Recognition Attendance Management
 
@@ -190,8 +210,8 @@ Tick an ID only after seeing it work. The number in brackets is the phase.
 
 - [x] **S-PRO-1** Login using Credentials Created by Admin. (1)
 - [ ] **S-PRO-2** View Student Dashboard. (8)
-- [ ] **S-PRO-3** View Personal and Academic Profile. (3)
-- [ ] **S-PRO-4** Update Permitted Contact Details. (3)
+- [x] **S-PRO-3** View Personal and Academic Profile. (3)
+- [x] **S-PRO-4** Update Permitted Contact Details. (3)
 - [x] **S-PRO-5** Change Password. (1)
 - [x] **S-PRO-6** Logout. (1)
 
@@ -285,7 +305,7 @@ Tick an ID only after seeing it work. The number in brackets is the phase.
 
 ### Excel uploads
 
-- [ ] **XL-1** Student details: Roll Number, Name, Email, Department, Course, Semester, Section (3)
+- [x] **XL-1** Student details: Roll Number, Name, Email, Department, Course, Semester, Section (3)
 - [ ] **XL-2** Attendance: Roll Number, Subject Code, Date, Attendance Status (4)
 - [ ] **XL-3** Examination results: Roll Number, Subject Code, Semester, Internal Marks, External Marks (7)
 - [ ] **XL-4** All types: Check required columns, student identifiers, duplicate records, and valid marks or attendance values before importing (3, 4, 7)

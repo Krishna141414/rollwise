@@ -1,9 +1,9 @@
-<div class="table-foot">
+{% load ui %}<div class="table-foot">
   <p>{{ page_obj.start_index }} to {{ page_obj.end_index }} of {{ page_obj.paginator.count }}</p>
   {% if page_obj.has_other_pages %}
   <nav aria-label="Pages">
     <ul class="pagination">
-      {% for number in page_obj.paginator.get_elided_page_range %}
+      {% for number in page_obj|page_numbers %}
       {% if number == page_obj.number %}
       <li class="page-item active"><a class="page-link" href="{% querystring page=number %}" aria-current="page">{{ number }}</a></li>
       {% elif number == page_obj.paginator.ELLIPSIS %}

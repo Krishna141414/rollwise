@@ -78,6 +78,12 @@ def modal(content, id, title):
 
 
 @register.filter
+def page_numbers(page_obj):
+    """The pages around the open one, with the first and the last."""
+    return page_obj.paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1)
+
+
+@register.filter
 def control(field: BoundField) -> str:
     """Renders the input with the Bootstrap class that fits it."""
     kind = getattr(field.field.widget, "input_type", None)

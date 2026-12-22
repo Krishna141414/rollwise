@@ -1,0 +1,124 @@
+{# As written, this is one moment of the loop: five students marked, the sixth being scanned. login.js starts from here. #}
+<div class="attendance-drawing">
+  <svg viewBox="0 0 456 216" aria-hidden="true" focusable="false">
+    <defs>
+      <clipPath id="tile-shape"><rect width="96" height="96" rx="10"/></clipPath>
+      <g id="tick"><circle r="9"/><path d="M-4 .5 -1 3.5 4.5-3"/></g>
+      <g id="face">
+        <path d="M41 54h14v13a7 7 0 0 1-14 0z"/>
+        <circle cx="32" cy="44" r="3.5"/><circle cx="64" cy="44" r="3.5"/>
+        <rect x="32" y="24" width="32" height="38" rx="16"/>
+      </g>
+      <g id="eyes"><circle cx="41.5" cy="44" r="2.2"/><circle cx="54.5" cy="44" r="2.2"/></g>
+      <path id="smile" d="M43.5 52q4.5 3.6 9 0"/>
+    </defs>
+
+    <g class="student" transform="translate(0 0)">
+      <g class="person skin-2" clip-path="url(#tile-shape)">
+        <rect class="tile" width="96" height="96"/>
+        <path class="cloth-1" d="M8 98c0-18 11-26 27-29l13-3 13 3c16 3 27 11 27 29z"/>
+        <use href="#face"/>
+        <path class="cloth-3" d="M48 79 37 66l-6 4 9 14zM48 79l11-13 6 4-9 14z"/>
+        <path class="hair" d="M30 42c-3-16 5-24 18-24s21 8 18 24c-1-5-3-8-6-10-8 1-17 0-22-4-3 3-7 7-8 14z"/>
+        <use class="hair" href="#eyes"/><use class="smile" href="#smile"/>
+      </g>
+      <g transform="translate(80 16)"><use class="tick" href="#tick"/></g>
+    </g>
+
+    <g class="student" transform="translate(120 0)">
+      <g class="person skin-1" clip-path="url(#tile-shape)">
+        <rect class="tile" width="96" height="96"/>
+        <path class="hair" d="M27 44c0-17 8-26 21-26s21 9 21 26v26c0 5-3 8-8 8H35c-5 0-8-3-8-8z"/>
+        <path class="cloth-2" d="M8 98c0-18 11-26 27-29l13-3 13 3c16 3 27 11 27 29z"/>
+        <use href="#face"/>
+        <path class="cloth-1" d="M29 71c5 12 14 19 27 27H40C28 91 21 82 20 75z"/>
+        <path class="hair" d="M31 45c0-12 6-18 17-21 11 3 17 9 17 21 3-17-5-26-17-26s-20 9-17 26z"/>
+        <use class="hair" href="#eyes"/><use class="smile" href="#smile"/>
+      </g>
+      <g transform="translate(80 16)"><use class="tick" href="#tick"/></g>
+    </g>
+
+    <g class="student" transform="translate(240 0)">
+      <g class="person skin-1" clip-path="url(#tile-shape)">
+        <rect class="tile" width="96" height="96"/>
+        <path class="cloth-3" d="M8 98c0-18 11-26 27-29l13-3 13 3c16 3 27 11 27 29z"/>
+        <use href="#face"/>
+        <path class="cloth-1" d="M29 41c-6-15 3-28 19-28s25 13 19 28c-6-3-13-5-19-8-6 3-13 5-19 8z"/>
+        <path class="fold" d="M48 33C41 31 35 27 31 22M48 33c7-2 13-6 17-11M48 33c-4-4-7-9-8-16M48 33c4-4 7-9 8-16"/>
+        <path class="hair" d="M32 47c0 11 6 18 16 18s16-7 16-18c-2 3-5 3-8 2-5-2-11-2-16 0-3 1-6 1-8-2z"/>
+        <use class="hair" href="#eyes"/><use class="smile on-beard" href="#smile"/>
+      </g>
+      <g transform="translate(80 16)"><use class="tick" href="#tick"/></g>
+    </g>
+
+    <g class="student" transform="translate(360 0)">
+      <g class="person skin-3" clip-path="url(#tile-shape)">
+        <rect class="tile" width="96" height="96"/>
+        <path class="cloth-2" d="M8 98c0-18 11-26 27-29l13-3 13 3c16 3 27 11 27 29z"/>
+        <use href="#face"/>
+        <path class="cloth-3" d="M37 68c2 7 6 10 11 10s9-3 11-10l4 1c-2 9-7 14-15 14s-13-5-15-14z"/>
+        <path class="hair" d="M31 41c-5-1-6-8-1-10-2-6 4-10 8-8 1-6 9-7 12-3 4-4 11-2 11 3 5-1 9 4 6 9 4 3 3 8-2 9-1-5-3-8-6-9-8 2-15 1-21-1-4 2-6 5-7 10z"/>
+        <use class="hair" href="#eyes"/><use class="smile" href="#smile"/>
+        <path class="glasses" d="M36 40h10v7a5 5 0 0 1-10 0zM50 40h10v7a5 5 0 0 1-10 0zM46 42h4M36 41l-4 1M60 41l4 1"/>
+      </g>
+      <g transform="translate(80 16)"><use class="tick" href="#tick"/></g>
+    </g>
+
+    <g class="student" transform="translate(360 120)">
+      <g class="person skin-2" clip-path="url(#tile-shape)">
+        <rect class="tile" width="96" height="96"/>
+        <circle class="hair" cx="48" cy="15" r="8.5"/>
+        <path class="cloth-3" d="M8 98c0-18 11-26 27-29l13-3 13 3c16 3 27 11 27 29z"/>
+        <use href="#face"/>
+        <path class="cloth-1" d="M36 68c2 6 6 9 12 9s10-3 12-9l3 1c-2 9-8 13-15 13s-13-4-15-13z"/>
+        <path class="hair" d="M31 44c-2-16 5-25 17-25s19 9 17 25c-2-9-8-14-17-14s-15 5-17 14z"/>
+        <use class="hair" href="#eyes"/><use class="smile" href="#smile"/>
+      </g>
+      <g transform="translate(80 16)"><use class="tick" href="#tick"/></g>
+    </g>
+
+    <g class="student" transform="translate(240 120)">
+      <g class="person skin-1" clip-path="url(#tile-shape)">
+        <rect class="tile" width="96" height="96"/>
+        <path class="cloth-3" d="M8 98c0-18 11-26 27-29h26c16 3 27 11 27 29z"/>
+        <path class="cloth-1" d="M25 47c0-19 9-31 23-31s23 12 23 31c0 11 3 18 8 24-7 9-18 14-31 14s-24-5-31-14c5-6 8-13 8-24z"/>
+        <rect class="skin" x="34" y="27" width="28" height="35" rx="14"/>
+        <path class="fold" d="M35 66c8 6 20 8 32 3"/>
+        <use class="hair" href="#eyes"/><use class="smile" href="#smile"/>
+      </g>
+      <g transform="translate(80 16)"><use class="tick" href="#tick" opacity="0"/></g>
+    </g>
+
+    <g class="student" transform="translate(120 120)" opacity="0.5">
+      <g class="person skin-3" clip-path="url(#tile-shape)">
+        <rect class="tile" width="96" height="96"/>
+        <path class="cloth-2" d="M27 72c0-10 8-15 21-15s21 5 21 15l-4 6H31z"/>
+        <path class="cloth-1" d="M8 98c0-18 11-26 27-29 3 8 7 12 13 12s10-4 13-12c16 3 27 11 27 29z"/>
+        <use href="#face"/>
+        <path class="string" d="M40 81v10M56 81v8"/>
+        <path class="hair" d="M31 40c-2-15 4-22 17-22s19 7 17 22l-3-7c-8-2-20-2-28 0z"/>
+        <use class="hair" href="#eyes"/><use class="smile" href="#smile"/>
+      </g>
+      <g transform="translate(80 16)"><use class="tick" href="#tick" opacity="0"/></g>
+    </g>
+
+    <g class="student" transform="translate(0 120)" opacity="0.5">
+      <g class="person skin-1" clip-path="url(#tile-shape)">
+        <rect class="tile" width="96" height="96"/>
+        <path class="hair" d="M27 44c0-17 8-26 21-26s21 9 21 26v14c0 4-2 6-6 6H33c-4 0-6-2-6-6z"/>
+        <path class="cloth-1" d="M8 98c0-18 11-26 27-29l13-3 13 3c16 3 27 11 27 29z"/>
+        <use href="#face"/>
+        <path class="cloth-2" d="M39 67l9 14 9-14 5 2-14 22-14-22z"/>
+        <path class="hair" d="M31 40c0-14 7-20 17-20s17 6 17 20c-10-5-24-5-34 0z"/>
+        <use class="hair" href="#eyes"/><use class="smile" href="#smile"/>
+      </g>
+      <g transform="translate(80 16)"><use class="tick" href="#tick" opacity="0"/></g>
+    </g>
+
+    <g class="scanner" transform="translate(288 168)">
+      <path class="scan-line" d="M-46 0h92"/>
+      <path class="brackets" d="M-55-33v-8a14 14 0 0 1 14-14h8M33-55h8a14 14 0 0 1 14 14v8M55 33v8a14 14 0 0 1-14 14h-8M-33 55h-8a14 14 0 0 1-14-14v-8"/>
+    </g>
+  </svg>
+  <button class="btn btn-quiet btn-icon" type="button" aria-label="Pause the drawing" hidden><i class="bi bi-pause-fill" aria-hidden="true"></i></button>
+</div>

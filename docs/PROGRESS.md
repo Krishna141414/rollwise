@@ -52,8 +52,9 @@
 - Now the turned face has to match the locked student's own left and right samples, by `FACE_TURN_THRESHOLD` in `.env` (0.363 to start). A new clone needs this line, or the app doesn't start.
 - The check also fails when a nearly straight face isn't the locked student for 2 frames, or when a face clearly matches someone else. It starts again when the face disappears or jumps, even for one frame.
 - With `DEMO_MODE` on, the Recognised list shows the turn match beside the normal match. It is in memory only.
+- Also in demo mode, "Refused checks" lists each failed check with the reason and its best turn match, or "no turn match" when the head was never fully turned. In memory only.
 - The name label moved above the face. It covered the turn arrow at 320, 390, 820 and 1440 px, and covers it at none of them now.
-- `pytest -q`, run in three parts: 154, 68 and 88 passed, 310 in total, 34 of them new.
+- `pytest -q`, run in three parts: 163, 68 and 88 passed, 319 in total, 43 of them new.
 - Browser, with drawn faces and the real models: the trick was refused 6 of 6 times, and the honest student passed. The turn limit was raised to 0.80 there, because drawn people reach 0.77 against each other. So 0.363 is **not proven** on real people yet.
 
 ### Phase 4, Part A

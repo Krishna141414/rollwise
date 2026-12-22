@@ -67,3 +67,53 @@ def test_five_wrong_logins_lock_only_that_username(client, admin, new_student):
     assert "15 minutes" in response.content.decode()
     assert log_in(client, "office", "Right-pass-1").status_code == 429
     assert log_in(client, "0012", temporary).status_code == 200
+
+
+def test_login_messages_are_plain(client, admin):
+    assert "Wrong username or password." in log_in(client, "office", "wrong").content.decode()
+    empty = log_in(client, "", "").content.decode()
+    assert "Enter your username." in empty and "Enter your password." in empty
+
+
+@pytest.mark.parametrize(
+    ("fields", "message"),
+    [
+        ({"old_password": "wrong"}, "This is not your current password."),
+        ({"old_password": ""}, "Enter your current password."),
+        ({"new_password1": ""}, "Enter a new password."),
+        ({"new_password2": ""}, "Repeat the new password."),
+        ({"new_password2": "Blue-kettle-78"}, "The new passwords are not the same."),
+        ({"new_password1": "Kt-7", "new_password2": "Kt-7"}, "Use at least 8 characters."),
+        ({"new_password1": "93758261", "new_password2": "93758261"}, "Add a letter."),
+        ({"new_password1": "password1", "new_password2": "password1"}, "too easy to guess"),
+        ({"new_password1": "Right-pass-9", "new_password2": "Right-pass-9"}, None),
+    ],
+)
+def test_change_password_messages_are_plain(client, admin, fields, message):
+    client.force_login(admin)
+    valid = {"old_password": "Right-pass-1", "new_password1": "Blue-kettle-77", "new_password2": "Blue-kettle-77"}
+    response = client.post(reverse("password_change"), valid | fields)
+    if message is None:
+        assert response.status_code == 302
+    else:
+        assert message in response.content.decode()
+
+
+@pytest.mark.parametrize(
+    ("password", "part"), [("registrar1", "username"), ("AnjaliRao1", "name")]
+)
+def test_change_password_rejects_a_password_like_the_user(client, admin, password, part):
+    admin.username, admin.name = "registrar", "Anjali Rao"
+    admin.save()
+    client.force_login(admin)
+    fields = {"old_password": "Right-pass-1", "new_password1": password, "new_password2": password}
+    html = client.post(reverse("password_change"), fields).content.decode()
+    assert f"too close to your {part}" in html
+    assert 'id="id_new_password1_error"' in html and 'id="id_new_password2_error"' not in html
+
+
+def test_change_password_labels_are_plain(client, admin):
+    client.force_login(admin)
+    html = client.get(reverse("password_change")).content.decode()
+    for label in ("Current password", "New password", "Repeat new password"):
+        assert f">{label}</label>" in html

@@ -1,6 +1,6 @@
 # Progress
 
-**Phase 4 is split in two. Part A (steps 1 to 9) is built and waits for a test with a real camera. Part B (steps 10 to 15) comes after it.**
+**Phase 4 is split in two. Part A (steps 1 to 9) is built and passed a first test with a real camera, with one person. Part B (steps 10 to 15) is not started: no code is written yet.**
 
 | Part | Steps in `BUILD_PROMPT.md` | What |
 |---|---|---|
@@ -9,8 +9,20 @@
 
 ## Next step
 
-1. Krishna tests Part A with a real camera (STOP 2 in `BUILD_PROMPT.md`). Write the results here as "Person A" and "Person B", also what failed, and set `FACE_MATCH_THRESHOLD`, `FACE_MATCH_MARGIN` and `FACE_TURN_THRESHOLD` in `.env` from them. Then tick the camera IDs below.
-2. Build Part B, steps 10 to 15. Read `docs/PRD.md` (FACE-11 to 14, S-ATT, R-FACE-9, E-5, E-6, XL-2), `docs/ARCHITECTURE.md` section 4, `docs/SECURITY.md` section 2, `docs/DATABASE.md` and the attendance part of `docs/TESTING.md`. Ponytail: lighter or off for backend, off for screens.
+Nothing of Part B is built. Start with item 1 and do them in this order, tests first:
+
+1. Small fix: after "Face registered" the page loads again and `templates/attendance/face_register.html` always draws `{% stepper steps 1 %}`, so "1. Straight" is highlighted. With a registered face, show all five as done. "Register again" has to clear them, also the hidden "(done)" text that `register.js` doesn't touch now.
+2. Step 10, attendance Excel: subclass `ExcelImport`. The same student may appear many times, but not twice for one subject, date and class. `unique_fields` in `core/excel.py` compares one column at a time, so it first needs a check on several columns together. Rules are in `docs/DATABASE.md` section 3 and `docs/ARCHITECTURE.md` section 3. Test the page with good and bad files.
+3. Step 11: daily view, subject view, percentages, low attendance list, and the student's own pages (`my_attendance`). `LOW_ATTENDANCE_PERCENT` is in `.env`, but `config/settings.py` doesn't read it yet.
+4. Step 13: "Classes needed" with the tested formula in `docs/ARCHITECTURE.md` section 4.
+5. Step 12: `calibrate_faces`.
+6. Step 14: `evaluate_faces`. The LFW download is approved up to 300 MB. Tell Krishna the real size first, and keep the data outside the repo. Nothing is downloaded yet. The file server refused a request for the size only, so the size is still unknown. Report the real numbers, even if they look bad.
+7. Step 15: about 6 weeks of demo sessions in `seed_demo`. Copy `db.sqlite3` first. Krishna's own test sessions (all dated 22 December 2026), consents and registered faces must stay as they are.
+8. Then the "Screens" skills, both themes on desktop and phone, the full test run, commit, push, start the server, and stop at the end of Phase 4.
+
+Ponytail: lighter or off for backend, off for screens.
+
+**Still open before submission, by camera:** a second person, the photo trick with a real person, group mode, and an unregistered person.
 
 ## Decisions
 
@@ -45,6 +57,18 @@
 - **Passwords:** temporary passwords use a lighter hash (20,000 rounds), because the full one takes 0.3 seconds each and an import can have 2,000 students. Django stores the student's own password with the full strength.
 
 ## Phase log
+
+### Phase 4, camera test
+
+| Test | Result |
+|---|---|
+| Person A, own laptop camera, glasses on | Match 0.71, turn match 0.60. Passed with no refused checks |
+| Person A again in the same session | "Already marked" works |
+| A photo on a phone screen | Refused |
+
+- The limits stay as they are: match 0.50, margin 0.05, turn match 0.363, head turn 0.25.
+- Not tested yet: a second person, the photo trick with a real person, group mode, an unregistered person. So nothing is known yet about wrong matches between people.
+- FACE-6, FACE-9 and E-1 stay open. FACE-6 needs a second person to tell apart, FACE-9 an unregistered person, and E-1 the photo trick with a real person.
 
 ### Phase 4, liveness fix before the camera test
 
@@ -127,7 +151,7 @@
 
 ## Requirements
 
-Tick an ID only after seeing it work. The number in brackets is the phase. FACE-1, 5, 6, 7 and 9, R-FACE-1, 4, 5 and 6, and E-1 are built, and wait for the test with a real camera.
+Tick an ID only after seeing it work. The number in brackets is the phase. FACE-6, FACE-9 and E-1 are built, and wait for the rest of the camera test.
 
 ### Authentication
 
@@ -155,13 +179,13 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 
 ### Face Recognition Attendance Management
 
-- [ ] **FACE-1** Register Student Face using Camera. (4)
+- [x] **FACE-1** Register Student Face using Camera. (4)
 - [x] **FACE-2** Extract and Save Face Embeddings. (4)
 - [x] **FACE-3** View Registered Student Faces. (4)
 - [x] **FACE-4** Start Attendance Session by Subject and Section. (4)
-- [ ] **FACE-5** Capture Student Faces using Camera. (4)
+- [x] **FACE-5** Capture Student Faces using Camera. (4)
 - [ ] **FACE-6** Recognize Registered Students. (4)
-- [ ] **FACE-7** Mark Attendance Automatically. (4)
+- [x] **FACE-7** Mark Attendance Automatically. (4)
 - [x] **FACE-8** Prevent Duplicate Attendance in the Same Session. (4)
 - [ ] **FACE-9** View Recognized and Unrecognized Faces. (4)
 - [x] **FACE-10** Manually Correct Attendance when Required. (4)
@@ -289,12 +313,12 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 
 ### Face Recognition Attendance
 
-- [ ] **R-FACE-1** Admin registers the student's face. (4)
+- [x] **R-FACE-1** Admin registers the student's face. (4)
 - [x] **R-FACE-2** System extracts and stores facial embeddings securely. (4)
 - [x] **R-FACE-3** Admin starts a subject-wise attendance session. (4)
-- [ ] **R-FACE-4** Camera captures student faces. (4)
-- [ ] **R-FACE-5** Face recognition model compares detected faces with registered embeddings. (4)
-- [ ] **R-FACE-6** Successful matches are marked Present. (4)
+- [x] **R-FACE-4** Camera captures student faces. (4)
+- [x] **R-FACE-5** Face recognition model compares detected faces with registered embeddings. (4)
+- [x] **R-FACE-6** Successful matches are marked Present. (4)
 - [x] **R-FACE-7** Duplicate attendance is prevented for the same session. (4)
 - [x] **R-FACE-8** Unrecognized students use the manual verification process. (4)
 - [ ] **R-FACE-9** Attendance percentage is calculated automatically. (4)

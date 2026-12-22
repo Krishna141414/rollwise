@@ -22,9 +22,19 @@ def flag(name: str) -> bool:
     return os.environ.get(name, "False").strip().lower() == "true"
 
 
+def number(name: str) -> float:
+    try:
+        return float(required(name))
+    except ValueError:
+        raise ImproperlyConfigured(f"{name} has to be a number, such as the one in .env.example.") from None
+
+
 SECRET_KEY = required("SECRET_KEY")
 FACE_KEY = required("FACE_KEY")
 BRAND_NAME = required("BRAND_NAME")
+FACE_MATCH_THRESHOLD = number("FACE_MATCH_THRESHOLD")
+FACE_MATCH_MARGIN = number("FACE_MATCH_MARGIN")
+LIVENESS_TURN = number("LIVENESS_TURN")
 DEBUG = flag("DEBUG")
 DEMO_MODE = flag("DEMO_MODE")
 ALLOWED_HOSTS = [host.strip() for host in os.environ.get("ALLOWED_HOSTS", "").split(",") if host.strip()]

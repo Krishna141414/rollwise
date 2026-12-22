@@ -96,6 +96,13 @@ def test_closing_from_the_page(office, session, student):
     assert "This session is closed." in again.content.decode()
 
 
+@pytest.mark.parametrize("demo", [True, False])
+def test_refused_checks_have_a_list_in_demo_mode_only(office, session, settings, demo):
+    settings.DEMO_MODE = demo
+    html = office.get(reverse("session_live", args=[session.pk])).content.decode()
+    assert ("Refused checks" in html) == demo
+
+
 def test_a_closed_session_has_no_camera_page(office, session):
     close_session(session)
     assert office.get(reverse("session_live", args=[session.pk])).url == reverse("session_detail", args=[session.pk])

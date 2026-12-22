@@ -54,7 +54,7 @@ class LivenessCheck:
     box: list[int] | None = None  # where the face was in the last picture
     straight_misses: int = 0
     turned_misses: int = 0
-    turn_score: float = 0.0  # the match that let the turn pass
+    turn_score: float | None = None  # the best match of a fully turned face in this check
     failures: int = 0  # in a row, for the same student
     failed_student: int | None = None
 
@@ -70,6 +70,8 @@ class LivenessCheck:
             return self._fail(Event.LEFT)
         face, last_box = faces[0], self.box
         self.box = face.box
+        if self.step == Step.TURN and abs(face.yaw) >= turn_limit:
+            self.turn_score = max(face.turn_match, self.turn_score or 0.0)
         if overlap(last_box, face.box) < SAME_PLACE:
             return self._fail(Event.JUMPED)
         if face.student not in (None, self.student):
@@ -90,7 +92,7 @@ class LivenessCheck:
         if self.failed_student != self.student:
             self.failures, self.failed_student = 0, None
         self.step, self.direction = Step.TURN, secrets.choice(["left", "right"])
-        self.box, self.straight_misses, self.turned_misses, self.turn_score = face.box, 0, 0, 0.0
+        self.box, self.straight_misses, self.turned_misses, self.turn_score = face.box, 0, 0, None
         self.progress, self.deadline = 0.0, now + SECONDS_PER_STEP
         return Event.LOCKED
 
@@ -107,7 +109,6 @@ class LivenessCheck:
             return None
         # A turned face scores lower, so it has its own limit.
         if face.turn_match >= turn_threshold:
-            self.turn_score = face.turn_match
             self.step, self.deadline = Step.RETURN, now + SECONDS_PER_STEP
             return None
         self.turned_misses += 1

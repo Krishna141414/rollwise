@@ -25,7 +25,7 @@ MIN_WIDTH_ONE = 80
 MIN_WIDTH_GROUP = 40
 
 STRANGER_FRAMES = 5  # a known face can be missed for a frame or two
-STRANGERS_KEPT = 50
+ROWS_KEPT = 50
 FAILURES_BEFORE_HELP = 3
 PAUSE_SECONDS = 3
 READING_SECONDS = 2.5
@@ -79,6 +79,7 @@ class View:
     now: float
     marked: list[Attendance] = field(default_factory=list)
     strangers: list[dict] = field(default_factory=list)
+    refused: list[dict] = field(default_factory=list)
 
     @property
     def nobody_registered(self) -> bool:
@@ -100,6 +101,7 @@ def process_picture(session: AttendanceSession, picture: np.ndarray, now: float 
         "faces": describe_faces(state, view),
         "marked": [describe_mark(row) for row in view.marked],
         "strangers": view.strangers,
+        "refused": view.refused,
         "counts": count_marks(session),
     }
 
@@ -160,6 +162,8 @@ def one_by_one(state: LiveState, view: View) -> dict:
     elif event:
         help_now = state.check.failures >= FAILURES_BEFORE_HELP
         advice = "Mark this student by hand instead" if help_now else "Look at the camera to try again"
+        if settings.DEMO_MODE:
+            view.refused.append(list_refused(view.session, state.locked, event, state.check.turn_score))
         state.locked = None
         state.tell(view.now, f"{FAILED[event]}. {advice}", "wait", by_hand=help_now)
     if state.note:
@@ -250,7 +254,7 @@ def list_stranger(session: AttendanceSession, score: float) -> dict:
         "score": floor(max(score, 0) * 100) / 100,  # rounding up could show the limit itself
         "too_close": score >= settings.FACE_MATCH_THRESHOLD,  # like two students at once
     }
-    kept = [entry, *strangers_seen(session)][:STRANGERS_KEPT]
+    kept = [entry, *strangers_seen(session)][:ROWS_KEPT]
     cache.set(cache_key(session.pk, "strangers"), kept, KEEP_LISTS_SECONDS)
     return entry
 
@@ -270,6 +274,24 @@ def turn_score(row: Attendance) -> float | None:
     if not settings.DEMO_MODE:
         return None
     return cache.get(cache_key(row.session_id, "turns"), {}).get(row.student_id)
+
+
+def list_refused(session: AttendanceSession, student_id: int, event: Event, score: float | None) -> dict:
+    """The name is the student whose face was locked, not who the other face belongs to."""
+    reason = FAILED[event][0].lower() + FAILED[event][1:]
+    match = "no turn match" if score is None else f"turn match {score:.2f}"
+    entry = {
+        "name": name_of(student_id),
+        "time": date_format(timezone.localtime(), "g:i A"),
+        "text": f"Refused: {reason}, {match}",
+    }
+    cache.set(cache_key(session.pk, "refused"), [entry, *refused_checks(session)][:ROWS_KEPT], KEEP_LISTS_SECONDS)
+    return entry
+
+
+def refused_checks(session: AttendanceSession) -> list[dict]:
+    """Newest first, only for tuning in demo mode. In memory, like the strangers."""
+    return cache.get(cache_key(session.pk, "refused"), []) if settings.DEMO_MODE else []
 
 
 def say(message: str, tone: str = "", by_hand: bool = False) -> dict:

@@ -123,6 +123,23 @@ def test_going_back_and_forth_gives_no_extra_tries(clock):
     assert events == [None] * 9 + [Event.TURN_NOT_MATCHED]
 
 
+def test_a_refused_check_keeps_its_best_turn_match(clock):
+    clock.lock()
+    for match in (0.1, 0.21, 0.15, 0.1, 0.1):
+        event = clock.see((None, LEFT, match))
+    assert (event, clock.check.turn_score) == (Event.TURN_NOT_MATCHED, 0.21)
+
+
+@pytest.mark.parametrize(("face", "score"), [((RAVI, LEFT, 0.2), 0.2), ((ASHA, RIGHT, 0.7), 0.7), ((RAVI, 0.1, 0.2), None)])
+def test_only_a_fully_turned_face_has_a_turn_match(clock, face, score):
+    clock.lock()
+    clock.see((ASHA, 0.1, 0.9))  # a straight face says nothing about the turn
+    assert clock.see(face) in (Event.OTHER_FACE, Event.WRONG_WAY)
+    assert clock.check.turn_score == score
+    clock.lock()
+    assert clock.check.turn_score is None  # every check starts without one
+
+
 def test_a_nearly_straight_face_must_stay_the_locked_student(clock):
     clock.lock()
     assert clock.see((None, 0.1)) is None  # one unclear picture is normal

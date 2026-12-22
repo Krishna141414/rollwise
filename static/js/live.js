@@ -46,6 +46,10 @@ function addStranger(face) {
   addRow("strangers", `Unknown face at ${face.time}`, why);
 }
 
+function addRefused(check) {
+  addRow("refused", `${check.name} at ${check.time}`, check.text);
+}
+
 function setCounts(counts) {
   for (const name of ["present", "class"]) page.querySelector(`[data-count="${name}"]`).textContent = counts[name];
 }
@@ -58,11 +62,13 @@ function suggestByHand(suggested) {
 // The lists arrive newest first and each row goes on top.
 soFar.marked.reverse().forEach(addMark);
 soFar.strangers.reverse().forEach(addStranger);
+soFar.refused.reverse().forEach(addRefused);
 
 const camera = new Camera(page, {
   onAnswer(answer) {
     answer.marked.forEach(addMark);
     answer.strangers.forEach(addStranger);
+    answer.refused.forEach(addRefused);
     setCounts(answer.counts);
     suggestByHand(answer.by_hand);
     camera.scan.show(answer.faces);

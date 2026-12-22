@@ -162,9 +162,11 @@ class SessionLiveView(AdminRequiredMixin, View):
             "unreadable": gallery.unreadable,
             "counts": live.count_marks(session),
             "reasons": REASONS,
+            "demo": settings.DEMO_MODE,
             "so_far": {
                 "marked": [live.describe_mark(mark) for mark in marks],
                 "strangers": live.strangers_seen(session),
+                "refused": live.refused_checks(session),
                 "needed": settings.FACE_MATCH_THRESHOLD,
             },
         }

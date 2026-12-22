@@ -148,6 +148,53 @@ def test_demo_mode_shows_the_turn_match(session, student, enrol, pass_check, set
     assert live.describe_mark(row)["turn_score"] is None
 
 
+@pytest.fixture
+def refuse(show, face):
+    """A photo of person 1 locks, then person 9 turns for it."""
+
+    def refuse(session, *turns):
+        for _ in range(3):
+            show(session, face(1))
+        for yaw in turns:
+            answer = show(session, face(9, yaw))
+        show(session, wait=3)
+        return answer
+
+    return refuse
+
+
+def test_demo_mode_lists_refused_checks(session, student, enrol, refuse, face, settings):
+    settings.DEMO_MODE = True
+    enrol(student, 1)
+    best = max(0, *(float(person(1, noise=step / 20) @ person(9)) for step in (1, 2)))
+    (entry,) = refuse(session, *[0.3] * 5)["refused"]
+    assert entry["name"] == "Asha Verma" and entry["time"]
+    assert entry["text"] == f"Refused: the turned face didn't match, turn match {best:.2f}"
+    (second,) = refuse(session, 0, 0)["refused"]
+    assert second["text"] == "Refused: the face stopped matching, no turn match"
+    assert live.refused_checks(session) == [second, entry]  # newest first, also after the page reloads
+
+    settings.DEMO_MODE = False
+    assert live.refused_checks(session) == []
+    settings.DEMO_MODE = True
+    close_session(session)
+    assert live.refused_checks(session) == []
+
+
+def test_without_demo_mode_refused_checks_are_not_kept(session, student, enrol, refuse, settings):
+    settings.DEMO_MODE = False
+    enrol(student, 1)
+    assert refuse(session, *[0.3] * 5)["refused"] == []
+    settings.DEMO_MODE = True
+    assert live.refused_checks(session) == []
+
+
+def test_a_passed_check_is_not_listed_as_refused(session, student, enrol, pass_check, settings):
+    settings.DEMO_MODE = True
+    enrol(student, 1)
+    assert pass_check(session)["refused"] == [] and live.refused_checks(session) == []
+
+
 def test_without_demo_mode_the_turn_match_is_not_kept(session, student, enrol, pass_check, settings):
     settings.DEMO_MODE = False
     enrol(student, 1)

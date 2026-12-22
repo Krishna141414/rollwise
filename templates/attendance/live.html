@@ -43,6 +43,13 @@
       <p class="live-empty" data-empty="strangers">Faces that match nobody in this class are listed here. Mark those students by hand.</p>
       <ol class="live-list" data-list="strangers" tabindex="0" aria-labelledby="strangers-title" hidden></ol>
     </section>
+    {% if demo %}
+    <section aria-labelledby="refused-title">
+      <h2 id="refused-title">Refused checks</h2>
+      <p class="live-empty" data-empty="refused">Head turn checks that fail are listed here, to help set the limits. Only in demo mode.</p>
+      <ol class="live-list" data-list="refused" tabindex="0" aria-labelledby="refused-title" hidden></ol>
+    </section>
+    {% endif %}
   </div>
 </div>
 <template id="live-row"><li><div><strong></strong><span></span></div></li></template>

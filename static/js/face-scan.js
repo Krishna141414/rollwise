@@ -136,7 +136,7 @@ export class FaceScan {
       pen.stroke();
     }
     const shown = still ? 1 : part(now, track.lockedAt + SETTLE + LINE, NAME);
-    if (track.name && shown) this.drawName(track.name, track.x, y + height, visible * shown);
+    if (track.name && shown) this.drawName(track.name, track.x, y, visible * shown);
   }
 
   corners(x, y, width, height) {
@@ -154,13 +154,14 @@ export class FaceScan {
     return path;
   }
 
-  drawName(name, centre, bottom, visible) {
+  /** Above the face, because the turn guide is at the bottom of the picture. */
+  drawName(name, centre, top, visible) {
     const { pen } = this;
     const [light, dark] = this.colours;
     pen.font = `600 16px ${this.font}`;
     const width = Math.min(pen.measureText(name).width + 24, this.width - 16);
     const x = Math.min(Math.max(centre - width / 2, 8), this.width - width - 8);
-    const y = Math.min(bottom + 12, this.height - 40);
+    const y = Math.max(top - 44, 8);
     pen.globalAlpha = visible * 0.88;
     pen.fillStyle = dark;
     pen.beginPath();

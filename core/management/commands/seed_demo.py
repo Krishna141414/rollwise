@@ -4,6 +4,8 @@ from django.db import transaction
 
 from academics.models import Course, Department, Subject
 from results.models import GradeRule
+from students.models import Student
+from students.services import create_student
 
 # Example rules only, not an official university scale: grade, minimum percent, points.
 GRADE_RULES = [
@@ -50,6 +52,17 @@ COURSES = [
     },
 ]
 
+# Classes in each course: semester, section, admission year, number of students.
+ACADEMIC_YEAR = "2026-27"
+CLASSES = [(3, "A", 2025, 8), (3, "B", 2025, 6), (1, "A", 2026, 6)]
+
+# Each course uses three surnames of its own, so no two students share a full name.
+FIRST_NAMES = [
+    "Aarav", "Ananya", "Bhavesh", "Charu", "Deepak", "Esha", "Farhan", "Gauri", "Harish", "Isha",
+    "Jatin", "Kavya", "Lokesh", "Meera", "Nikhil", "Pooja", "Rahul", "Sneha", "Tarun", "Zoya",
+]
+SURNAMES = ["Rao", "Sharma", "Nair", "Khan", "Patil", "Das", "Reddy", "Joshi", "Menon"]
+
 
 class Command(BaseCommand):
     help = "Add made-up demo data. Safe to run again: records that exist are left as they are."
@@ -60,6 +73,7 @@ class Command(BaseCommand):
             raise CommandError("seed_demo only runs when DEMO_MODE=True in .env, so it can't mix with real data.")
         self.seed_grade_rules()
         self.seed_academics()
+        self.seed_students()
         self.stdout.write(self.style.SUCCESS("Demo data is ready."))
 
     def seed_grade_rules(self):
@@ -90,3 +104,37 @@ class Command(BaseCommand):
             f"Departments: {Department.objects.count()}, courses: {Course.objects.count()}, "
             f"subjects: {Subject.objects.count()}"
         )
+
+    def seed_students(self):
+        logins = []
+        for course_number, entry in enumerate(COURSES):
+            course = Course.objects.get(
+                department__department_name=entry["department"][0], course_name=entry["course"][0]
+            )
+            code = entry["subjects"][1][0][0][:2]  # CS from CS101
+            position = 0
+            for semester, section, admission_year, size in CLASSES:
+                for _ in range(size):
+                    first_name = FIRST_NAMES[position]
+                    surname = SURNAMES[course_number * 3 + position % 3]
+                    position += 1
+                    roll_number = f"{code}{admission_year % 100}{position:03}"
+                    if Student.objects.filter(roll_number=roll_number).exists():
+                        continue
+                    _, password = create_student(
+                        roll_number=roll_number,
+                        name=f"{first_name} {surname}",
+                        email=f"{roll_number.lower()}@example.com",
+                        course=course,
+                        semester=semester,
+                        section=section,
+                        academic_year=ACADEMIC_YEAR,
+                        admission_year=admission_year,
+                    )
+                    if position == 1:
+                        logins.append((roll_number, password))
+        self.stdout.write(f"Students: {Student.objects.count()}")
+        if logins:
+            self.stdout.write("One student login for each course. The passwords are not shown again:")
+            for roll_number, password in logins:
+                self.stdout.write(f"  {roll_number}  {password}")

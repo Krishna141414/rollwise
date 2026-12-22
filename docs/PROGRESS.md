@@ -1,14 +1,32 @@
 # Progress
 
-**Phase 0 (setup): done, 22 December 2026.** No requirement IDs belong to this phase, so nothing is ticked yet.
+**Phase 1 (data models and login): done, 22 December 2026.**
 
 ## Next step
 
-Start Phase 1, data models and login. First job: the custom `User` model in `accounts/` and `AUTH_USER_MODEL`, before any `makemigrations` or `migrate`. The empty `db.sqlite3` left by `runserver` has no tables, so it can stay.
+Start Phase 2, the design shell, which ends at STOP 1 (login page and style guide need approval). Read `docs/DESIGN_SYSTEM.md` fully first. The Phase 1 templates are plain on purpose and get replaced there. Phase 2 must also add its own 403, 404 and 500 pages.
 
-Open question: should `CLAUDE.md`, `BUILD_PROMPT.md` and the other files in `docs/` go in the public repo? They are left untracked until this is answered, so stage files by name and don't use `git add -A`.
+## Decisions
+
+- The nine planning files (`CLAUDE.md`, `BUILD_PROMPT.md` and every `.md` in `docs/` except this one) stay private. They are listed in `.git/info/exclude`, which is not part of the repo, so a new clone doesn't have them or the exclude list.
+- When a phase needs a browser check, the server is started and checked first, and only the link and what to look at are handed over. No `.env` edits or setup commands are asked for.
+
+## Notes for later phases
+
+- **Phase 3:** `create_student` and `set_student_status` in `students/services.py` already exist and are tested. Use them for the form and the Excel import. They leave checking the email and tidying the text (spaces, upper-case section) to the form.
+- **Phase 4:** `CSRF_COOKIE_HTTPONLY` is on, so `camera.js` can't read the CSRF cookie. It must read the token from the page.
+- **Phase 4:** a student marked Absent when a session closes has no method of their own in the requirements (Face, Manual, Excel). Decide which one to store.
 
 ## Phase log
+
+### Phase 1
+
+- 20 required and added tables, one initial migration per app, custom `User` model first.
+- `pytest -q`: 28 passed. Covers TESTING 1, 3, 4, 5, 43, 44 and 45, the audit log, the seed command and the main database constraints.
+- Checked in a real browser for both roles: first login forces a new password, each role lands on its own page, the other role's area gives 403, logout works.
+- Every page needs a login unless it opts out (`LoginRequiredMiddleware`), so a forgotten role check can't expose a page to visitors.
+- `seed_demo` first part: 7 grade rules, 3 departments, 3 courses, 36 subjects. Running it twice adds nothing.
+- `run.bat`: tested by a real launch from another folder, with a missing `.venv`, with a failing migration, and with port 8000 already in use.
 
 ### Phase 0
 
@@ -27,10 +45,10 @@ Tick an ID only after seeing it work. The number in brackets is the phase.
 
 ### Authentication
 
-- [ ] **AUTH-1** Admin Login (username, password). (1)
+- [x] **AUTH-1** Admin Login (username, password). (1)
 - [ ] **AUTH-2** Admin Dashboard. (8)
-- [ ] **AUTH-3** Change Password. (1)
-- [ ] **AUTH-4** Logout. (1)
+- [x] **AUTH-3** Change Password. (1)
+- [x] **AUTH-4** Logout. (1)
 
 ### Department, Course and Subject Management
 
@@ -142,12 +160,12 @@ Tick an ID only after seeing it work. The number in brackets is the phase.
 
 ### Authentication and Profile
 
-- [ ] **S-PRO-1** Login using Credentials Created by Admin. (1)
+- [x] **S-PRO-1** Login using Credentials Created by Admin. (1)
 - [ ] **S-PRO-2** View Student Dashboard. (8)
 - [ ] **S-PRO-3** View Personal and Academic Profile. (3)
 - [ ] **S-PRO-4** Update Permitted Contact Details. (3)
-- [ ] **S-PRO-5** Change Password. (1)
-- [ ] **S-PRO-6** Logout. (1)
+- [x] **S-PRO-5** Change Password. (1)
+- [x] **S-PRO-6** Logout. (1)
 
 ### Attendance
 
@@ -231,7 +249,7 @@ Tick an ID only after seeing it work. The number in brackets is the phase.
 - [ ] **R-SEC-6** Obtain consent for facial enrollment and provide a non-biometric attendance alternative. (1, 4, 10)
 - [ ] **R-SEC-7** Use secure password hashing, input validation and role-based permissions. (1, 4, 10)
 - [ ] **R-SEC-8** Maintain basic audit records for manual attendance corrections and important administrative changes. (1, 4, 10)
-- [ ] **X-1** Create the Admin with `createsuperuser`. No hardcoded password (1)
+- [x] **X-1** Create the Admin with `createsuperuser`. No hardcoded password (1)
 - [ ] **X-2** Record Cash, UPI and Bank payments by hand. No payment gateway (5)
 - [ ] **X-3** Use a rule-based random algorithm for papers, not a trained model (6)
 - [ ] **X-4** Show an error message when the question bank has too few matching questions (6)

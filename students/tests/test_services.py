@@ -1,5 +1,6 @@
 import pytest
 from django.core.exceptions import ValidationError
+from django.test import Client
 from django.urls import reverse
 
 from academics.models import Department
@@ -61,6 +62,19 @@ def test_reactivated_student_can_log_in_again(client, new_student, admin):
     set_student_status(student, active=True, by=admin)
     client.post(reverse("login"), {"username": "0012", "password": temporary})
     assert "_auth_user_id" in client.session
+
+
+def test_reactivating_does_not_bring_an_old_login_back(client, student, admin):
+    office = Client()
+    office.force_login(admin)
+    client.force_login(student.user)
+    assert client.get("/me/").status_code == 200
+
+    set_student_status(student, active=False, by=admin)
+    set_student_status(student, active=True, by=admin)
+
+    assert client.get("/me/").url == "/login/?next=/me/"
+    assert office.get("/manage/").status_code == 200  # nobody else is logged out
 
 
 def test_password_reset_gives_a_new_temporary_password(client, student, admin):

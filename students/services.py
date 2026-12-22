@@ -5,7 +5,7 @@ from django.db import transaction
 
 from academics.models import Course
 from accounts.models import User
-from accounts.services import give_temporary_password
+from accounts.services import end_sessions, give_temporary_password
 from core.models import AuditLog, Status
 from core.services import record_audit
 
@@ -74,6 +74,8 @@ def set_student_status(student: Student, *, active: bool, by: User) -> None:
     student.save(update_fields=["status"])
     student.user.is_active = active
     student.user.save(update_fields=["is_active"])
+    if not active:
+        end_sessions(student.user)
     record_audit(
         by,
         AuditLog.Action.STUDENT_ACTIVATED if active else AuditLog.Action.STUDENT_DEACTIVATED,

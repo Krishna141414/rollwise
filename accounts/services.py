@@ -1,4 +1,7 @@
+from django.contrib.auth import SESSION_KEY
 from django.contrib.auth.hashers import PBKDF2PasswordHasher
+from django.contrib.sessions.models import Session
+from django.utils import timezone
 from django.utils.crypto import get_random_string
 
 from .models import User
@@ -19,6 +22,13 @@ def give_temporary_password(user: User) -> str:
     user.must_change_password = True
     user.save(update_fields=["password", "must_change_password"])
     return password
+
+
+def end_sessions(user: User) -> None:
+    """Deletes them, because a session that is only refused works again once the user is active again."""
+    for session in Session.objects.filter(expire_date__gt=timezone.now()):
+        if session.get_decoded().get(SESSION_KEY) == str(user.pk):
+            session.delete()
 
 
 def email_is_taken(email: str, *, apart_from: User | None = None) -> bool:

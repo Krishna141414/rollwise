@@ -9,7 +9,11 @@ from students.services import create_student
 def fast_passwords(request, settings):
     """Real hashing is slow on purpose. Tests marked real_hasher keep the one the app uses."""
     if not request.node.get_closest_marker("real_hasher"):
-        settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+        # The second one reads temporary passwords, which are quick already.
+        settings.PASSWORD_HASHERS = [
+            "django.contrib.auth.hashers.MD5PasswordHasher",
+            "django.contrib.auth.hashers.PBKDF2PasswordHasher",
+        ]
 
 
 @pytest.fixture

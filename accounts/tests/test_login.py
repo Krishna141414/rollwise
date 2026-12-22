@@ -4,6 +4,7 @@ from django.core.management import call_command
 from django.urls import reverse
 
 from accounts.models import User
+from students.services import create_student
 
 pytestmark = pytest.mark.django_db
 
@@ -117,3 +118,33 @@ def test_change_password_labels_are_plain(client, admin):
     html = client.get(reverse("password_change")).content.decode()
     for label in ("Current password", "New password", "Repeat new password"):
         assert f">{label}</label>" in html
+
+
+def test_roll_number_works_in_any_letter_case(client, course):
+    student, temporary = create_student(
+        roll_number="CS25001", name="Asha Verma", email="asha@example.com", course=course, semester=3,
+        section="A", academic_year="2026-27", admission_year=2025,
+    )
+    assert log_in(client, "cs25001", temporary).context["user"] == student.user
+
+
+def test_wrong_logins_count_together_in_any_letter_case(client, course):
+    create_student(
+        roll_number="CS25001", name="Asha Verma", email="asha@example.com", course=course, semester=3,
+        section="A", academic_year="2026-27", admission_year=2025,
+    )
+    for typed in ("cs25001", "CS25001", "Cs25001", "cS25001", "cs25001"):
+        response = log_in(client, typed, "wrong")
+    assert response.status_code == 429
+
+
+def test_an_exact_username_wins_over_a_roll_number_in_capitals(client, admin, course):
+    create_student(
+        roll_number="OFFICE", name="Asha Verma", email="asha@example.com", course=course, semester=3,
+        section="A", academic_year="2026-27", admission_year=2025,
+    )
+    assert log_in(client, "office", "Right-pass-1").context["user"] == admin
+
+
+def test_login_page_says_who_helps_with_a_forgotten_password(client, db):
+    assert "Forgot your password? Ask the college office." in client.get(reverse("login")).content.decode()

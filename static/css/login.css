@@ -35,6 +35,7 @@
 
 .login-frame h1 { margin-block-end: var(--space-2); }
 .login-frame h1 + p { margin-block-end: var(--space-5); color: var(--muted); }
+.login-help { margin: var(--space-4) 0 0; color: var(--muted); }
 .login-frame .btn-primary { width: 100%; min-height: 2.75rem; }
 .login-frame .form-control { min-height: 2.75rem; }
 

@@ -2,6 +2,8 @@ from django import forms
 from django.contrib.auth.forms import AuthenticationForm, PasswordChangeForm
 from django.core.exceptions import ValidationError
 
+from .models import User
+
 
 class LoginForm(AuthenticationForm):
     error_messages = {
@@ -13,6 +15,11 @@ class LoginForm(AuthenticationForm):
         super().__init__(*args, **kwargs)
         self.fields["username"].error_messages["required"] = "Enter your username."
         self.fields["password"].error_messages["required"] = "Enter your password."
+
+    def clean_username(self):
+        """Roll numbers are stored in capitals. An exact username always wins."""
+        typed = self.cleaned_data["username"]
+        return typed if User.objects.filter(username=typed).exists() else typed.upper()
 
 
 def password_field(label, required_message, help_text="", **attrs):

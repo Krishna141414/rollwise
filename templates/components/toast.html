@@ -1,0 +1,7 @@
+<div class="toast fade{% if tone %} toast-{{ tone }}{% endif %}" data-bs-autohide="{{ stays|yesno:'false,true' }}" data-bs-delay="6000">
+  <div class="toast-row">
+    <i class="bi bi-{{ icon }}" aria-hidden="true"></i>
+    <p>{{ text }}</p>
+    <button class="btn-close" type="button" data-bs-dismiss="toast" aria-label="Close message"></button>
+  </div>
+</div>

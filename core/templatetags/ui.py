@@ -1,0 +1,88 @@
+"""Shared interface parts. Each tag only fills in a template from templates/components/."""
+from django import template
+from django.forms import BoundField
+from django.template.loader import render_to_string
+
+register = template.Library()
+
+STATUS_TONES = {
+    "Present": "good", "Paid": "good", "Pass": "good", "Approved": "good", "Active": "good",
+    "Partial": "wait", "Draft": "wait", "Low attendance": "wait",
+    "Absent": "bad", "Pending": "bad", "Overdue": "bad", "Fail": "bad",
+}
+MESSAGE_TONES = {"success": "good", "warning": "wait", "error": "bad"}
+TONE_ICONS = {"good": "check-circle", "wait": "exclamation-circle", "bad": "exclamation-circle"}
+
+
+@register.inclusion_tag("components/button.html")
+def button(text, variant="primary", icon="", href="", type="submit", modal=""):
+    return {"text": text, "variant": variant, "icon": icon, "href": href, "type": type, "modal": modal}
+
+
+@register.inclusion_tag("components/pill.html")
+def pill(status):
+    return {"status": status, "tone": STATUS_TONES.get(str(status), "")}
+
+
+@register.inclusion_tag("components/notice.html")
+def notice(text, tone=""):
+    return {"text": text, "tone": tone, "icon": TONE_ICONS.get(tone, "info-circle"), "urgent": tone == "bad"}
+
+
+@register.inclusion_tag("components/toast.html")
+def toast(message):
+    tone = MESSAGE_TONES.get(message.level_tag, "")
+    return {"text": message, "tone": tone, "icon": TONE_ICONS.get(tone, "info-circle"), "stays": tone in ("wait", "bad")}
+
+
+@register.inclusion_tag("components/empty_state.html")
+def empty_state(title, text, icon="inbox", action_text="", action_url=""):
+    return {"title": title, "text": text, "icon": icon, "action_text": action_text, "action_url": action_url}
+
+
+@register.inclusion_tag("components/stat.html")
+def stat(label, value):
+    return {"label": label, "value": value}
+
+
+@register.inclusion_tag("components/stepper.html")
+def stepper(steps, current):
+    return {"steps": steps, "current": current}
+
+
+@register.inclusion_tag("components/upload_box.html")
+def upload_box(field, hint):
+    return {"field": field, "hint": hint}
+
+
+@register.simple_block_tag
+def card(content, title, span=12, link_text="", link_url=""):
+    context = {"content": content, "title": title, "span": span, "link_text": link_text, "link_url": link_url}
+    return render_to_string("components/card.html", context)
+
+
+@register.simple_block_tag
+def data_table(content, caption):
+    """Give a column the class col-more to move it behind a button on phones."""
+    return render_to_string("components/table.html", {"content": content, "caption": caption})
+
+
+@register.simple_block_tag
+def filter_bar(content):
+    return render_to_string("components/filter_bar.html", {"content": content})
+
+
+@register.simple_block_tag
+def modal(content, id, title):
+    return render_to_string("components/modal.html", {"content": content, "id": id, "title": title})
+
+
+@register.filter
+def control(field: BoundField) -> str:
+    """Renders the input with the Bootstrap class that fits it."""
+    kind = getattr(field.field.widget, "input_type", None)
+    css_class = {"checkbox": "form-check-input", "radio": "form-check-input", "select": "form-select"}.get(
+        kind, "form-control"
+    )
+    own_class = field.field.widget.attrs.get("class", "")
+    return field.as_widget(attrs={"class": f"{css_class} {own_class}".strip()})

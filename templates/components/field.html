@@ -1,0 +1,22 @@
+{% load ui %}{% if field.use_fieldset %}
+<fieldset class="field"{% if field.aria_describedby %} aria-describedby="{{ field.aria_describedby }}"{% endif %}>
+  <legend>{{ field.label }}{% if not field.field.required %} <span class="optional">(optional)</span>{% endif %}</legend>
+  {{ field|control }}
+{% elif field.widget_type == "checkbox" %}
+<div class="field">
+  <div class="field-check">{{ field|control }}<label for="{{ field.id_for_label }}">{{ field.label }}</label></div>
+{% else %}
+<div class="field">
+  <label for="{{ field.id_for_label }}">{{ field.label }}{% if not field.field.required %} <span class="optional">(optional)</span>{% endif %}</label>
+  {% if field.widget_type == "password" %}
+  <div class="password">
+    {{ field|control }}
+    <button class="btn btn-icon" type="button" data-show-password aria-pressed="false" aria-label="Show {{ field.label|lower }}" hidden><i class="bi bi-eye" aria-hidden="true"></i></button>
+  </div>
+  {% else %}
+  {{ field|control }}
+  {% endif %}
+{% endif %}
+  {% include "components/field_errors.html" %}
+  {% if field.help_text %}<div class="field-help" id="{{ field.auto_id }}_helptext">{{ field.help_text|safe }}</div>{% endif %}
+{% if field.use_fieldset %}</fieldset>{% else %}</div>{% endif %}

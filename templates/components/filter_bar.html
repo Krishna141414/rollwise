@@ -1,0 +1,5 @@
+{% load ui %}<form class="filter-bar" method="get" role="search">
+  {{ content }}
+  {% button "Apply" variant="secondary" icon="search" %}
+  {% button "Clear" variant="quiet" href="?" %}
+</form>

@@ -1,30 +1,67 @@
-{% load static %}<!doctype html>
-<html lang="en-IN">
+{% load static ui %}<!doctype html>
+<html lang="en-IN" data-bs-theme="light" data-theme-choice="system">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% endblock %} | {{ brand_name }}</title>
+  <meta name="description" content="Smart College Portal: attendance, fees, question papers and results.">
+  <script src="{% static 'js/theme.js' %}"></script>
+  <link rel="icon" href="{% static 'img/favicon.svg' %}" type="image/svg+xml">
+  <link rel="preload" href="{% static 'vendor/fonts/figtree/figtree-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="{% static 'vendor/fonts/bricolage-grotesque/bricolage-grotesque-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="{% static 'vendor/fonts/fonts.css' %}">
   <link rel="stylesheet" href="{% static 'vendor/bootstrap/bootstrap.min.css' %}">
+  <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
+  <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+  {% block styles %}{% endblock %}
 </head>
 <body>
-  <header class="container d-flex justify-content-between align-items-center py-3">
-    <span class="fw-semibold">{{ brand_name }}</span>
-    {% if user.is_authenticated %}
-    <nav class="d-flex align-items-center gap-3" aria-label="Account">
-      <span>{{ user.name }}</span>
-      <a href="{% url 'password_change' %}">Change password</a>
-      <form method="post" action="{% url 'logout' %}">
-        {% csrf_token %}
-        <button class="btn btn-outline-secondary btn-sm">Log out</button>
-      </form>
-    </nav>
-    {% endif %}
-  </header>
-  <main class="container py-4">
-    {% for message in messages %}
-    <div class="alert alert-{{ message.tags }}" role="status">{{ message }}</div>
-    {% endfor %}
-    {% block content %}{% endblock %}
-  </main>
+  <a class="skip-link" href="#main">Skip to content</a>
+  {% block body %}
+  <div class="shell">
+    <aside class="sidebar offcanvas-lg offcanvas-start" id="sidebar" tabindex="-1" aria-label="Menu">
+      <div class="sidebar-head">
+        {% include "components/logo.html" %}
+        <button class="btn btn-quiet btn-icon d-lg-none" type="button" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close menu">
+          <i class="bi bi-x-lg" aria-hidden="true"></i>
+        </button>
+      </div>
+      <nav aria-label="Main">
+        <ul class="nav-list">
+          {% for item in nav_items %}
+          <li>
+            {% if item.url %}
+            <a class="nav-item" href="{{ item.url }}"{% if item.active %} aria-current="page"{% endif %}><i class="bi bi-{{ item.icon }}" aria-hidden="true"></i>{{ item.label }}</a>
+            {% else %}
+            <span class="nav-item" aria-disabled="true"><i class="bi bi-{{ item.icon }}" aria-hidden="true"></i>{{ item.label }}<span class="visually-hidden"> (not ready yet)</span></span>
+            {% endif %}
+          </li>
+          {% endfor %}
+        </ul>
+      </nav>
+    </aside>
+    <div class="shell-main">
+      <header class="topbar">
+        <button class="btn btn-quiet btn-icon d-lg-none" type="button" data-bs-toggle="offcanvas" data-bs-target="#sidebar" aria-controls="sidebar" aria-label="Open menu">
+          <i class="bi bi-list" aria-hidden="true"></i>
+        </button>
+        <h1>{% block heading %}{% endblock %}</h1>
+        {% include "components/theme_switch.html" %}
+        {% include "components/user_menu.html" %}
+      </header>
+      <main class="content" id="main" tabindex="-1">
+        {% block page_header %}{% endblock %}
+        {% block content %}{% endblock %}
+      </main>
+    </div>
+  </div>
+  {% endblock %}
+  <div class="toast-stack" aria-live="polite">
+    {% for message in messages %}{% toast message %}{% endfor %}
+  </div>
+  <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}" defer></script>
+  <script src="{% static 'js/ui.js' %}" type="module"></script>
+  {% block scripts %}{% endblock %}
 </body>
 </html>

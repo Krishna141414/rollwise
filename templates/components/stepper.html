@@ -1,0 +1,5 @@
+<ol class="stepper">
+  {% for step in steps %}
+  <li{% if forloop.counter < current %} class="is-done"{% elif forloop.counter == current %} aria-current="step"{% endif %}>{{ forloop.counter }}<span>. {{ step }}</span>{% if forloop.counter < current %}<span class="visually-hidden"> (done)</span>{% endif %}</li>
+  {% endfor %}
+</ol>

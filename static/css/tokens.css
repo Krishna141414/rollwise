@@ -1,0 +1,238 @@
+/* The only file with colour values. Everything else uses these names. */
+
+:root {
+  --font-heading: "Bricolage Grotesque Variable", system-ui, sans-serif;
+  --font-body: "Figtree Variable", system-ui, sans-serif;
+
+  --size-label: 0.8125rem;
+  --size-body: 0.9375rem;
+  --size-section: 1.125rem;
+  --size-page: 1.75rem;
+  --size-stat: 2.25rem;
+  --size-display: 3.25rem;
+
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+  --space-7: 3rem;
+
+  --backdrop: #171217;
+
+  --radius-control: 6px;
+  --radius-card: 10px;
+  --radius-pill: 999px;
+
+  --control-height: 2.5rem;
+  --topbar-height: 4.5rem;
+  --sidebar-width: 15.5rem;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --fast: 120ms;
+  --normal: 180ms;
+}
+
+:root,
+[data-bs-theme="light"] {
+  color-scheme: light;
+
+  --bg: #F7F5F2;
+  --surface: #FFFDFB;
+  --sunken: #EFEBE6;
+  --line: #DDD6CF;
+  --control: #8C7F8D;
+  --text: #2A1F2B;
+  --muted: #6B5F6C;
+  --brand: #4E2A4F;
+  --on-brand: #FFFDFB;
+  --brand-tint: #F0E7EF;
+  --accent: #E8A06A;
+  --accent-ink: #8A4A17;
+
+  --good: #2F6B4A;
+  --good-bg: #E4F0E8;
+  --wait: #805200;
+  --wait-bg: #FBF0D9;
+  --bad: #A63A32;
+  --bad-bg: #FAE7E4;
+
+  --shadow: 0 1px 2px rgb(42 31 43 / 0.06), 0 12px 32px rgb(42 31 43 / 0.14);
+
+  /* Bootstrap needs the numbers on their own for its rgba() colours. */
+  --bs-body-color-rgb: 42, 31, 43;
+  --bs-body-bg-rgb: 255, 253, 251;
+  --bs-emphasis-color-rgb: 42, 31, 43;
+  --bs-link-color-rgb: 78, 42, 79;
+  --bs-link-hover-color-rgb: 42, 31, 43;
+}
+
+[data-bs-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #171217;
+  --surface: #211A22;
+  --sunken: #2B222C;
+  --line: #3F3341;
+  --control: #857586;
+  --text: #F1EBF0;
+  --muted: #B3A6B4;
+  --brand: #D3A8D2;
+  --on-brand: #2A142B;
+  --brand-tint: #3A2A3B;
+  --accent: #F0B486;
+  --accent-ink: #F0B486;
+
+  --good: #7FCBA0;
+  --good-bg: #1C3227;
+  --wait: #E6BE6A;
+  --wait-bg: #372B14;
+  --bad: #F0968C;
+  --bad-bg: #3D201E;
+
+  --shadow: 0 0 0 1px var(--line), 0 16px 40px rgb(0 0 0 / 0.45);
+
+  --bs-body-color-rgb: 241, 235, 240;
+  --bs-body-bg-rgb: 33, 26, 34;
+  --bs-emphasis-color-rgb: 241, 235, 240;
+  --bs-link-color-rgb: 211, 168, 210;
+  --bs-link-hover-color-rgb: 241, 235, 240;
+}
+
+/* Bootstrap variables that follow the theme. */
+:root,
+[data-bs-theme] {
+  /* Mixing towards the text colour darkens in light mode and lightens in dark mode. */
+  --brand-hover: color-mix(in srgb, var(--brand), var(--text) 18%);
+  --brand-press: color-mix(in srgb, var(--brand), var(--text) 30%);
+  --bad-hover: color-mix(in srgb, var(--bad), var(--text) 18%);
+  --bad-press: color-mix(in srgb, var(--bad), var(--text) 30%);
+
+  --bs-font-sans-serif: var(--font-body);
+  --bs-body-font-family: var(--font-body);
+  --bs-body-font-size: var(--size-body);
+  --bs-body-color: var(--text);
+  --bs-body-bg: var(--surface);
+  --bs-emphasis-color: var(--text);
+  --bs-heading-color: var(--text);
+  --bs-secondary-color: var(--muted);
+  --bs-secondary-bg: var(--sunken);
+  --bs-tertiary-color: var(--muted);
+  --bs-tertiary-bg: var(--sunken);
+  --bs-link-color: var(--brand);
+  --bs-link-hover-color: var(--text);
+  --bs-border-color: var(--line);
+  --bs-border-color-translucent: var(--line);
+  --bs-border-radius: var(--radius-control);
+  --bs-border-radius-lg: var(--radius-card);
+  --bs-box-shadow: var(--shadow);
+  --bs-form-invalid-color: var(--bad);
+  --bs-form-invalid-border-color: var(--bad);
+}
+
+/* Bootstrap components that carry their own fixed blue. */
+.btn {
+  --bs-btn-font-size: var(--size-body);
+  --bs-btn-font-weight: 600;
+  --bs-btn-padding-x: var(--space-4);
+  --bs-btn-padding-y: 0;
+  --bs-btn-disabled-opacity: 0.55;
+}
+
+.btn-primary {
+  --bs-btn-color: var(--on-brand);
+  --bs-btn-bg: var(--brand);
+  --bs-btn-border-color: var(--brand);
+  --bs-btn-hover-color: var(--on-brand);
+  --bs-btn-hover-bg: var(--brand-hover);
+  --bs-btn-hover-border-color: var(--brand-hover);
+  --bs-btn-active-color: var(--on-brand);
+  --bs-btn-active-bg: var(--brand-press);
+  --bs-btn-active-border-color: var(--brand-press);
+  --bs-btn-disabled-color: var(--on-brand);
+  --bs-btn-disabled-bg: var(--brand);
+  --bs-btn-disabled-border-color: var(--brand);
+}
+
+.btn-secondary {
+  --bs-btn-color: var(--text);
+  --bs-btn-bg: var(--surface);
+  --bs-btn-border-color: var(--control);
+  --bs-btn-hover-color: var(--text);
+  --bs-btn-hover-bg: var(--sunken);
+  --bs-btn-hover-border-color: var(--control);
+  --bs-btn-active-color: var(--text);
+  --bs-btn-active-bg: var(--line);
+  --bs-btn-active-border-color: var(--control);
+  --bs-btn-disabled-color: var(--text);
+  --bs-btn-disabled-bg: var(--surface);
+  --bs-btn-disabled-border-color: var(--control);
+}
+
+.btn-danger {
+  --bs-btn-color: var(--on-brand);
+  --bs-btn-bg: var(--bad);
+  --bs-btn-border-color: var(--bad);
+  --bs-btn-hover-color: var(--on-brand);
+  --bs-btn-hover-bg: var(--bad-hover);
+  --bs-btn-hover-border-color: var(--bad-hover);
+  --bs-btn-active-color: var(--on-brand);
+  --bs-btn-active-bg: var(--bad-press);
+  --bs-btn-active-border-color: var(--bad-press);
+  --bs-btn-disabled-color: var(--on-brand);
+  --bs-btn-disabled-bg: var(--bad);
+  --bs-btn-disabled-border-color: var(--bad);
+}
+
+.btn-quiet {
+  --bs-btn-color: var(--text);
+  --bs-btn-hover-color: var(--text);
+  --bs-btn-hover-bg: var(--sunken);
+  --bs-btn-active-color: var(--text);
+  --bs-btn-active-bg: var(--line);
+  --bs-btn-active-border-color: transparent;
+  --bs-btn-disabled-color: var(--text);
+}
+
+.dropdown-menu {
+  --bs-dropdown-font-size: var(--size-body);
+  --bs-dropdown-padding-x: var(--space-1);
+  --bs-dropdown-padding-y: var(--space-1);
+  --bs-dropdown-item-padding-x: var(--space-3);
+  --bs-dropdown-item-padding-y: var(--space-2);
+  --bs-dropdown-link-hover-bg: var(--sunken);
+  --bs-dropdown-link-active-bg: var(--brand-tint);
+  --bs-dropdown-link-active-color: var(--text);
+}
+
+.pagination {
+  --bs-pagination-font-size: var(--size-body);
+  --bs-pagination-active-color: var(--on-brand);
+  --bs-pagination-active-bg: var(--brand);
+  --bs-pagination-active-border-color: var(--brand);
+  --bs-pagination-focus-box-shadow: none;
+}
+
+.toast {
+  --bs-toast-bg: var(--surface);
+  --bs-toast-font-size: var(--size-body);
+  --bs-toast-border-radius: var(--radius-card);
+}
+
+.modal {
+  --bs-modal-header-border-width: 0;
+  --bs-modal-footer-border-width: 0;
+  --bs-modal-padding: var(--space-5);
+  --bs-modal-header-padding: var(--space-5) var(--space-5) 0;
+}
+
+/* The tick is part of the image, so dark mode needs its own dark tick. */
+[data-bs-theme="dark"] .form-check-input:checked[type="checkbox"] {
+  --bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3e%3cpath fill='none' stroke='%232A142B' stroke-linecap='round' stroke-linejoin='round' stroke-width='3' d='m6 10 3 3 6-6'/%3e%3c/svg%3e");
+}
+
+[data-bs-theme="dark"] .form-check-input:checked[type="radio"] {
+  --bs-form-check-bg-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-4 -4 8 8'%3e%3ccircle r='2' fill='%232A142B'/%3e%3c/svg%3e");
+}

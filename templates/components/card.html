@@ -1,0 +1,7 @@
+<section class="bento-card span-{{ span }}">
+  <header>
+    <h2>{{ title }}</h2>
+    {% if link_url %}<a href="{{ link_url }}">{{ link_text }}</a>{% endif %}
+  </header>
+  {{ content }}
+</section>

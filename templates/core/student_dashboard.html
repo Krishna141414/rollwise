@@ -1,6 +1,8 @@
 {% extends "base.html" %}
+{% load ui %}
 {% block title %}Dashboard{% endblock %}
+{% block heading %}Dashboard{% endblock %}
+{% block page_header %}<div class="page-header"><p>{{ user.name }}, roll number {{ user.student.roll_number }}</p></div>{% endblock %}
 {% block content %}
-<h1 class="h3">Dashboard</h1>
-<p>You are logged in as a student. Roll number: {{ user.student.roll_number }}</p>
+{% empty_state "Nothing to show yet" "Your attendance, fees and results appear here once the college adds them." icon="grid-1x2" %}
 {% endblock %}

@@ -1,0 +1,6 @@
+{% load ui %}<div class="empty-state">
+  <i class="bi bi-{{ icon }}" aria-hidden="true"></i>
+  <h2>{{ title }}</h2>
+  <p>{{ text }}</p>
+  {% if action_url %}{% button action_text href=action_url %}{% endif %}
+</div>

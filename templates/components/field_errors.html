@@ -1,0 +1,3 @@
+{% if field.errors %}
+<p class="field-error" id="{{ field.auto_id }}_error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span>{% for error in field.errors %}{{ error }} {% endfor %}</span></p>
+{% endif %}

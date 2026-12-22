@@ -6,3 +6,4 @@ staticfiles/
 docs/REQUIREMENTS_ORIGINAL.docx
 __pycache__/
 .pytest_cache/
+.playwright-mcp/

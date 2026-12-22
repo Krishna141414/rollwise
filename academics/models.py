@@ -34,6 +34,11 @@ class Course(models.Model):
     def __str__(self):
         return self.course_name
 
+    def semester_problem(self, semester: int) -> str:
+        if semester > self.total_semesters:
+            return f"{self} has only {self.total_semesters} semesters."
+        return ""
+
 
 class Subject(models.Model):
     course = models.ForeignKey(Course, on_delete=models.PROTECT, related_name="subjects")
@@ -66,7 +71,7 @@ class Subject(models.Model):
 
 def check_semester(record):
     """A database constraint cannot look into the courses table, so this runs in full_clean()."""
-    if record.course_id and record.semester and record.semester > record.course.total_semesters:
-        raise ValidationError(
-            {"semester": f"{record.course} has only {record.course.total_semesters} semesters."}
-        )
+    if record.course_id and record.semester:
+        problem = record.course.semester_problem(record.semester)
+        if problem:
+            raise ValidationError({"semester": problem})

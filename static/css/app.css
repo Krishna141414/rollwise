@@ -201,6 +201,45 @@ a.nav-item { transition: background-color var(--fast) ease, color var(--fast) ea
   margin-block-end: var(--space-5);
 }
 
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-height);
+  margin-block-end: var(--space-3);
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.back-link i { flex-shrink: 0; font-size: var(--size-label); }
+.page-header .back-link { margin-block-end: 0; }
+
+.tab-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--space-3) var(--space-5);
+  margin-block-end: var(--space-5);
+}
+
+.tab-row > nav { flex: 1; }
+.tabs { display: flex; gap: var(--space-5); margin: 0; padding: 0; border-block-end: 1px solid var(--line); list-style: none; }
+
+.tabs a {
+  display: flex;
+  align-items: center;
+  min-height: var(--control-height);
+  margin-block-end: -1px;
+  border-block-end: 2px solid transparent;
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.tabs [aria-current] { border-color: var(--brand); color: var(--brand); font-weight: 600; }
+
 .page-header p { max-width: 65ch; margin: 0; color: var(--muted); }
 .page-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
 
@@ -340,6 +379,47 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
 
 .narrow-form { max-width: 26rem; }
 
+.form-grid { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: var(--space-5); }
+.form-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.form-panel { max-width: 48rem; }
+.form-group { margin: 0 0 var(--space-3); }
+.form-group > legend { margin-block-end: var(--space-3); font-family: var(--font-heading); font-size: var(--size-section); font-weight: 600; }
+
+/* The title sits beside its fields, so a long form reads as a few short ones. */
+.form-section {
+  display: grid;
+  gap: var(--space-4) var(--space-7);
+  margin-block-end: var(--space-5);
+  padding-block-end: var(--space-3);
+  border-block-end: 1px solid var(--line);
+}
+
+.form-section > header p, .status-row p, .login-card p { max-width: 55ch; margin: var(--space-1) 0 0; color: var(--muted); }
+
+@media (min-width: 576px) {
+  .form-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .field-wide { grid-column: 1 / -1; }
+}
+
+@media (min-width: 1200px) {
+  .form-section { grid-template-columns: 16rem minmax(0, 44rem); }
+  form:has(.form-section) .form-actions { margin-inline-start: calc(16rem + var(--space-7)); }
+}
+
+.status-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  max-width: 48rem;
+  margin-block-start: var(--space-6);
+  padding-block-start: var(--space-5);
+  border-block-start: 1px solid var(--line);
+}
+
+.status-row h2, .login-card h2 { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+
 .form-control[aria-invalid="true"],
 .form-select[aria-invalid="true"],
 .form-check-input[aria-invalid="true"] { border-color: var(--bad); outline-color: var(--bad); }
@@ -460,6 +540,23 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
 .filter-bar .field { flex: 1 1 11rem; max-width: 18rem; margin: 0; }
 .filter-bar .field > label { font-size: var(--size-label); font-weight: 500; }
 
+.filter-bar .optional { display: none; } /* every filter is optional */
+
+/* Excel's own row number, set apart like the edge of a sheet. */
+.table-frame .sheet-row {
+  width: 1%;
+  border-inline-end: 1px solid var(--line);
+  background: var(--sunken);
+  color: var(--muted);
+  font-size: var(--size-label);
+  text-align: end;
+}
+
+.table-frame abbr { text-decoration: none; }
+.table-frame .col-text { max-width: 28rem; color: var(--muted); overflow-wrap: break-word; }
+.table-frame .reasons { min-width: 12rem; color: var(--bad); font-weight: 500; }
+.reasons ul { margin: 0; padding-inline-start: 1.125rem; }
+
 .table-foot {
   display: flex;
   flex-wrap: wrap;
@@ -504,6 +601,7 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
   .span-3 { grid-column: span 3; }
   .span-4 { grid-column: span 4; }
   .span-5 { grid-column: span 5; }
+  .span-8 { grid-column: span 8; }
 }
 
 .stats { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-6); margin: 0; }
@@ -519,6 +617,66 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
   letter-spacing: -0.02em;
   line-height: 1.15;
 }
+
+.card-note { margin: 0; }
+
+.details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(14rem, 100%), 1fr)); gap: var(--space-4) var(--space-5); margin: 0; }
+.details-stacked { grid-template-columns: minmax(0, 1fr); }
+.details dt, .credentials dt { color: var(--muted); font-size: var(--size-label); font-weight: 500; }
+.details dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 500; overflow-wrap: anywhere; }
+
+.login-card { flex-flow: row wrap; align-items: center; justify-content: space-between; }
+.login-card-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+/* ---------- Shown once: passwords and finished uploads ---------- */
+
+.one-time { display: grid; gap: var(--space-5); max-width: 40rem; }
+.one-time > * { grid-column: 1; min-width: 0; } /* cards ask for several columns elsewhere */
+.one-time .notice, .one-time .bento-card p { margin: 0; }
+.credentials { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-7); margin: 0; }
+
+.credentials dd {
+  margin: 0;
+  font-size: 1.5rem;
+  font-weight: 600;
+  letter-spacing: 0.04em; /* each letter has to be easy to tell apart when it is read out */
+  overflow-wrap: anywhere;
+}
+
+/* ---------- Excel upload ---------- */
+
+.import-layout { display: grid; gap: var(--space-6); }
+.import-layout aside { display: grid; align-content: start; justify-items: start; gap: var(--space-3); }
+.import-layout aside p { max-width: 45ch; margin: 0; color: var(--muted); }
+.import-layout h3 { margin-block-start: var(--space-3); font-family: var(--font-body); font-size: var(--size-body); }
+
+.column-list { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0; padding: 0; list-style: none; }
+.column-list li { padding: 0.125rem var(--space-2); border: 1px solid var(--line); border-radius: 4px; background: var(--surface); font-size: var(--size-label); font-weight: 500; }
+
+.name-list { margin: 0; }
+.name-list dt { color: var(--muted); font-size: var(--size-label); font-weight: 500; }
+.name-list dd { margin: 0; font-weight: 500; }
+
+@media (min-width: 992px) {
+  .import-layout { grid-template-columns: minmax(0, 7fr) minmax(0, 4fr); gap: var(--space-7); }
+}
+
+.check-summary, .check-part > header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-4); }
+
+.check-summary {
+  margin-block-end: var(--space-6);
+  padding: var(--space-5);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+}
+
+.check-summary h2 { font-size: var(--size-page); letter-spacing: -0.015em; }
+.check-summary p, .check-part > header p { margin: var(--space-1) 0 0; color: var(--muted); }
+.check-actions { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+.file-name { color: var(--text); font-weight: 500; overflow-wrap: anywhere; }
+.check-part { margin-block-end: var(--space-6); }
+.check-part > header { margin-block-end: var(--space-4); }
 
 /* ---------- Empty state ---------- */
 
@@ -595,11 +753,18 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
 
 @media (hover: hover) {
   a.nav-item:not([aria-current]):hover { background: var(--sunken); color: var(--text); }
+  .tabs a:not([aria-current]):hover, .back-link:hover { color: var(--text); }
   .form-control:hover:not(:focus, [aria-invalid="true"]),
   .form-select:hover:not(:focus, [aria-invalid="true"]) { border-color: var(--text); }
   .upload-box:hover { background: var(--sunken); }
   .table-frame tbody tr:not(.row-details):hover,
   .table-frame tbody tr:not(.row-details):hover > * { background: var(--brand-tint); }
+}
+
+/* A sheet has more columns than other tables, and long emails may break. */
+@media (max-width: 1199.98px) {
+  .table-frame:has(.sheet-row) .table > :not(caption) > * > * { padding-inline: var(--space-2); }
+  .table-frame:has(.sheet-row) td { overflow-wrap: anywhere; }
 }
 
 /* ---------- Phones and tablets ---------- */
@@ -628,6 +793,9 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
   .filter-bar .field { flex-basis: 100%; max-width: none; }
   .toast-stack { inset-inline-end: var(--space-4); inset-block-end: var(--space-4); }
   .stepper li:not([aria-current]) span { display: none; }
+
+  .table-frame .reasons { min-width: 0; }
+  .reasons ul { padding-inline-start: 1rem; }
 
   /* Scripts add a button per row that opens the hidden columns. */
   .js .has-details .col-more { display: none; }

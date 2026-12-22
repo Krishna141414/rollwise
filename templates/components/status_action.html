@@ -1,0 +1,20 @@
+{# Needs: status, url, noun, title and text. Deactivating asks first, activating doesn't. #}
+{% load ui %}
+{% if status == "Active" %}
+{% button "Deactivate "|add:noun variant="secondary" modal="deactivate" %}
+{% modal id="deactivate" title=title %}
+<div class="modal-body"><p>{{ text }}</p></div>
+<form class="modal-footer" method="post" action="{{ url }}">
+  {% csrf_token %}
+  <input type="hidden" name="status" value="Inactive">
+  <button class="btn btn-quiet" type="button" data-bs-dismiss="modal">Cancel</button>
+  {% button "Deactivate "|add:noun variant="danger" %}
+</form>
+{% endmodal %}
+{% else %}
+<form method="post" action="{{ url }}">
+  {% csrf_token %}
+  <input type="hidden" name="status" value="Active">
+  {% button "Activate "|add:noun variant="secondary" %}
+</form>
+{% endif %}

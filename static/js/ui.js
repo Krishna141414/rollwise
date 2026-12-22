@@ -61,6 +61,29 @@ for (const box of document.querySelectorAll(".upload-box")) {
   });
 }
 
+for (const button of document.querySelectorAll("[data-copy]")) {
+  if (!navigator.clipboard) continue; // without it the text can still be selected by hand
+  const label = button.querySelector("span");
+  const text = label.textContent;
+  button.hidden = false;
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(document.getElementById(button.dataset.copy).textContent);
+      label.textContent = "Copied";
+    } catch {
+      label.textContent = "Not copied. Select the password instead";
+    }
+    setTimeout(() => (label.textContent = text), 3000);
+  });
+}
+
+// A file that can't be made again, so leaving before downloading it asks first.
+for (const link of document.querySelectorAll("[data-must-download]")) {
+  const askFirst = (event) => event.preventDefault();
+  addEventListener("beforeunload", askFirst);
+  link.addEventListener("click", () => removeEventListener("beforeunload", askFirst));
+}
+
 function addRowDetails(table) {
   const headers = [...table.tHead.rows[0].cells];
   const toggleHeader = document.createElement("th");

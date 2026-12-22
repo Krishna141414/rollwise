@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<h1 class="h3">Log in</h1>
+<p>Students: your username is your roll number.</p>
+<form method="post">
+  {% csrf_token %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {{ form.as_div }}
+  <button class="btn btn-primary mt-3">Log in</button>
+</form>
+{% endblock %}

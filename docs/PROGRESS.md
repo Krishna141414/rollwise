@@ -9,7 +9,7 @@
 
 ## Next step
 
-1. Krishna tests Part A with a real camera (STOP 2 in `BUILD_PROMPT.md`). Write the results here as "Person A" and "Person B", also what failed, and set `FACE_MATCH_THRESHOLD` and `FACE_MATCH_MARGIN` in `.env` from them. Then tick the camera IDs below.
+1. Krishna tests Part A with a real camera (STOP 2 in `BUILD_PROMPT.md`). Write the results here as "Person A" and "Person B", also what failed, and set `FACE_MATCH_THRESHOLD`, `FACE_MATCH_MARGIN` and `FACE_TURN_THRESHOLD` in `.env` from them. Then tick the camera IDs below.
 2. Build Part B, steps 10 to 15. Read `docs/PRD.md` (FACE-11 to 14, S-ATT, R-FACE-9, E-5, E-6, XL-2), `docs/ARCHITECTURE.md` section 4, `docs/SECURITY.md` section 2, `docs/DATABASE.md` and the attendance part of `docs/TESTING.md`. Ponytail: lighter or off for backend, off for screens.
 
 ## Decisions
@@ -34,7 +34,7 @@
 - **Forms:** Django's own "This field is required." still shows unless a form sets its own text. Add the `PlainErrors` mixin from `core/forms.py` to a new form for short wording.
 - **Phase 4:** `CSRF_COOKIE_HTTPONLY` is on, so `camera.js` can't read the CSRF cookie. It must read the token from the page.
 - **Phase 4:** a student marked Absent when a session closes is stored as Manual, with no confidence score.
-- **Phase 4, limits to check on real cameras:** match 0.50, margin 0.05, head turn 0.25, too dark below 40 and blurry below 45 are starting values. They were only tried on drawn faces and test pictures. The light and blur limits are in `attendance/camera.py`.
+- **Phase 4, limits to check on real cameras:** match 0.50, margin 0.05, turn match 0.363, head turn 0.25, too dark below 40 and blurry below 45 are starting values. They were only tried on drawn faces and test pictures. The light and blur limits are in `attendance/camera.py`.
 - **Attendance:** unrecognised faces are a time and a score, kept in memory until the session closes or the server restarts. They are never in the database.
 - **Attendance:** in one-by-one mode, faces under 80 px wide in a 640 px picture count as people in the background.
 - **Camera pages:** `static/js/camera.js` opens the camera and sends the pictures, `face-scan.js` draws the brackets, and `live.js` and `register.js` are one page each. Playwright's own small browser has no camera, so tests need a pretend one or an installed Chrome with a fake device.
@@ -45,6 +45,16 @@
 - **Passwords:** temporary passwords use a lighter hash (20,000 rounds), because the full one takes 0.3 seconds each and an import can have 2,000 students. Django stores the student's own password with the full strength.
 
 ## Phase log
+
+### Phase 4, liveness fix before the camera test
+
+- The gap: a photo of one student locked, another person turned their own head, and the photo came back. It was marked present. The new tests showed this first, in 8 variants.
+- Now the turned face has to match the locked student's own left and right samples, by `FACE_TURN_THRESHOLD` in `.env` (0.363 to start). A new clone needs this line, or the app doesn't start.
+- The check also fails when a nearly straight face isn't the locked student for 2 frames, or when a face clearly matches someone else. It starts again when the face disappears or jumps, even for one frame.
+- With `DEMO_MODE` on, the Recognised list shows the turn match beside the normal match. It is in memory only.
+- The name label moved above the face. It covered the turn arrow at 320, 390, 820 and 1440 px, and covers it at none of them now.
+- `pytest -q`, run in three parts: 154, 68 and 88 passed, 310 in total, 34 of them new.
+- Browser, with drawn faces and the real models: the trick was refused 6 of 6 times, and the honest student passed. The turn limit was raised to 0.80 there, because drawn people reach 0.77 against each other. So 0.363 is **not proven** on real people yet.
 
 ### Phase 4, Part A
 

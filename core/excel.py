@@ -1,5 +1,6 @@
 """One Excel import for students, attendance and results. Each of them only describes its own columns."""
 import io
+import re
 import zipfile
 from collections import defaultdict
 from dataclasses import dataclass, field
@@ -43,6 +44,7 @@ class ExcelImport:
     columns: tuple[str, ...]
     name_columns: tuple[str, ...]  # enough to recognise a row in the list of mistakes
     unique_fields: dict[str, str]  # key in the clean data, and the column it came from
+    code_columns: tuple[str, ...]  # where 0046 and 46 are not the same
 
     def prepare(self, rows: list[ImportRow]) -> None:
         """Load what check_row needs in a few queries, so there isn't one query per row."""
@@ -57,11 +59,12 @@ class ExcelImport:
 
 def check_file(file: BinaryIO, definition: ExcelImport) -> ImportResult:
     rows = read_rows(file, definition.columns)
+    lost_zeros = restore_zeros(file, rows, definition)
     definition.prepare(rows)
     for row in rows:
         row.reasons = [f"{column} is empty." for column in definition.columns if not row.values[column]]
         row.data, reasons = definition.check_row(row.values)
-        row.reasons += reasons
+        row.reasons += [*lost_zeros.get(row.number, []), *reasons]
     refuse_duplicates(rows, definition.unique_fields)
     return ImportResult([row for row in rows if not row.reasons], [row for row in rows if row.reasons])
 
@@ -99,6 +102,39 @@ def read_table(file: BinaryIO) -> list[list[str]]:
         raise ImportFileError("This file can't be opened. Save it in Excel as .xlsx and upload it again.") from error
     # Excel's own error cells, such as #N/A, arrive as a number instead of text.
     return [[cell.strip() if isinstance(cell, str) else "" for cell in row] for row in sheet.itertuples(index=False)]
+
+
+def restore_zeros(file: BinaryIO, rows: list[ImportRow], definition: ExcelImport) -> dict[int, list[str]]:
+    """Finds codes that Excel shows as 0046 but stores as 46. Only the cell's number format gives them away.
+
+    The row is refused, because the file doesn't say which of the two is right. It gets the zeros back
+    as well, so the list of rows to fix shows what the Admin sees in Excel.
+    """
+    sheet = openpyxl.load_workbook(file, read_only=True, data_only=True).worksheets[0]
+    sheet.reset_dimensions()  # some programs write the wrong size, and pandas ignores it too
+    cells = list(sheet.iter_rows(max_row=rows[-1].number))
+    positions = find_columns([str(cell.value or "") for cell in cells[0]], definition.code_columns)
+    problems = {}
+    for row in rows:
+        for column, position in positions.items():
+            cell = cells[row.number - 1][position] if position < len(cells[row.number - 1]) else None
+            if cell is None or type(cell.value) not in (int, float) or not float(cell.value).is_integer():
+                continue
+            number = int(cell.value)
+            shown = str(number).zfill(shown_digits(cell.number_format))
+            if shown != str(number):
+                row.values[column] = shown
+                problems.setdefault(row.number, []).append(
+                    f"{column} shows zeros in front, but Excel stored the number {number}. "
+                    "Format the column as Text, then type it again."
+                )
+    return problems
+
+
+def shown_digits(number_format: str) -> int:
+    """How many digits a format always shows before the decimal point: 4 for 0000."""
+    positive = re.sub(r'"[^"]*"|\\.|\[[^\]]*\]', "", number_format).split(";")[0]
+    return re.split(r"[.Ee]", positive)[0].count("0")
 
 
 def find_columns(headings: list[str], columns: tuple[str, ...]) -> dict[str, int]:

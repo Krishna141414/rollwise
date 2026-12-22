@@ -143,6 +143,21 @@ def test_bad_rows_can_be_downloaded_fixed_and_uploaded_again(office):
     assert reasons(upload(office, xlsx(*rows[1:], headings=rows[0]))) == {}
 
 
+def test_a_roll_number_stored_as_a_number_is_never_saved_without_its_zeros(office):
+    book = openpyxl.load_workbook(xlsx(GOOD, change(roll=46, email="b@example.com")))
+    book.active["A3"].number_format = "0000"
+    file = io.BytesIO()
+    book.save(file)
+
+    response = upload(office, SimpleUploadedFile("students.xlsx", file.getvalue()))
+    assert list(reasons(response)) == [3]
+    html = response.content.decode()
+    assert "Format the column as Text, then type it again." in html
+
+    confirm(office)
+    assert list(Student.objects.values_list("roll_number", flat=True)) == ["CS25001"]
+
+
 def test_a_missing_column_stops_the_file(office, tmp_path):
     response = upload(office, xlsx(GOOD[:2] + GOOD[3:], headings=[h for h in HEADINGS if h != "Email"]))
     assert "This column is missing: Email." in response.content.decode()

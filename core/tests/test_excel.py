@@ -13,6 +13,7 @@ class BookImport(ExcelImport):
     name = "Books"
     columns = ("Shelf Mark", "Title")
     unique_fields = {"mark": "Shelf Mark"}
+    code_columns = ("Shelf Mark",)
 
     def check_row(self, values):
         data = {"mark": values["Shelf Mark"].upper(), "title": values["Title"]}
@@ -80,6 +81,51 @@ def test_every_copy_of_a_duplicate_is_refused():
         4: ["Shelf Mark A1 is also in rows 2 and 5."],
         5: ["Shelf Mark A1 is also in rows 2 and 4."],
     }
+
+
+def number_cells(*cells):
+    """Each cell is a value and the number format that Excel shows it with."""
+    file = workbook(["Shelf Mark", "Title"], *([value, "Atlas"] for value, _ in cells))
+    book = openpyxl.load_workbook(file)
+    for row, (_, number_format) in enumerate(cells, start=2):
+        book.active.cell(row, 1).number_format = number_format
+    file = io.BytesIO()
+    book.save(file)
+    return file
+
+
+@pytest.mark.parametrize(
+    ("value", "number_format", "shown"),
+    [(46, "0000", "0046"), (46.0, "00000", "00046"), (0, "00", "00"), (46, "[$-4009]0000;-0000", "0046"),
+     (460012, "000-0000", "0460012"), (46, '"CS"0000', "0046")],
+)
+def test_a_code_stored_as_a_number_that_shows_zeros_is_refused(value, number_format, shown):
+    result = check_file(number_cells((value, number_format)), BookImport())
+    assert reasons(result) == {2: [
+        f"Shelf Mark shows zeros in front, but Excel stored the number {int(value)}. "
+        "Format the column as Text, then type it again."
+    ]}
+    assert result.bad[0].values["Shelf Mark"] == shown  # so the rows to fix don't lose the zeros either
+
+
+def test_other_number_formats_are_read_as_before():
+    result = check_file(
+        number_cells((46, "General"), (47, "0"), (4812, "0000"), (48, "0.00"), (1234, "#,##0"), ("0049", "@"), ("0050", "0000")),
+        BookImport(),
+    )
+    assert not result.bad
+    assert [row.data["mark"] for row in result.good] == ["46", "47", "4812", "48", "1234", "0049", "0050"]
+
+
+def test_zeros_only_matter_in_code_columns_and_the_right_row_is_refused():
+    file = workbook(["Notes", "Title", "Shelf Mark"], [None, 3, "A1"], [], [None, 4, 46])
+    book = openpyxl.load_workbook(file)
+    book.active["B2"].number_format = book.active["C4"].number_format = "0000"
+    file = io.BytesIO()
+    book.save(file)
+    result = check_file(file, BookImport())
+    assert [row.data for row in result.good] == [{"mark": "A1", "title": "3"}]
+    assert list(reasons(result)) == [4]
 
 
 def test_no_rows_and_too_many_rows(monkeypatch):

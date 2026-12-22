@@ -16,6 +16,7 @@ class StudentImport(ExcelImport):
     columns = ("Roll Number", "Name", "Email", "Department", "Course", "Semester", "Section")
     name_columns = ("Roll Number", "Name")
     unique_fields = {"roll_number": "Roll Number", "email": "Email"}
+    code_columns = ("Roll Number",)
 
     def __init__(self, academic_year: str, admission_year: int):
         self.years = {"academic_year": academic_year, "admission_year": admission_year}

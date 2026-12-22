@@ -1,6 +1,6 @@
 # Progress
 
-**Phase 4 is split in two. Part A (steps 1 to 9) is in progress. Part B (steps 10 to 15) comes after it.**
+**Phase 4 is split in two. Part A (steps 1 to 9) is built and waits for a test with a real camera. Part B (steps 10 to 15) comes after it.**
 
 | Part | Steps in `BUILD_PROMPT.md` | What |
 |---|---|---|
@@ -9,7 +9,8 @@
 
 ## Next step
 
-Finish Part A. Read `docs/PRD.md` (FACE, S-ATT, R-FACE, E-1, E-5, E-6, XL-2), `docs/ARCHITECTURE.md` section 4, `docs/SECURITY.md` section 2, `docs/DATABASE.md` and the attendance part of `docs/TESTING.md`. Ponytail: lighter or off for backend, off for screens. Build it in the order `BUILD_PROMPT.md` gives.
+1. Krishna tests Part A with a real camera (STOP 2 in `BUILD_PROMPT.md`). Write the results here as "Person A" and "Person B", also what failed, and set `FACE_MATCH_THRESHOLD` and `FACE_MATCH_MARGIN` in `.env` from them. Then tick the camera IDs below.
+2. Build Part B, steps 10 to 15. Read `docs/PRD.md` (FACE-11 to 14, S-ATT, R-FACE-9, E-5, E-6, XL-2), `docs/ARCHITECTURE.md` section 4, `docs/SECURITY.md` section 2, `docs/DATABASE.md` and the attendance part of `docs/TESTING.md`. Ponytail: lighter or off for backend, off for screens.
 
 ## Decisions
 
@@ -33,6 +34,10 @@ Finish Part A. Read `docs/PRD.md` (FACE, S-ATT, R-FACE, E-1, E-5, E-6, XL-2), `d
 - **Forms:** Django's own "This field is required." still shows unless a form sets its own text. Add the `PlainErrors` mixin from `core/forms.py` to a new form for short wording.
 - **Phase 4:** `CSRF_COOKIE_HTTPONLY` is on, so `camera.js` can't read the CSRF cookie. It must read the token from the page.
 - **Phase 4:** a student marked Absent when a session closes is stored as Manual, with no confidence score.
+- **Phase 4, limits to check on real cameras:** match 0.50, margin 0.05, head turn 0.25, too dark below 40 and blurry below 45 are starting values. They were only tried on drawn faces and test pictures. The light and blur limits are in `attendance/camera.py`.
+- **Attendance:** unrecognised faces are a time and a score, kept in memory until the session closes or the server restarts. They are never in the database.
+- **Attendance:** in one-by-one mode, faces under 80 px wide in a 640 px picture count as people in the background.
+- **Camera pages:** `static/js/camera.js` opens the camera and sends the pictures, `face-scan.js` draws the brackets, and `live.js` and `register.js` are one page each. Playwright's own small browser has no camera, so tests need a pretend one or an installed Chrome with a fake device.
 - **Phases 4 and 7, Excel:** subclass `ExcelImport` (`core/excel.py`) for the columns and row checks, and `ExcelImportView` and `TemplateDownloadView` (`core/import_views.py`) for the pages. `students/excel_import.py` is the example. `unique_fields` compares one column at a time. List Roll Number and Subject Code in `code_columns`. Attendance and results repeat a roll number on purpose, so they need a check on several columns together.
 - **Phases 4 to 7:** `AcademicYearField`, `current_academic_year`, `grouped_courses` and `semester_choices` are in `academics/forms.py`.
 - **Phase 7:** the subject form lets the Admin lower the maximum marks. Once results exist, it must refuse a value below marks already given.
@@ -40,6 +45,17 @@ Finish Part A. Read `docs/PRD.md` (FACE, S-ATT, R-FACE, E-1, E-5, E-6, XL-2), `d
 - **Passwords:** temporary passwords use a lighter hash (20,000 rounds), because the full one takes 0.3 seconds each and an import can have 2,000 students. Django stores the student's own password with the full strength.
 
 ## Phase log
+
+### Phase 4, Part A
+
+- Consent page first: without a recorded consent there is no camera on the page, and the server refuses pictures. Withdrawing deletes the face data at once.
+- Registration takes five good samples (straight, left, right, straight, straight) and warns when the face looks like another student. Only the 128 numbers per sample are saved, encrypted. No picture is written to disk or to the log.
+- Live attendance: one by one with a random head turn, or group mode, which says that liveness is not checked. Recognised and unrecognised lists, marking by hand, closing a session, and correcting a mark with a reason that goes to the audit log.
+- Messages for: camera blocked, no camera, camera in use, camera unplugged, insecure address, too dark, too far, blurry, more than one face, face not recognised, server not reachable.
+- Found and fixed in the browser: closing a session while a picture was on its way lost the "Session closed" message.
+- `pytest -q`, run in three parts: 120, 68 and 88 passed, 276 in total.
+- Playwright with drawn faces and a pretend camera, at 1440, 820, 390 and 320 px, in both themes and with reduced motion: no sideways scroll and no console errors. About 6 pictures a second. The match limit was raised to 0.90 for these runs, because drawn faces look alike.
+- **Not tested, needs a real camera and real people:** how well it recognises people, wrong matches, glasses, dim light, the head turn of a live person, a photo on a phone screen, and the messages of a camera that is really blocked or in use on this laptop.
 
 ### Phase 3, three fixes before Phase 4
 
@@ -100,7 +116,7 @@ Finish Part A. Read `docs/PRD.md` (FACE, S-ATT, R-FACE, E-1, E-5, E-6, XL-2), `d
 
 ## Requirements
 
-Tick an ID only after seeing it work. The number in brackets is the phase.
+Tick an ID only after seeing it work. The number in brackets is the phase. FACE-1, 5, 6, 7 and 9, R-FACE-1, 4, 5 and 6, and E-1 are built, and wait for the test with a real camera.
 
 ### Authentication
 
@@ -129,15 +145,15 @@ Tick an ID only after seeing it work. The number in brackets is the phase.
 ### Face Recognition Attendance Management
 
 - [ ] **FACE-1** Register Student Face using Camera. (4)
-- [ ] **FACE-2** Extract and Save Face Embeddings. (4)
-- [ ] **FACE-3** View Registered Student Faces. (4)
-- [ ] **FACE-4** Start Attendance Session by Subject and Section. (4)
+- [x] **FACE-2** Extract and Save Face Embeddings. (4)
+- [x] **FACE-3** View Registered Student Faces. (4)
+- [x] **FACE-4** Start Attendance Session by Subject and Section. (4)
 - [ ] **FACE-5** Capture Student Faces using Camera. (4)
 - [ ] **FACE-6** Recognize Registered Students. (4)
 - [ ] **FACE-7** Mark Attendance Automatically. (4)
-- [ ] **FACE-8** Prevent Duplicate Attendance in the Same Session. (4)
+- [x] **FACE-8** Prevent Duplicate Attendance in the Same Session. (4)
 - [ ] **FACE-9** View Recognized and Unrecognized Faces. (4)
-- [ ] **FACE-10** Manually Correct Attendance when Required. (4)
+- [x] **FACE-10** Manually Correct Attendance when Required. (4)
 - [ ] **FACE-11** Upload Existing Attendance through Excel. (4)
 - [ ] **FACE-12** View Daily and Subject-wise Attendance. (4)
 - [ ] **FACE-13** Calculate Attendance Percentage. (4)
@@ -263,13 +279,13 @@ Tick an ID only after seeing it work. The number in brackets is the phase.
 ### Face Recognition Attendance
 
 - [ ] **R-FACE-1** Admin registers the student's face. (4)
-- [ ] **R-FACE-2** System extracts and stores facial embeddings securely. (4)
-- [ ] **R-FACE-3** Admin starts a subject-wise attendance session. (4)
+- [x] **R-FACE-2** System extracts and stores facial embeddings securely. (4)
+- [x] **R-FACE-3** Admin starts a subject-wise attendance session. (4)
 - [ ] **R-FACE-4** Camera captures student faces. (4)
 - [ ] **R-FACE-5** Face recognition model compares detected faces with registered embeddings. (4)
 - [ ] **R-FACE-6** Successful matches are marked Present. (4)
-- [ ] **R-FACE-7** Duplicate attendance is prevented for the same session. (4)
-- [ ] **R-FACE-8** Unrecognized students use the manual verification process. (4)
+- [x] **R-FACE-7** Duplicate attendance is prevented for the same session. (4)
+- [x] **R-FACE-8** Unrecognized students use the manual verification process. (4)
 - [ ] **R-FACE-9** Attendance percentage is calculated automatically. (4)
 
 ### Fee Calculation

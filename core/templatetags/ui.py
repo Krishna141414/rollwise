@@ -7,7 +7,8 @@ register = template.Library()
 
 STATUS_TONES = {
     "Present": "good", "Paid": "good", "Pass": "good", "Approved": "good", "Active": "good",
-    "Partial": "wait", "Draft": "wait", "Low attendance": "wait",
+    "Registered": "good",
+    "Partial": "wait", "Open": "wait", "Draft": "wait", "Low attendance": "wait",
     "Absent": "bad", "Pending": "bad", "Overdue": "bad", "Fail": "bad",
 }
 MESSAGE_TONES = {"success": "good", "warning": "wait", "error": "bad"}

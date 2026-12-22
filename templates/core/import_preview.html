@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Check the rows{% endblock %}
+{% block heading %}Check the rows{% endblock %}
+{% block content %}
+{% stepper steps 2 %}
+{% with good_count=result.good|length bad_count=result.bad|length %}
+<section class="check-summary" aria-labelledby="summary-title">
+  <div>
+    <h2 id="summary-title">{% if good_count %}{{ good_count }} row{{ good_count|pluralize }} {{ good_count|pluralize:"is,are" }} ready{% else %}No row can be added yet{% endif %}</h2>
+    <p>
+      <span class="file-name">{{ file_name }}</span>.
+      {% if not bad_count %}No mistakes found. Nothing is saved until you add them.
+      {% elif good_count %}{{ bad_count }} row{{ bad_count|pluralize }} {{ bad_count|pluralize:"has,have" }} a mistake and will be left out.
+      {% else %}Fix the mistakes below, then upload the file again.{% endif %}
+    </p>
+  </div>
+  <div class="check-actions">
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="cancel">
+      {% if good_count %}{% button "Cancel" variant="quiet" %}{% else %}{% button "Choose another file" %}{% endif %}
+    </form>
+    {% if good_count %}
+    <form method="post">
+      {% csrf_token %}
+      <input type="hidden" name="action" value="import">
+      <button class="btn btn-primary" type="submit">Add {{ good_count }} {{ row_name }}{{ good_count|pluralize }}</button>
+    </form>
+    {% endif %}
+  </div>
+</section>
+
+{% if bad %}
+<section class="check-part" aria-labelledby="bad-title">
+  <header>
+    <div>
+      <h2 id="bad-title">Rows with a mistake</h2>
+      <p>{% if bad_count > bad|length %}The first {{ bad|length }} of {{ bad_count }}. The download has all of them.{% else %}The download has these rows with the reasons, ready to fix and upload.{% endif %}</p>
+    </div>
+    <a class="btn btn-secondary" href="{{ bad_rows_link }}" download="rows-to-fix.xlsx"><i class="bi bi-download" aria-hidden="true"></i>Download these rows</a>
+  </header>
+  {% data_table caption="Rows with a mistake" %}
+  <thead>
+    <tr>
+      <th scope="col" class="sheet-row">Row</th>
+      {% for column in name_columns %}<th scope="col"{% if not forloop.first %} class="d-none d-md-table-cell"{% endif %}>{{ column }}</th>{% endfor %}
+      <th scope="col">What to fix</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in bad %}
+    <tr>
+      <th scope="row" class="sheet-row">{{ row.number }}</th>
+      {% for cell in row.cells %}
+      <td{% if not forloop.first %} class="d-none d-md-table-cell"{% endif %}>
+        {% if cell %}{{ cell }}{% else %}<span class="muted">Empty</span>{% endif %}
+        {# Phones have no room for more columns, so the rest goes under the first one. #}
+        {% if forloop.first %}{% for more in row.cells|slice:"1:" %}<span class="d-block d-md-none muted">{{ more }}</span>{% endfor %}{% endif %}
+      </td>
+      {% endfor %}
+      <td class="reasons">{% if row.reasons|length == 1 %}{{ row.reasons.0 }}{% else %}<ul>{% for reason in row.reasons %}<li>{{ reason }}</li>{% endfor %}</ul>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  {% enddata_table %}
+</section>
+{% endif %}
+
+{% if good %}
+<section class="check-part" aria-labelledby="good-title">
+  <header>
+    <div>
+      <h2 id="good-title">Rows that are ready</h2>
+      <p>{% if good_count > good|length %}The first {{ good|length }} of {{ good_count }}. Check that the columns look right.{% else %}Check that the columns look right.{% endif %}</p>
+    </div>
+  </header>
+  {% data_table caption="Rows that are ready" %}
+  <thead>
+    <tr>
+      <th scope="col" class="sheet-row">Row</th>
+      {% for column in columns %}<th scope="col"{% if forloop.counter > 2 %} class="col-more"{% endif %}>{{ column }}</th>{% endfor %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in good %}
+    <tr>
+      <th scope="row" class="sheet-row">{{ row.number }}</th>
+      {% for cell in row.cells %}<td{% if forloop.counter > 2 %} class="col-more"{% endif %}>{{ cell }}</td>{% endfor %}
+    </tr>
+    {% endfor %}
+  </tbody>
+  {% enddata_table %}
+</section>
+{% endif %}
+{% endwith %}
+{% endblock %}

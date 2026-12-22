@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Upload done{% endblock %}
+{% block heading %}Upload done{% endblock %}
+{% block content %}
+{% stepper steps 3 %}
+{% with good_count=result.good|length bad_count=result.bad|length %}
+<div class="one-time">
+  <section class="bento-card" aria-labelledby="done-title">
+    <h2 id="done-title">{{ good_count }} {{ row_name }}{{ good_count|pluralize }} added</h2>
+    {% block saved %}{% endblock %}
+  </section>
+  {% if bad_count %}
+  <section class="bento-card" aria-labelledby="left-title">
+    <h2 id="left-title">{{ bad_count }} row{{ bad_count|pluralize }} left out</h2>
+    <p>Fix {{ bad_count|pluralize:"it,them" }} in this file, then upload it.</p>
+    <div><a class="btn btn-secondary" href="{{ bad_rows_link }}" download="rows-to-fix.xlsx"><i class="bi bi-download" aria-hidden="true"></i>Download rows to fix</a></div>
+  </section>
+  {% endif %}
+  <div class="form-actions">{% block next %}{% endblock %}</div>
+</div>
+{% endwith %}
+{% endblock %}

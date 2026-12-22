@@ -4,6 +4,8 @@ from django.contrib import messages
 from django.contrib.messages.storage.base import Message
 from django.core.paginator import Paginator
 
+from .forms import ExcelUploadForm
+
 SWATCHES = [
     "bg", "surface", "sunken", "line", "control", "text", "muted", "brand", "brand-tint", "accent",
     "good", "good-bg", "wait", "wait-bg", "bad", "bad-bg",
@@ -33,10 +35,6 @@ class SampleForm(forms.Form):
     )
 
 
-class UploadForm(forms.Form):
-    file = forms.FileField(label="Choose an Excel file", widget=forms.FileInput(attrs={"accept": ".xlsx"}))
-
-
 class FilterForm(forms.Form):
     q = forms.CharField(label="Name or roll number", required=True, widget=forms.TextInput(attrs={"type": "search"}))
     course = forms.ChoiceField(choices=[("", "All courses"), ("1", "B.Tech Computer Science")])
@@ -54,7 +52,7 @@ def sample_for(theme: str) -> dict:
         "form": SampleForm(
             {f"{theme}-name": "Asha Verma", f"{theme}-email": "asha@", f"{theme}-course": "1"}, prefix=theme
         ),
-        "upload": UploadForm(prefix=theme),
+        "upload": ExcelUploadForm(prefix=theme),
         "filters": FilterForm(prefix=f"{theme}-filter"),
         "steps": ["Subject", "Exam details", "Sections", "Units and difficulty", "Generate"],
         "messages": [

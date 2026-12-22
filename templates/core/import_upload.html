@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block content %}
+{% stepper steps 1 %}
+<div class="import-layout">
+  <form method="post" enctype="multipart/form-data" novalidate>
+    {% csrf_token %}
+    <input type="hidden" name="action" value="check">
+    {% block options %}{% endblock %}
+    {% upload_box form.file "Or drop it here. Excel .xlsx, up to 2 MB and 2,000 rows." %}
+    {% button "Check file" %}
+  </form>
+  <aside aria-labelledby="columns-title">
+    <h2 id="columns-title">What the file needs</h2>
+    <p>Row 1 has these headings, in any order:</p>
+    <ul class="column-list">{% for column in columns %}<li>{{ column }}</li>{% endfor %}</ul>
+    {% block template_link %}{% endblock %}
+    {% block file_help %}{% endblock %}
+  </aside>
+</div>
+{% endblock %}

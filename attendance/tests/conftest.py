@@ -26,7 +26,7 @@ def private_folder(settings, tmp_path):
 
 
 @pytest.fixture
-def real_engine(settings):
+def real_engine(settings, private_folder):
     """The real models, for tests with a drawn face. They are not in git, so a new clone skips these tests."""
     from attendance.face_engine import get_engine
 
@@ -35,7 +35,7 @@ def real_engine(settings):
     settings.PRIVATE_DIR = MODELS.parent
     get_engine.cache_clear()
     engine = get_engine()
-    settings.PRIVATE_DIR = settings.BASE_DIR / "never-used"
+    settings.PRIVATE_DIR = private_folder
     yield engine
     get_engine.cache_clear()
 

@@ -1,0 +1,14 @@
+{# The end of both "mark by hand" forms. #}
+<fieldset class="field">
+  <legend>Mark as</legend>
+  <div class="choices">
+    <label><input class="form-check-input" type="radio" name="status" value="Present" checked>Present</label>
+    <label><input class="form-check-input" type="radio" name="status" value="Absent">Absent</label>
+  </div>
+</fieldset>
+<div class="field">
+  <label for="mark-reason">Reason</label>
+  <input class="form-control" id="mark-reason" name="reason" list="mark-reasons" maxlength="200" autocomplete="off" required aria-describedby="mark-reason-help">
+  <datalist id="mark-reasons">{% for reason in reasons %}<option value="{{ reason }}"></option>{% endfor %}</datalist>
+  <p class="field-help" id="mark-reason-help">Kept in the audit log with your name.</p>
+</div>

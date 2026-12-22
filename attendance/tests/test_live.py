@@ -1,7 +1,7 @@
 """What the live attendance screen is told after each picture."""
 import pytest
 
-from attendance import liveness
+from attendance import live, liveness
 from attendance.live import process_picture, strangers_seen
 from attendance.models import Attendance
 from attendance.services import close_session, mark_by_hand, start_session
@@ -209,3 +209,8 @@ def test_a_drawn_face_goes_through_the_whole_check_with_the_real_models(real_eng
     turns = [0, 0, 0, 0.1, 0.3, 0.5, 0.3, 0.1, 0]
     messages = [process_picture(session, draw_face(turn), now=200 + step / 5)["message"] for step, turn in enumerate(turns)]
     assert messages[-1] == "Marked present: Asha Verma"
+
+
+def test_a_score_just_under_the_limit_never_looks_like_the_limit(session, settings):
+    settings.FACE_MATCH_THRESHOLD = 0.5
+    assert live.list_stranger(session, 0.4999)["score"] == 0.49

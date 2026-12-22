@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Attendance{% endblock %}
+{% block heading %}Attendance{% endblock %}
+{% block content %}
+{% include "attendance/tabs.html" with tab="sessions" %}
+{% if page_obj %}
+{% data_table caption="Attendance sessions" %}
+<thead>
+  <tr>
+    <th scope="col">Subject</th>
+    <th scope="col">Date</th>
+    <th scope="col" class="col-more">Course</th>
+    <th scope="col" class="num col-more">Semester</th>
+    <th scope="col" class="col-more">Section</th>
+    <th scope="col" class="num col-more">Present</th>
+    <th scope="col" class="col-more">Status</th>
+  </tr>
+</thead>
+<tbody>
+  {% for session in page_obj %}
+  <tr>
+    <th scope="row"><a href="{% url 'session_detail' session.pk %}">{{ session.subject.subject_name }}</a></th>
+    <td>{{ session.session_date|date:"j M Y" }}{% if session.start_time %}, {{ session.start_time|date:"g:i A" }}{% endif %}</td>
+    <td class="col-more">{{ session.subject.course }}</td>
+    <td class="num col-more">{{ session.semester }}</td>
+    <td class="col-more">{{ session.section }}</td>
+    <td class="num col-more">{% if session.is_open %}{{ session.present }} so far{% else %}{{ session.present }} of {{ session.marked }}{% endif %}</td>
+    <td class="col-more">{% pill session.status %}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% else %}
+{% url "session_start" as start_url %}
+{% empty_state "No sessions yet" "Start one to take attendance for a subject and section." icon="calendar-check" action_text="Start session" action_url=start_url %}
+{% endif %}
+{% endblock %}

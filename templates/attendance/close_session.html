@@ -1,0 +1,9 @@
+{% load ui %}
+{% modal id="close-session" title="Close this session?" %}
+<div class="modal-body"><p>Every student without a mark becomes Absent, and the camera stops for this class. You can still correct a mark afterwards.</p></div>
+<form class="modal-footer" method="post" action="{% url 'session_close' session.pk %}">
+  {% csrf_token %}
+  <button class="btn btn-quiet" type="button" data-bs-dismiss="modal">Cancel</button>
+  {% button "Close session" %}
+</form>
+{% endmodal %}

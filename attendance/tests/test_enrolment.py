@@ -114,3 +114,13 @@ def test_a_drawn_face_registers_with_the_real_models(real_engine, willing, admin
         answer = take_sample(willing, draw_face(turn), by=admin, now=100 + number)
         assert answer["taken"] == number + 1, answer["message"]
     assert answer["done"] and StudentFace.objects.get().status == "Active"
+
+
+def test_the_next_step_is_not_shown_as_a_warning(student, admin, engine, face):
+    give_consent(student, by=admin)
+    picture = draw_face()
+    engine.found = [face(1)]
+    take_sample(student, picture, by=admin, start=True, now=0)
+    assert take_sample(student, picture, by=admin, now=0.1)["tone"] == ""  # still has to turn
+    engine.found = []
+    assert take_sample(student, picture, by=admin, now=0.2)["tone"] == "wait"

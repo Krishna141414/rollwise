@@ -1,0 +1,11 @@
+{% load ui %}
+{% url "session_start" as start_url %}
+<div class="tab-row">
+  <nav aria-label="Attendance">
+    <ul class="tabs">
+      <li><a href="{% url 'attendance' %}"{% if tab == "sessions" %} aria-current="page"{% endif %}>Sessions</a></li>
+      <li><a href="{% url 'face_list' %}"{% if tab == "faces" %} aria-current="page"{% endif %}>Registered faces</a></li>
+    </ul>
+  </nav>
+  {% button "Start session" icon="camera-video" href=start_url %}
+</div>

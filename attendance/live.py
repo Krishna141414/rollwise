@@ -1,6 +1,7 @@
 """Live attendance: one camera picture in, what the screen shows out."""
 import time
 from dataclasses import dataclass, field
+from math import floor
 
 import numpy as np
 from django.conf import settings
@@ -229,7 +230,7 @@ def list_stranger(session: AttendanceSession, score: float) -> dict:
     """Only the time and the closest score are kept. There is no picture to keep."""
     entry = {
         "time": date_format(timezone.localtime(), "g:i A"),
-        "score": round(max(score, 0), 2),
+        "score": floor(max(score, 0) * 100) / 100,  # rounding up could show the limit itself
         "too_close": score >= settings.FACE_MATCH_THRESHOLD,  # like two students at once
     }
     kept = [entry, *strangers_seen(session)][:STRANGERS_KEPT]

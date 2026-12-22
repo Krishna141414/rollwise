@@ -1,6 +1,6 @@
 // Behaviour shared by every page. Bootstrap's own script handles menus, modals and the sidebar.
 
-function setBusy(button, busy) {
+export function setBusy(button, busy) {
   if (!busy) {
     button.removeAttribute("aria-disabled");
     button.querySelector(".spinner-border")?.remove();

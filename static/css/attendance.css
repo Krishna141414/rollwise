@@ -1,0 +1,214 @@
+/* ---------- Live attendance and face registration ---------- */
+
+.live, .register { display: grid; gap: var(--space-5) var(--space-6); }
+.live > *, .register > * { min-width: 0; }
+
+@media (min-width: 992px) {
+  .live, .register { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+}
+
+/* Room for two lines, so the camera doesn't jump when the text changes. */
+.instruction {
+  display: grid;
+  align-content: end;
+  min-height: 2lh;
+  margin: 0 0 var(--space-4);
+  font-family: var(--font-heading);
+  font-size: clamp(1.5rem, 1rem + 1.6vw, 2.25rem);
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+
+.instruction[data-tone="good"] { color: var(--good); }
+.instruction[data-tone="wait"] { color: var(--wait); }
+
+.camera {
+  position: relative;
+  aspect-ratio: var(--picture-shape, 16 / 9); /* the script sets the shape of the real picture */
+  width: 100%;
+  max-height: max(20rem, calc(100dvh - 22.5rem));
+  border-radius: var(--radius-card);
+  background: var(--camera);
+  overflow: hidden;
+}
+
+.camera video, .camera canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.camera video { object-fit: cover; transform: scaleX(-1); } /* like a mirror. The picture that is sent isn't flipped */
+.camera:not([data-state="on"]) :is(video, canvas) { visibility: hidden; }
+
+.camera-panel {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: var(--space-4);
+  margin: 0;
+  padding: var(--space-5);
+  color: var(--on-camera);
+  text-align: center;
+}
+
+.camera-panel i { font-size: 1.75rem; }
+.camera-panel p { max-width: 42ch; margin: 0; }
+.camera[data-state="on"] .camera-panel { display: none; }
+.camera[data-state="starting"] .camera-panel .btn { visibility: hidden; }
+.camera .btn:focus-visible { outline-color: var(--on-camera); }
+
+/* The panel is dark in both themes, so its button is light in both. */
+.camera .btn-primary {
+  --bs-btn-color: var(--camera);
+  --bs-btn-bg: var(--on-camera);
+  --bs-btn-border-color: var(--on-camera);
+  --bs-btn-hover-color: var(--camera);
+  --bs-btn-hover-bg: var(--scan);
+  --bs-btn-hover-border-color: var(--scan);
+  --bs-btn-active-color: var(--camera);
+  --bs-btn-active-bg: var(--scan);
+  --bs-btn-active-border-color: var(--scan);
+}
+
+/* ---------- Turn guide: the way a nose travels, seen from above ---------- */
+
+.turn-guide {
+  position: absolute;
+  inset-block-end: var(--space-4);
+  inset-inline: 0;
+  width: min(60%, 17rem);
+  margin-inline: auto;
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  opacity: 0;
+  transition: opacity var(--normal) var(--ease-out);
+}
+
+.camera[data-turn] .turn-guide { opacity: 1; }
+.turn-back { stroke: var(--camera); stroke-width: 18; opacity: 0.72; }
+.turn-path { stroke: var(--on-camera); stroke-width: 3; opacity: 0.45; }
+.turn-end { stroke: var(--on-camera); stroke-width: 4; }
+
+.turn-fill {
+  stroke: var(--scan);
+  stroke-width: 8;
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 1;
+  transition: stroke-dashoffset 160ms linear;
+}
+
+.turn-fill, .turn-end { visibility: hidden; }
+.camera[data-turn="left"] [data-side="left"],
+.camera[data-turn="right"] [data-side="right"] { visibility: visible; }
+
+/* ---------- Under the camera ---------- */
+
+.live-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-block-start: var(--space-4); }
+.by-hand { margin-inline-start: auto; }
+.live-note { max-width: 70ch; margin: var(--space-3) 0 0; color: var(--muted); font-size: var(--size-label); }
+.live-camera .stepper { margin: var(--space-4) 0 0; }
+
+.mode-switch { display: inline-flex; padding: 3px; border: 1px solid var(--control); border-radius: var(--radius-control); background: var(--surface); }
+
+.mode-switch button {
+  min-height: calc(var(--control-height) - 8px);
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 600;
+  transition: background-color var(--fast) ease, color var(--fast) ease;
+}
+
+.mode-switch button[aria-pressed="true"] { background: var(--brand-tint); color: var(--brand); }
+
+/* ---------- Who was seen ---------- */
+
+.live-lists { display: grid; gap: var(--space-5); }
+.live-count { margin: 0; color: var(--muted); }
+
+.live-count strong {
+  color: var(--text);
+  font-family: var(--font-heading);
+  font-size: var(--size-stat);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.live-empty { margin: var(--space-2) 0 0; color: var(--muted); }
+
+.live-list {
+  max-height: 22rem;
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  border-block-start: 1px solid var(--line);
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.live-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-1);
+  border-block-end: 1px solid var(--line);
+  transition: opacity var(--normal) var(--ease-out), transform var(--normal) var(--ease-out);
+}
+
+@starting-style {
+  .live-list li { opacity: 0; transform: translateY(-0.5rem); }
+}
+
+.live-list li > div { min-width: 0; }
+.live-list strong { display: block; font-weight: 600; overflow-wrap: anywhere; }
+.live-list span:not(.pill) { color: var(--muted); font-size: var(--size-label); font-variant-numeric: tabular-nums; }
+.live-list .pill { flex-shrink: 0; }
+
+/* ---------- Registering a face ---------- */
+
+.register aside { display: grid; justify-items: start; gap: var(--space-4); }
+.tips { margin: 0; padding-inline-start: 1.125rem; color: var(--muted); }
+
+.looks-like { padding: var(--space-4); border-radius: var(--radius-card); background: var(--wait-bg); }
+.looks-like h2 { color: var(--wait); }
+.looks-like p { margin: var(--space-2) 0 var(--space-4); }
+.looks-like form { display: flex; flex-wrap: wrap; gap: var(--space-3); }
+
+.consent { display: grid; gap: var(--space-4); max-width: 42rem; }
+.consent > * { margin: 0; }
+.consent > p { color: var(--muted); }
+.consent dl { border-block-start: 1px solid var(--line); }
+.consent dl > div { padding-block: var(--space-3); border-block-end: 1px solid var(--line); }
+.consent dt { font-weight: 600; }
+.consent dd { margin: 0; }
+.consent .field-check { align-items: center; }
+.consent .field-check label { padding-block: var(--space-2); }
+.consent .form-check-input { flex-shrink: 0; margin: 0; }
+
+@media (min-width: 576px) {
+  .consent dl > div { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: var(--space-4); }
+}
+
+.change-name { margin-block-end: var(--space-4); font-weight: 600; }
+
+@media (max-width: 991.98px) {
+  .camera { max-height: 62dvh; }
+}
+
+@media (max-width: 575.98px) {
+  .by-hand { flex: 1 1 100%; margin: 0; }
+}
+
+@media (hover: hover) {
+  .mode-switch button:not([aria-pressed="true"]):hover { color: var(--text); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .turn-fill { transition: none; }
+  .live-list li { transition: opacity var(--normal) ease; transform: none; }
+}

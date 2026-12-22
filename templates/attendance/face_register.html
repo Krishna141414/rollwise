@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Face of {{ student.user.name }}{% endblock %}
+{% block heading %}{{ student.user.name }}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/attendance.css' %}">{% endblock %}
+{% block page_header %}
+{% url "face_list" as back_url %}
+<div class="page-header">
+  {% include "components/back_link.html" with url=back_url text="Registered faces" %}
+  {% url "student_detail" student.pk as student_url %}
+  <div class="page-actions">{% button "Student details" icon="person" variant="secondary" href=student_url %}</div>
+</div>
+{% endblock %}
+{% block content %}
+{% if student.status != "Active" %}
+{% notice "This student is inactive. Activate them before you register a face." tone="wait" %}
+{% elif not consent %}
+<form class="consent" method="post" action="{% url 'consent_give' student.pk %}">
+  {% csrf_token %}
+  <h2>Ask {{ student.user.name }} first</h2>
+  <p>Read this together. The camera stays off until the student agrees.</p>
+  <dl>
+    <div><dt>What is stored</dt><dd>Five sets of 128 numbers worked out from the face, in an encrypted file. No photo is saved.</dd></div>
+    <div><dt>Why</dt><dd>To mark the student present in class with the camera. It is used for nothing else.</dd></div>
+    <div><dt>Who can use it</dt><dd>Only the college office, through this app. Nobody can view the numbers on a page.</dd></div>
+    <div><dt>How to say no later</dt><dd>Tell the college office at any time. The numbers are deleted at once. Past attendance stays.</dd></div>
+    <div><dt>If the student says no</dt><dd>Nothing changes for them. Attendance is marked by hand.</dd></div>
+  </dl>
+  <div class="field-check"><input class="form-check-input" type="checkbox" id="agreed" name="agreed" required><label for="agreed">{{ student.user.name }} has read this and agrees</label></div>
+  <div class="form-actions">{% button "Record consent" %}</div>
+</form>
+{% else %}
+<div class="register" data-register data-done="{% url 'face_register' student.pk %}">
+  <section class="live-camera" aria-label="Camera">
+    <p class="instruction" role="status" data-instruction>{% if face %}Face registered{% else %}Ready when {{ student.user.name }} is{% endif %}</p>
+    {% url "face_sample" student.pk as sample_url %}
+    {% if face %}{% include "attendance/camera.html" with url=sample_url help="Register again if the student isn't recognised well. The old face data is replaced." start_text="Register again" %}{% else %}{% include "attendance/camera.html" with url=sample_url help="Five short looks at the camera. It takes about ten seconds." start_text="Start camera" %}{% endif %}
+    {% stepper steps 1 %}
+  </section>
+  <aside>
+    <section class="looks-like" data-looks-like hidden>
+      <h2>Is this the right student?</h2>
+      <p>This face looks like <strong data-other></strong>. Check who is in front of the camera. Save it only if they are two people who look alike, such as twins.</p>
+      <form method="post" action="{% url 'face_save' student.pk %}">
+        {% csrf_token %}
+        {% button "Start again" variant="secondary" type="button" %}
+        {% button "Save anyway" variant="quiet" %}
+      </form>
+    </section>
+    <h2>{{ student.roll_number }}</h2>
+    <dl class="details details-stacked">
+      <div><dt>Class</dt><dd>{{ student.course }}, semester {{ student.semester }}, section {{ student.section }}</dd></div>
+      <div><dt>Face</dt><dd>{% if face %}Registered on {{ face.registered_date|date:"j F Y" }}{% else %}Not registered{% endif %}</dd></div>
+      <div><dt>Consent</dt><dd>Given on {{ consent.given_date|date:"j F Y" }}</dd></div>
+    </dl>
+    <ul class="tips">
+      <li>Face a window or a lamp, not away from it.</li>
+      <li>Only the student in the picture.</li>
+      <li>Glasses can stay on if they are always worn.</li>
+    </ul>
+    {% button "Withdraw consent" variant="secondary" modal="withdraw" %}
+  </aside>
+</div>
+{% modal id="withdraw" title="Withdraw consent?" %}
+<div class="modal-body"><p>The face data of {{ student.user.name }} is deleted now and can't be brought back. Attendance is marked by hand from then on. Past attendance stays.</p></div>
+<form class="modal-footer" method="post" action="{% url 'consent_withdraw' student.pk %}">
+  {% csrf_token %}
+  <button class="btn btn-quiet" type="button" data-bs-dismiss="modal">Cancel</button>
+  {% button "Withdraw consent" variant="danger" %}
+</form>
+{% endmodal %}
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if consent and student.status == "Active" %}<script src="{% static 'js/register.js' %}" type="module"></script>{% endif %}{% endblock %}

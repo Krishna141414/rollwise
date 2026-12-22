@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}{{ session.subject.subject_name }}, live attendance{% endblock %}
+{% block heading %}{{ session.subject.subject_name }}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/attendance.css' %}">{% endblock %}
+{% block page_header %}
+<div class="page-header">
+  <p>{{ session.subject.course }}, semester {{ session.semester }}, section {{ session.section }}. Started at {{ session.start_time|date:"g:i A" }}.</p>
+  <div class="page-actions">
+    {% url "session_detail" session.pk as list_url %}{% button "Class list" icon="list-check" variant="secondary" href=list_url %}
+    {% button "Close session" modal="close-session" %}
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+{% if not with_face %}{% notice "Nobody in this class has a registered face yet. Register faces first, or mark the class by hand." tone="wait" %}{% endif %}
+{% if unreadable == 1 %}{% notice "1 registered face can't be read. That student needs to register again." tone="wait" %}{% elif unreadable %}{% with text=unreadable|stringformat:"d"|add:" registered faces can't be read. Those students need to register again." %}{% notice text tone="wait" %}{% endwith %}{% endif %}
+<div class="live" data-live>
+  <section class="live-camera" aria-label="Camera">
+    <p class="instruction" role="status" data-instruction>Starting the camera</p>
+    {% url "session_picture" session.pk as picture_url %}
+    {% include "attendance/camera.html" with url=picture_url auto=True help="If the browser asks, allow the camera." start_text="Start camera" %}
+    <div class="live-tools">
+      <form class="mode-switch" method="post" action="{% url 'session_mode' session.pk %}" aria-label="How to take attendance">
+        {% csrf_token %}
+        <button type="submit" name="mode" value="one" aria-pressed="{{ session.require_liveness|yesno:'true,false' }}">One by one</button>
+        <button type="submit" name="mode" value="group" aria-pressed="{{ session.require_liveness|yesno:'false,true' }}">Group</button>
+      </form>
+      {% if not session.require_liveness %}<span class="pill pill-wait">Liveness not checked</span>{% endif %}
+      <button class="btn btn-secondary by-hand" type="button" data-bs-toggle="modal" data-bs-target="#mark-by-hand" data-by-hand><i class="bi bi-pencil-square" aria-hidden="true"></i>Mark by hand</button>
+    </div>
+    <p class="live-note">{% if session.require_liveness %}One student at a time, with a head turn. It makes a photo or a phone screen harder to use, but not impossible.{% else %}Several students at once. A photo held up to the camera is not noticed in this mode.{% endif %} Pictures are checked and thrown away, never saved.</p>
+  </section>
+  <div class="live-lists">
+    <p class="live-count"><strong data-count="present">{{ counts.present }}</strong> of <span data-count="class">{{ counts.class }}</span> present</p>
+    <section aria-labelledby="recognised-title">
+      <h2 id="recognised-title">Recognised</h2>
+      <p class="live-empty" data-empty="marked">Students appear here as they are marked, the newest first.</p>
+      <ol class="live-list" data-list="marked" tabindex="0" aria-labelledby="recognised-title" hidden></ol>
+    </section>
+    <section aria-labelledby="strangers-title">
+      <h2 id="strangers-title">Not recognised</h2>
+      <p class="live-empty" data-empty="strangers">Faces that match nobody in this class are listed here. Mark those students by hand.</p>
+      <ol class="live-list" data-list="strangers" tabindex="0" aria-labelledby="strangers-title" hidden></ol>
+    </section>
+  </div>
+</div>
+<template id="live-row"><li><div><strong></strong><span></span></div></li></template>
+{{ so_far|json_script:"so-far" }}
+{% include "attendance/close_session.html" %}
+{% modal id="mark-by-hand" title="Mark by hand" %}
+<form method="post" action="{% url 'session_mark' session.pk %}" data-mark-form>
+  {% csrf_token %}
+  <div class="modal-body">
+    <p class="field-error" role="alert" data-mark-error hidden></p>
+    <div class="field">
+      <label for="mark-student">Student</label>
+      <select class="form-select" id="mark-student" name="student" required>
+        <option value="">Choose a student</option>
+        {% if without_face %}<optgroup label="No registered face">{% for student in without_face %}<option value="{{ student.pk }}">{{ student.roll_number }}, {{ student.user.name }}</option>{% endfor %}</optgroup>{% endif %}
+        {% if with_face %}<optgroup label="Registered face">{% for student in with_face %}<option value="{{ student.pk }}">{{ student.roll_number }}, {{ student.user.name }}</option>{% endfor %}</optgroup>{% endif %}
+      </select>
+    </div>
+    {% include "attendance/mark_fields.html" %}
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-quiet" type="button" data-bs-dismiss="modal">Cancel</button>
+    {% button "Save mark" %}
+  </div>
+</form>
+{% endmodal %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/live.js' %}" type="module"></script>{% endblock %}

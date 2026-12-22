@@ -21,6 +21,11 @@
 
   --backdrop: #171217;
 
+  /* On top of the camera picture, which looks the same in both themes. */
+  --camera: #171217;
+  --on-camera: #FFFDFB;
+  --scan: #F0B486;
+
   --radius-control: 6px;
   --radius-card: 10px;
   --radius-pill: 999px;

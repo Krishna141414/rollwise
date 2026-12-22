@@ -100,6 +100,7 @@ def describe(student: Student, samples: Samples, picture: np.ndarray, found: lis
         "taken": taken,
         "done": False,
         "problem": bool(problem),
+        "tone": "wait" if problem and problem not in INSTRUCTIONS else "",
         "message": problem,
         "turn": None,
         "looks_like": None,

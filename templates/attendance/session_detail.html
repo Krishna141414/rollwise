@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}{{ session.subject.subject_name }}, {{ session.session_date|date:"j M Y" }}{% endblock %}
+{% block heading %}{{ session.subject.subject_name }}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/attendance.css' %}">{% endblock %}
+{% block page_header %}
+<div class="page-header">
+  {% url "attendance" as back_url %}{% include "components/back_link.html" with url=back_url text="All sessions" %}
+  {% if session.status == "Open" %}
+  <div class="page-actions">
+    {% button "Close session" variant="secondary" modal="close-session" %}
+    {% url "session_live" session.pk as live_url %}{% button "Open camera" icon="camera-video" href=live_url %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}
+{% block content %}
+<section class="check-summary">
+  <div>
+    <h2>{{ present }} of {{ rows|length }} present</h2>
+    <p>{{ session.subject.course }}, semester {{ session.semester }}, section {{ session.section }}. {{ session.session_date|date:"j F Y" }}{% if session.start_time %} at {{ session.start_time|date:"g:i A" }}{% endif %}.{% if unmarked %} {{ unmarked }} not marked yet.{% endif %}</p>
+  </div>
+  {% pill session.status %}
+</section>
+{% data_table caption="Class list" %}
+<thead>
+  <tr>
+    <th scope="col">Student</th>
+    <th scope="col">Status</th>
+    <th scope="col" class="col-more">Roll number</th>
+    <th scope="col" class="col-more">Marked by</th>
+    <th scope="col" class="num col-more">Match score</th>
+    <th scope="col" class="col-more">Liveness</th>
+    <th scope="col" class="col-more">Correction</th>
+  </tr>
+</thead>
+<tbody>
+  {% for row in rows %}
+  <tr>
+    <th scope="row">{{ row.student.user.name }}</th>
+    <td>{% if row.mark %}{% pill row.mark.attendance_status %}{% else %}{% pill "Not marked" %}{% endif %}</td>
+    <td class="col-more">{{ row.student.roll_number }}</td>
+    <td class="col-more">{{ row.mark.recognition_method|default:"–" }}</td>
+    <td class="num col-more">{{ row.mark.confidence_score|floatformat:2|default:"–" }}</td>
+    <td class="col-more">{% if row.mark.recognition_method == "Face" %}{% if row.mark.liveness_passed == "Yes" %}Passed{% else %}{{ row.mark.liveness_passed }}{% endif %}{% else %}–{% endif %}</td>
+    <td class="col-more"><button class="btn btn-secondary" type="button" data-bs-toggle="modal" data-bs-target="#change-mark" data-student="{{ row.student.pk }}" data-name="{{ row.student.user.name }}" data-status="{{ row.mark.attendance_status }}">Change<span class="visually-hidden"> the mark of {{ row.student.user.name }}</span></button></td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% if session.status == "Open" %}{% include "attendance/close_session.html" %}{% endif %}
+{% modal id="change-mark" title="Change mark" %}
+<form method="post" action="{% url 'session_mark' session.pk %}">
+  {% csrf_token %}
+  <input type="hidden" name="student">
+  <div class="modal-body">
+    <p class="change-name" data-change-name></p>
+    {% include "attendance/mark_fields.html" %}
+  </div>
+  <div class="modal-footer">
+    <button class="btn btn-quiet" type="button" data-bs-dismiss="modal">Cancel</button>
+    {% button "Save mark" %}
+  </div>
+</form>
+{% endmodal %}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/marks.js' %}" type="module"></script>{% endblock %}

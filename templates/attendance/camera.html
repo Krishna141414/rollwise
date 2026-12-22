@@ -1,0 +1,19 @@
+{# Needs: url for the pictures. auto starts the camera without a press. The script fills in the rest. #}
+<div class="camera" data-camera data-url="{{ url }}" data-token="{{ csrf_token }}"{% if auto %} data-auto{% endif %}>
+  <video playsinline muted aria-hidden="true"></video>
+  <canvas aria-hidden="true"></canvas>
+  <svg class="turn-guide" viewBox="0 0 240 72" aria-hidden="true" focusable="false">
+    <path class="turn-back" d="M20 16Q120 88 220 16"/>
+    <path class="turn-path" d="M20 16Q120 88 220 16"/>
+    <path class="turn-fill" data-side="left" pathLength="1" d="M120 52Q70 52 20 16"/>
+    <path class="turn-fill" data-side="right" pathLength="1" d="M120 52Q170 52 220 16"/>
+    <path class="turn-end" data-side="left" d="M35 13 20 16l4 15"/>
+    <path class="turn-end" data-side="right" d="M205 13l15 3-4 15"/>
+  </svg>
+  <div class="camera-panel">
+    <i class="bi bi-camera-video" aria-hidden="true"></i>
+    <p data-camera-help>{{ help }}</p>
+    <button class="btn btn-primary" type="button" data-camera-start>{{ start_text }}</button>
+  </div>
+  <noscript><p class="camera-panel">The camera needs JavaScript. Turn it on in the browser, or mark by hand.</p></noscript>
+</div>

@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Start session{% endblock %}
+{% block heading %}Start session{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/attendance.css' %}">{% endblock %}
+{% block page_header %}{% url "attendance" as back_url %}{% include "components/back_link.html" with url=back_url text="All sessions" %}{% endblock %}
+{% block content %}
+<form class="form-panel" method="post" novalidate>
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}{% notice error tone="bad" %}{% endfor %}
+  <div class="form-grid">
+    {{ form.subject.as_field_group }}
+    {{ form.section.as_field_group }}
+    <div class="field-wide">{{ form.mode.as_field_group }}</div>
+  </div>
+  <div class="form-actions">
+    {% button "Start session" icon="camera-video" %}
+    {% button "Cancel" variant="quiet" href=back_url %}
+  </div>
+</form>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Registered faces{% endblock %}
+{% block heading %}Attendance{% endblock %}
+{% block content %}
+{% include "attendance/tabs.html" with tab="faces" %}
+{% if page_obj or is_filtered %}
+{% filter_bar filters %}
+{% endif %}
+{% if page_obj %}
+{% data_table caption="Registered faces" %}
+<thead>
+  <tr>
+    <th scope="col">Student</th>
+    <th scope="col">Face</th>
+    <th scope="col" class="col-more">Roll number</th>
+    <th scope="col" class="col-more">Course</th>
+    <th scope="col" class="col-more">Consent given</th>
+    <th scope="col" class="col-more">Registered on</th>
+  </tr>
+</thead>
+<tbody>
+  {% for student in page_obj %}
+  <tr>
+    <th scope="row"><a href="{% url 'face_register' student.pk %}">{{ student.user.name }}</a></th>
+    <td>{% if student.active_faces %}{% pill "Registered" %}{% else %}{% pill "Not registered" %}{% endif %}</td>
+    <td class="col-more">{{ student.roll_number }}</td>
+    <td class="col-more">{{ student.course }}, semester {{ student.semester }}, {{ student.section }}</td>
+    <td class="col-more">{% if student.consents %}{{ student.consents.0.given_date|date:"j M Y" }}{% else %}–{% endif %}</td>
+    <td class="col-more">{% if student.active_faces %}{{ student.active_faces.0.registered_date|date:"j M Y" }}{% else %}–{% endif %}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% elif is_filtered %}
+{% empty_state "No students match" "Check the spelling, or clear the filters to see everyone." icon="search" action_text="Clear filters" action_url="?" %}
+{% else %}
+{% url "student_add" as add_url %}
+{% empty_state "No students yet" "Add students first. Then you can register their faces here." icon="people" action_text="Add student" action_url=add_url %}
+{% endif %}
+{% endblock %}

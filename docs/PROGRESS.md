@@ -1,10 +1,15 @@
 # Progress
 
-**Phase 3 (academics, students, Excel import): done, 22 December 2026. The look was approved the same day.**
+**Phase 4 is split in two. Part A (steps 1 to 9) is in progress. Part B (steps 10 to 15) comes after it.**
+
+| Part | Steps in `BUILD_PROMPT.md` | What |
+|---|---|---|
+| A | 1 to 9 | Face engine, consent, enrolment, encrypted embeddings, sessions, live attendance with liveness and group mode, recognised and unrecognised list, close session, manual correction |
+| B | 10 to 15 | Attendance Excel upload, daily and subject views, percentage and low attendance, student pages, `calibrate_faces`, classes needed, `evaluate_faces`, demo sessions |
 
 ## Next step
 
-Wait for Krishna's go-ahead, then start Phase 4 (face recognition attendance). Read `docs/PRD.md` (FACE, S-ATT, R-FACE, E-1, E-5, E-6, XL-2), `docs/ARCHITECTURE.md` section 4, `docs/SECURITY.md` section 2, `docs/DATABASE.md` and the attendance part of `docs/TESTING.md`. Ponytail: lighter or off for backend, off for screens. Build it in the order `BUILD_PROMPT.md` gives.
+Finish Part A. Read `docs/PRD.md` (FACE, S-ATT, R-FACE, E-1, E-5, E-6, XL-2), `docs/ARCHITECTURE.md` section 4, `docs/SECURITY.md` section 2, `docs/DATABASE.md` and the attendance part of `docs/TESTING.md`. Ponytail: lighter or off for backend, off for screens. Build it in the order `BUILD_PROMPT.md` gives.
 
 ## Decisions
 
@@ -28,14 +33,20 @@ Wait for Krishna's go-ahead, then start Phase 4 (face recognition attendance). R
 - **Forms:** Django's own "This field is required." still shows unless a form sets its own text. Add the `PlainErrors` mixin from `core/forms.py` to a new form for short wording.
 - **Phase 4:** `CSRF_COOKIE_HTTPONLY` is on, so `camera.js` can't read the CSRF cookie. It must read the token from the page.
 - **Phase 4:** a student marked Absent when a session closes is stored as Manual, with no confidence score.
-- **Phases 4 and 7, Excel:** subclass `ExcelImport` (`core/excel.py`) for the columns and row checks, and `ExcelImportView` and `TemplateDownloadView` (`core/import_views.py`) for the pages. `students/excel_import.py` is the example. `unique_fields` compares one column at a time. Attendance and results repeat a roll number on purpose, so they need a check on several columns together.
+- **Phases 4 and 7, Excel:** subclass `ExcelImport` (`core/excel.py`) for the columns and row checks, and `ExcelImportView` and `TemplateDownloadView` (`core/import_views.py`) for the pages. `students/excel_import.py` is the example. `unique_fields` compares one column at a time. List Roll Number and Subject Code in `code_columns`. Attendance and results repeat a roll number on purpose, so they need a check on several columns together.
 - **Phases 4 to 7:** `AcademicYearField`, `current_academic_year`, `grouped_courses` and `semester_choices` are in `academics/forms.py`.
 - **Phase 7:** the subject form lets the Admin lower the maximum marks. Once results exist, it must refuse a value below marks already given.
 - **Phase 8:** audit rows are written but have no page yet. It belongs to Reports.
-- **Phase 10:** a deactivated student is logged out at once, but if the account is activated again before the old session expires, that session works again. Decide whether to end it for good.
 - **Passwords:** temporary passwords use a lighter hash (20,000 rounds), because the full one takes 0.3 seconds each and an import can have 2,000 students. Django stores the student's own password with the full strength.
 
 ## Phase log
+
+### Phase 3, three fixes before Phase 4
+
+- Student import: a roll number that Excel shows as 0046 but stores as the number 46 is refused, with the advice to format the column as Text. The rows to fix keep the zeros. `ExcelImport.code_columns` names the columns this applies to.
+- On phones the search box stays in sight, and the other filters open from a "Filters" button that shows how many are in use. `{% filter_bar form %}` now takes the form.
+- Deactivating a student deletes their sessions, so activating them again doesn't bring an old login back.
+- `pytest -q`: 156 passed, 11 of them new. Filters checked in the browser at 320, 390 and 1440 px.
 
 ### Phase 3
 

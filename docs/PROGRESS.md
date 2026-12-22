@@ -1,12 +1,10 @@
 # Progress
 
-**Phase 2 (design shell): built and checked, 22 December 2026. Waiting at STOP 1 for Krishna's okay on the look.**
+**Phase 2 (design shell): done. Look approved in general, and the changes asked for afterwards are in, 22 December 2026.**
 
 ## Next step
 
-STOP 1: Krishna looks at `/login/` and `/styleguide/` in both themes. Make any changes he asks for first.
-
-After his okay, start Phase 3 (academics, students, Excel import). Read `docs/PRD.md` (ACAD, STU, XL), `docs/ARCHITECTURE.md` section 3, `docs/DESIGN_SYSTEM.md`, `docs/CODE_STYLE.md` and the Excel part of `docs/TESTING.md`. Ponytail: full for backend, off for templates.
+Wait for Krishna's go-ahead, then start Phase 3 (academics, students, Excel import). Read `docs/PRD.md` (ACAD, STU, XL), `docs/ARCHITECTURE.md` section 3, `docs/DESIGN_SYSTEM.md`, `docs/CODE_STYLE.md` and the Excel part of `docs/TESTING.md`. Ponytail: full for backend, off for templates.
 
 ## Decisions
 
@@ -22,10 +20,22 @@ After his okay, start Phase 3 (academics, students, Excel import). Read `docs/PR
 - **Phase 8:** the count-up effect for dashboard numbers is not built yet. The two dashboards only have an empty state.
 - **Phase 10:** `runserver` doesn't serve static files with `DEBUG=False`, so checking that mode needs a way to serve them.
 - **Phase 3:** `create_student` and `set_student_status` in `students/services.py` already exist and are tested. Use them for the form and the Excel import. They leave checking the email and tidying the text (spaces, upper-case section) to the form.
+- **Phase 3:** remove TEST001 before adding demo students.
+- **Phase 3:** store roll numbers in capitals, and accept any letter case at login.
+- **Phase 3, open question:** the documents give a student a temporary password once, when the account is made. They don't say what happens when a student forgets a password, so the login page offers no help for it yet.
+- **Forms:** Django's own "This field is required." still shows unless a form sets its own text. Give each new form short wording, as in `accounts/forms.py`.
 - **Phase 4:** `CSRF_COOKIE_HTTPONLY` is on, so `camera.js` can't read the CSRF cookie. It must read the token from the page.
-- **Phase 4:** a student marked Absent when a session closes has no method of their own in the requirements (Face, Manual, Excel). Decide which one to store.
+- **Phase 4:** a student marked Absent when a session closes is stored as Manual, with no confidence score.
 
 ## Phase log
+
+### Phase 2, changes after the look was approved
+
+- Login page: a drawn class of eight students that the brackets mark present one by one. SVG with Web Animations, no library. It starts from the still picture, stops off screen, has a pause button, stays still with reduced motion and is hidden below 992 px. The form sits on the surface colour.
+- Own short wording on login and change password (`accounts/forms.py`, `accounts/validators.py`). Weak-password errors now show under the new password, not under the repeat field, and the password can't be close to the person's name.
+- Design review of login, style guide, page layout and error pages. Fixed: after a wrong login the cursor goes to the password, saved logins keep our field colours, select arrows and ticks follow the nearest theme, no stray scrollbar in tables, text selection uses the brand colour.
+- `pytest -q`: 49 passed, 13 of them new.
+- Playwright at 1440 and 390 px in both themes, login also at 320, 768, 992, 1024, 1280, 1366 and 1920 px. No sideways scroll and no console errors. Drawing measured at 60 frames per second.
 
 ### Phase 2
 

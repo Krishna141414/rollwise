@@ -27,6 +27,7 @@ class AuditLog(models.Model):
         GRADE_RULE_CHANGED = "Grade rule changed", "Grade rule changed"
         STUDENT_ACTIVATED = "Student activated", "Student activated"
         STUDENT_DEACTIVATED = "Student deactivated", "Student deactivated"
+        PASSWORD_RESET = "Password reset", "Password reset"
         FACE_ENROLLED = "Face enrolled", "Face enrolled"
         CONSENT_GIVEN = "Consent given", "Consent given"
         CONSENT_WITHDRAWN = "Consent withdrawn", "Consent withdrawn"

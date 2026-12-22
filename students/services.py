@@ -1,15 +1,17 @@
+from typing import Any
+
+from axes.utils import reset as clear_lockout
 from django.db import transaction
-from django.utils.crypto import get_random_string
 
 from academics.models import Course
 from accounts.models import User
+from accounts.services import give_temporary_password
 from core.models import AuditLog, Status
 from core.services import record_audit
 
 from .models import Student
 
-# No 0/O or 1/l/I, because the Admin reads this password out or writes it down.
-PASSWORD_CHARACTERS = "abcdefghjkmnpqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+LOGIN_FIELDS = ("name", "email", "mobile")
 
 
 @transaction.atomic
@@ -26,10 +28,8 @@ def create_student(
     mobile: str = "",
 ) -> tuple[Student, str]:
     """Returns the student and the temporary password, which cannot be read again later."""
-    temporary_password = get_random_string(10, PASSWORD_CHARACTERS)
-    user = User.objects.create_user(
-        roll_number, email, temporary_password, name=name, mobile=mobile, must_change_password=True
-    )
+    user = User.objects.create_user(roll_number, email, name=name, mobile=mobile)
+    temporary_password = give_temporary_password(user)
     student = Student(
         user=user,
         roll_number=roll_number,
@@ -43,6 +43,27 @@ def create_student(
     student.full_clean()
     student.save()
     return student, temporary_password
+
+
+@transaction.atomic
+def update_student(student: Student, changes: dict[str, Any]) -> None:
+    """Keeps the login in step: the username is the roll number, and the department is the course's."""
+    for field, value in changes.items():
+        setattr(student.user if field in LOGIN_FIELDS else student, field, value)
+    student.user.username = student.roll_number
+    student.department = student.course.department
+    student.full_clean()
+    student.user.save(update_fields=["username", *LOGIN_FIELDS])
+    student.save()
+
+
+@transaction.atomic
+def reset_password(student: Student, *, by: User) -> str:
+    """Returns the new temporary password. Any open session ends, because it was tied to the old one."""
+    temporary_password = give_temporary_password(student.user)
+    clear_lockout(username=student.user.username)
+    record_audit(by, AuditLog.Action.PASSWORD_RESET, student)
+    return temporary_password
 
 
 @transaction.atomic

@@ -1,0 +1,8 @@
+.env
+.venv/
+db.sqlite3*
+private/
+staticfiles/
+docs/REQUIREMENTS_ORIGINAL.docx
+__pycache__/
+.pytest_cache/

@@ -1,0 +1,257 @@
+# Progress
+
+**Phase 0 (setup): done, 22 December 2026.** No requirement IDs belong to this phase, so nothing is ticked yet.
+
+## Next step
+
+Start Phase 1, data models and login. First job: the custom `User` model in `accounts/` and `AUTH_USER_MODEL`, before any `makemigrations` or `migrate`. The empty `db.sqlite3` left by `runserver` has no tables, so it can stay.
+
+Open question: should `CLAUDE.md`, `BUILD_PROMPT.md` and the other files in `docs/` go in the public repo? They are left untracked until this is answered, so stage files by name and don't use `git add -A`.
+
+## Phase log
+
+### Phase 0
+
+- Python 3.12.10, Django 5.2.20, OpenCV 4.14.0. Exact versions are in `requirements.txt`.
+- `download_models`: both SHA-256 values match, and OpenCV loads both models.
+- `runserver`: Django's welcome page returns 200, and so does every file in `static/`.
+- Noto Sans Regular and Bold both contain the rupee sign.
+- `pytest -q`: 3 passed (right hash kept, wrong hash deleted, failed download leaves nothing).
+- Front-end versions: Bootstrap 5.3.9, Bootstrap Icons 1.13.2, Chart.js 4.6.3, GSAP 3.15.1.
+- `django-axes` is installed but not switched on. That is part of the Phase 1 login work.
+- Tools: SlopScan is not installed. "Interface Skills" is covered by `better-interface` and related skills.
+
+## Requirements
+
+Tick an ID only after seeing it work. The number in brackets is the phase.
+
+### Authentication
+
+- [ ] **AUTH-1** Admin Login (username, password). (1)
+- [ ] **AUTH-2** Admin Dashboard. (8)
+- [ ] **AUTH-3** Change Password. (1)
+- [ ] **AUTH-4** Logout. (1)
+
+### Department, Course and Subject Management
+
+- [ ] **ACAD-1** Add / View / Update / Deactivate Department. (3)
+- [ ] **ACAD-2** Add / View / Update Course. (3)
+- [ ] **ACAD-3** Add / View / Update Subject. (3)
+- [ ] **ACAD-4** Assign Subjects to Courses and Semesters. (3)
+
+### Student Management
+
+- [ ] **STU-1** Add Student. (3)
+- [ ] **STU-2** Upload Students through Excel. (3)
+- [ ] **STU-3** Validate Excel Records. (3)
+- [ ] **STU-4** View Registered Students. (3)
+- [ ] **STU-5** Search Students by Name, Roll Number or Course. (3)
+- [ ] **STU-6** View / Update Student Details. (3)
+- [ ] **STU-7** Activate / Deactivate Student. (3)
+
+### Face Recognition Attendance Management
+
+- [ ] **FACE-1** Register Student Face using Camera. (4)
+- [ ] **FACE-2** Extract and Save Face Embeddings. (4)
+- [ ] **FACE-3** View Registered Student Faces. (4)
+- [ ] **FACE-4** Start Attendance Session by Subject and Section. (4)
+- [ ] **FACE-5** Capture Student Faces using Camera. (4)
+- [ ] **FACE-6** Recognize Registered Students. (4)
+- [ ] **FACE-7** Mark Attendance Automatically. (4)
+- [ ] **FACE-8** Prevent Duplicate Attendance in the Same Session. (4)
+- [ ] **FACE-9** View Recognized and Unrecognized Faces. (4)
+- [ ] **FACE-10** Manually Correct Attendance when Required. (4)
+- [ ] **FACE-11** Upload Existing Attendance through Excel. (4)
+- [ ] **FACE-12** View Daily and Subject-wise Attendance. (4)
+- [ ] **FACE-13** Calculate Attendance Percentage. (4)
+- [ ] **FACE-14** View Students with Low Attendance. (4)
+- [ ] **FACE-15** Generate Attendance Reports. (8)
+
+### Fee Management
+
+- [ ] **FEE-1** Add / Update Course-wise Fee Structure. (5)
+- [ ] **FEE-2** Assign Fee Structure to Students. (5)
+- [ ] **FEE-3** View Student Fee Details. (5)
+- [ ] **FEE-4** Apply Fee Concession when Required. (5)
+- [ ] **FEE-5** Record Fee Payments. (5)
+- [ ] **FEE-6** Support Partial / Installment Payments. (5)
+- [ ] **FEE-7** View Payment History. (5)
+- [ ] **FEE-8** Automatically Calculate Pending Fees. (5)
+- [ ] **FEE-9** Generate Payment Receipt (PDF). (5)
+- [ ] **FEE-10** View Paid / Partially Paid / Pending Fees. (5)
+- [ ] **FEE-11** Generate Fee Collection and Pending Fee Reports. (8)
+
+### Question Bank Management
+
+- [ ] **QB-1** Add Questions for Subjects. (6)
+- [ ] **QB-2** Specify Unit Number. (6)
+- [ ] **QB-3** Specify Question Type (Short / Long). (6)
+- [ ] **QB-4** Specify Difficulty (Easy / Medium / Hard). (6)
+- [ ] **QB-5** Specify Marks. (6)
+- [ ] **QB-6** View / Search Questions. (6)
+- [ ] **QB-7** Update / Delete Questions. (6)
+- [ ] **QB-8** Activate / Deactivate Questions. (6)
+
+### Dynamic Question Paper Generation
+
+- [ ] **QP-1** Select Course, Semester and Subject. (6)
+- [ ] **QP-2** Enter Examination Name and Duration. (6)
+- [ ] **QP-3** Configure Total Marks. (6)
+- [ ] **QP-4** Configure Number of Questions and Marks per Section. (6)
+- [ ] **QP-5** Select Required Syllabus Units. (6)
+- [ ] **QP-6** Configure Difficulty Distribution. (6)
+- [ ] **QP-7** Generate Questions Randomly from Question Bank. (6)
+- [ ] **QP-8** Prevent Duplicate Questions in the Same Paper. (6)
+- [ ] **QP-9** Validate Total Marks and Question Availability. (6)
+- [ ] **QP-10** Preview Generated Question Paper. (6)
+- [ ] **QP-11** Regenerate Question Paper if Required. (6)
+- [ ] **QP-12** Approve Generated Question Paper. (6)
+- [ ] **QP-13** Download Question Paper as PDF. (6)
+- [ ] **QP-14** View Previously Generated Papers. (6)
+
+### Examination Result Management
+
+- [ ] **RES-1** Upload Student Marks through Excel. (7)
+- [ ] **RES-2** Validate Student Roll Numbers and Subjects. (7)
+- [ ] **RES-3** View / Update Examination Marks. (7)
+- [ ] **RES-4** Calculate Internal + External Marks. (7)
+- [ ] **RES-5** Calculate Total Marks. (7)
+- [ ] **RES-6** Assign Grades Based on Configured Rules. (7)
+- [ ] **RES-7** Calculate Earned Academic Credits. (7)
+- [ ] **RES-8** Determine Pass / Fail Status. (7)
+- [ ] **RES-9** View Student-wise and Semester-wise Results. (7)
+- [ ] **RES-10** Generate Examination Reports. (8)
+
+### Feedback Management
+
+- [ ] **FB-1** View Student Ratings. (7)
+- [ ] **FB-2** View Feedback Comments. (7)
+- [ ] **FB-3** View Average College Rating. (7)
+
+### Dashboard and Reports
+
+- [ ] **DASH-1** Total Students. (8)
+- [ ] **DASH-2** Total Departments and Courses. (8)
+- [ ] **DASH-3** Daily Attendance Summary. (8)
+- [ ] **DASH-4** Low Attendance Students. (8)
+- [ ] **DASH-5** Total Fee Collection. (8)
+- [ ] **DASH-6** Pending Fee Amount. (8)
+- [ ] **DASH-7** Pass / Fail Statistics. (8)
+- [ ] **DASH-8** Generated Question Paper Count. (8)
+- [ ] **DASH-9** Average College Rating. (8)
+
+### Authentication and Profile
+
+- [ ] **S-PRO-1** Login using Credentials Created by Admin. (1)
+- [ ] **S-PRO-2** View Student Dashboard. (8)
+- [ ] **S-PRO-3** View Personal and Academic Profile. (3)
+- [ ] **S-PRO-4** Update Permitted Contact Details. (3)
+- [ ] **S-PRO-5** Change Password. (1)
+- [ ] **S-PRO-6** Logout. (1)
+
+### Attendance
+
+- [ ] **S-ATT-1** View Face Registration Status. (4)
+- [ ] **S-ATT-2** View Daily Attendance. (4)
+- [ ] **S-ATT-3** View Subject-wise Attendance. (4)
+- [ ] **S-ATT-4** View Overall Attendance Percentage. (4)
+- [ ] **S-ATT-5** View Attendance Shortage. (4)
+
+### Fee Details
+
+- [ ] **S-FEE-1** View Assigned Fee Structure. (5)
+- [ ] **S-FEE-2** View Total Fees. (5)
+- [ ] **S-FEE-3** View Total Paid Amount. (5)
+- [ ] **S-FEE-4** View Pending Fee Balance. (5)
+- [ ] **S-FEE-5** View Installment Due Dates. (5)
+- [ ] **S-FEE-6** View Payment History. (5)
+- [ ] **S-FEE-7** Download Fee Payment Receipts. (5)
+
+### Examination Results
+
+- [ ] **S-RES-1** View Internal Marks. (7)
+- [ ] **S-RES-2** View External Marks. (7)
+- [ ] **S-RES-3** View Total Marks. (7)
+- [ ] **S-RES-4** View Subject-wise Grades. (7)
+- [ ] **S-RES-5** View Earned Credits. (7)
+- [ ] **S-RES-6** View Pass / Fail Status. (7)
+- [ ] **S-RES-7** View Semester-wise Results. (7)
+
+### College Ratings and Feedback
+
+- [ ] **S-FB-1** Submit College Rating (1–5 Stars). (7)
+- [ ] **S-FB-2** Submit Feedback Comments. (7)
+- [ ] **S-FB-3** View Own Submitted Feedback. (7)
+
+### Face Recognition Attendance
+
+- [ ] **R-FACE-1** Admin registers the student's face. (4)
+- [ ] **R-FACE-2** System extracts and stores facial embeddings securely. (4)
+- [ ] **R-FACE-3** Admin starts a subject-wise attendance session. (4)
+- [ ] **R-FACE-4** Camera captures student faces. (4)
+- [ ] **R-FACE-5** Face recognition model compares detected faces with registered embeddings. (4)
+- [ ] **R-FACE-6** Successful matches are marked Present. (4)
+- [ ] **R-FACE-7** Duplicate attendance is prevented for the same session. (4)
+- [ ] **R-FACE-8** Unrecognized students use the manual verification process. (4)
+- [ ] **R-FACE-9** Attendance percentage is calculated automatically. (4)
+
+### Fee Calculation
+
+- [ ] **R-FEE-1** Allow multiple payments against student fees. (5)
+- [ ] **R-FEE-2** Do not accept a payment exceeding the outstanding balance. (5)
+- [ ] **R-FEE-3** Generate a unique receipt number for each payment. (5)
+- [ ] **R-FEE-4** Automatically update fee payment status. (5)
+- [ ] **R-FEE-5** Identify overdue accounts using due dates. (5)
+
+### Dynamic Question Paper Generation
+
+- [ ] **R-QP-1** Admin selects the subject and examination pattern. (6)
+- [ ] **R-QP-2** System retrieves eligible questions from the question bank. (6)
+- [ ] **R-QP-3** Questions are filtered by unit, type, difficulty and marks. (6)
+- [ ] **R-QP-4** The randomized algorithm selects questions without duplication. (6)
+- [ ] **R-QP-5** System validates question count, marks and configured distribution. (6)
+- [ ] **R-QP-6** Admin previews and approves the paper. (6)
+- [ ] **R-QP-7** Approved paper is exported as PDF. (6)
+
+### Examination Grade Calculation
+
+- [ ] **R-GRD-1** Calculate Total Marks = Internal Marks + External Marks. (7)
+- [ ] **R-GRD-2** Determine Pass / Fail using configured pass criteria. (7)
+- [ ] **R-GRD-3** Assign grades based on the institution's grading rules. (7)
+- [ ] **R-GRD-4** Award academic credits for successfully passed subjects. (7)
+- [ ] **R-GRD-5** Show subject-wise results in the Student Dashboard. (7)
+
+### Access and Security Rules
+
+- [ ] **R-SEC-1** Admin can manage academic, fee, attendance and examination records. (1, 4, 10)
+- [ ] **R-SEC-2** Students can view only their own records. (1, 4, 10)
+- [ ] **R-SEC-3** Students cannot modify attendance, fee payments or examination marks. (1, 4, 10)
+- [ ] **R-SEC-4** Only authorized Admin users can start recognition sessions or generate question papers. (1, 4, 10)
+- [ ] **R-SEC-5** Protect facial embeddings and restrict biometric access. (1, 4, 10)
+- [ ] **R-SEC-6** Obtain consent for facial enrollment and provide a non-biometric attendance alternative. (1, 4, 10)
+- [ ] **R-SEC-7** Use secure password hashing, input validation and role-based permissions. (1, 4, 10)
+- [ ] **R-SEC-8** Maintain basic audit records for manual attendance corrections and important administrative changes. (1, 4, 10)
+- [ ] **X-1** Create the Admin with `createsuperuser`. No hardcoded password (1)
+- [ ] **X-2** Record Cash, UPI and Bank payments by hand. No payment gateway (5)
+- [ ] **X-3** Use a rule-based random algorithm for papers, not a trained model (6)
+- [ ] **X-4** Show an error message when the question bank has too few matching questions (6)
+- [ ] **X-5** Basic charts with Chart.js (8)
+
+### Excel uploads
+
+- [ ] **XL-1** Student details: Roll Number, Name, Email, Department, Course, Semester, Section (3)
+- [ ] **XL-2** Attendance: Roll Number, Subject Code, Date, Attendance Status (4)
+- [ ] **XL-3** Examination results: Roll Number, Subject Code, Semester, Internal Marks, External Marks (7)
+- [ ] **XL-4** All types: Check required columns, student identifiers, duplicate records, and valid marks or attendance values before importing (3, 4, 7)
+
+### Extras
+
+- [ ] **E-1** Liveness check (random head turn) (4)
+- [ ] **E-2** How it works page (9)
+- [ ] **E-3** Guided demo tour (9)
+- [ ] **E-4** Dark mode (2)
+- [ ] **E-5** Face accuracy report: wrong matches against missed matches on a public dataset, and why our threshold was chosen (4)
+- [ ] **E-6** "Classes needed" calculator: how many classes in a row bring a student back to the limit (4)
+- [ ] **E-7** Course outcome (CO) and Bloom's level on each question, printed on the paper (6)
+- [ ] **E-8** Skip questions used in recent approved papers (6)
+- [ ] **E-9** Question bank coverage map: unit by difficulty (6)

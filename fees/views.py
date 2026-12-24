@@ -14,7 +14,6 @@ from django.views.generic import CreateView, DetailView, FormView, ListView, Tem
 
 from academics.forms import SubjectFilterForm
 from accounts.mixins import AdminRequiredMixin, StudentRequiredMixin
-from core.money import ZERO
 
 from .forms import (
     AssignForm, FeeFilterForm, InstallmentFormSet, PaymentFilterForm, PaymentForm, StructureForm, TermsForm,
@@ -22,7 +21,7 @@ from .forms import (
 from .models import FeePayment, FeeStructure, StudentFee
 from .receipt import build_receipt
 from .services import (
-    FeeError, assign_fee, class_of, describe_fee, fees_of_student, fees_with_details, overdue_fees, record_payment,
+    FeeError, add_up, assign_fee, class_of, describe_fee, fees_of_student, fees_with_details, overdue_fees, record_payment,
     save_structure, set_terms, with_accounts,
 )
 
@@ -304,13 +303,6 @@ class MyFeesView(StudentRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         student = self.request.user.student
         fees = fees_of_student(student)
-        due = [fee.account.next_due for fee in fees if fee.account.next_due]
         return super().get_context_data(
-            fees=fees, payments=payments_with_details().filter(student_fee__student=student),
-            total=sum((fee.total_amount for fee in fees), ZERO),
-            concession=sum((fee.concession for fee in fees), ZERO),
-            paid=sum((fee.account.paid for fee in fees), ZERO),
-            pending=sum((fee.account.pending for fee in fees), ZERO),
-            overdue=sum((fee.account.overdue for fee in fees), ZERO),
-            next_due=min(due, key=lambda part: part.due_date, default=None), **kwargs,
+            fees=fees, totals=add_up(fees), payments=payments_with_details().filter(student_fee__student=student), **kwargs
         )

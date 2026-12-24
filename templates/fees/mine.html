@@ -9,12 +9,12 @@
   <section class="bento-card" aria-labelledby="all-title">
     <h2 id="all-title">All your fees</h2>
     <dl class="stats fee-stats">
-      {% stat "Still pending" pending|rupees %}
-      {% stat "Paid" paid|rupees %}
-      {% stat "Concession" concession|rupees %}
-      {% stat "Total fees" total|rupees %}
+      {% stat "Still pending" totals.pending|rupees %}
+      {% stat "Paid" totals.paid|rupees %}
+      {% stat "Concession" totals.concession|rupees %}
+      {% stat "Total fees" totals.total|rupees %}
     </dl>
-    <p class="fee-text">{% if overdue %}<strong class="late">{{ overdue|rupees }} is overdue.</strong> Pay it at the college office.{% elif next_due %}The next {{ next_due.pending|rupees }} is due by {{ next_due.due_date|date:"j F Y" }}. Pay at the college office.{% else %}Everything is paid.{% endif %}</p>
+    <p class="fee-text">{% if totals.overdue %}<strong class="late">{{ totals.overdue|rupees }} is overdue.</strong> Pay it at the college office.{% elif totals.next_fee %}{% with next_due=totals.next_fee.account.next_due %}The next {{ next_due.pending|rupees }} is due by {{ next_due.due_date|date:"j F Y" }}. Pay at the college office.{% endwith %}{% else %}Everything is paid.{% endif %}</p>
   </section>
   {% for fee in fees %}
   {% with account=fee.account %}

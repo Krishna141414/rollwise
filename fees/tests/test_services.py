@@ -7,7 +7,9 @@ from django.utils import timezone
 from academics.models import Course
 from core.models import AuditLog
 from fees.models import FeePayment, StudentFee
-from fees.services import FeeError, assign_fee, describe_fee, overdue_fees, record_payment
+from fees.services import (
+    FeeError, add_up, assign_fee, describe_fee, every_account, overdue_fees, record_payment,
+)
 
 from .conftest import DUE
 
@@ -351,3 +353,37 @@ def test_a_student_of_another_course_is_refused(structure, student, admin, cours
     student.save()
     with pytest.raises(FeeError, match="B.Tech CSE"):
         assign_fee(structure, [student], due_date=DUE, by=admin)
+
+
+# ---------- Many fees at once ----------
+
+
+def test_the_totals_add_up_every_account(structure, add_student, admin, pay, set_plan):
+    first, second, third = (add_student(f"CS{number}") for number in range(3))
+    fees = assign_fee(structure, [first, second, third], due_date=DUE, by=admin)
+    pay(fees[0], "30000")
+    set_plan(fees[1], ("0.10", 11, 1), ("24999.80", 12, 30), concession="5000.10")
+    pay(fees[2], "0.20")
+    found = every_account(StudentFee.objects.all())
+    assert {fee.pk: fee.account for fee in found} == {fee.pk: describe_fee(fee) for fee in StudentFee.objects.all()}
+    totals = add_up(found)
+    assert (totals.total, totals.concession) == (Decimal("90000.00"), Decimal("5000.10"))
+    assert (totals.paid, totals.pending) == (Decimal("30000.20"), Decimal("54999.70"))
+    assert (totals.net, totals.paid_percent) == (Decimal("84999.90"), Decimal("35.2"))
+    assert totals.next_fee == fees[1]
+    assert add_up([]).paid_percent is None and add_up([]).next_fee is None and add_up([]).pending == 0
+
+
+def test_many_accounts_do_not_send_every_id_to_the_database(fee, django_assert_num_queries):
+    """SQLite takes 32,766 values in one query. 2,000 students reach that many fees in about four years."""
+    with django_assert_num_queries(3) as found:
+        every_account(StudentFee.objects.all())
+    assert not [query["sql"] for query in found.captured_queries if f"IN ({fee.pk}" in query["sql"]]
+
+
+def test_nearly_everything_paid_does_not_say_100(structure, student, admin, pay):
+    fee = assign_fee(structure, [student], due_date=DUE, by=admin)[0]
+    pay(fee, "29999.99")
+    assert add_up(every_account(StudentFee.objects.all())).paid_percent == Decimal("99.9")
+    pay(fee, "0.01")
+    assert add_up(every_account(StudentFee.objects.all())).paid_percent == 100

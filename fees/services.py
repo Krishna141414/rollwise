@@ -1,11 +1,12 @@
 """Every fee rule and all the fee maths. Views and commands only call these functions."""
 import datetime
+from collections import defaultdict
 from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import Decimal
 
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Q, QuerySet
 from django.utils import timezone
 
 from accounts.models import User
@@ -90,10 +91,16 @@ def payment_status(net: Decimal, paid: Decimal) -> PaymentStatus:
 
 
 def describe_fee(fee: StudentFee, today: datetime.date | None = None) -> Account:
-    """Adds up in Python, because SQLite adds decimals as floats. Prefetch payments and installments for lists."""
-    today = today or timezone.localdate()
-    paid = sum((payment.amount_paid for payment in fee.payments.all()), ZERO)
-    installments = list(fee.installments.all())
+    """Prefetch payments and installments for lists."""
+    return account_of(fee, fee.payments.all(), fee.installments.all(), today or timezone.localdate())
+
+
+def account_of(
+    fee: StudentFee, payments: Iterable[FeePayment], installments: Iterable[FeeInstallment], today: datetime.date
+) -> Account:
+    """Adds up in Python, because SQLite adds decimals as floats."""
+    paid = sum((payment.amount_paid for payment in payments), ZERO)
+    installments = list(installments)
     planned = [(part.number, part.amount, part.due_date) for part in installments]
     parts, left = [], paid
     for number, amount, due_date in planned or [(1, fee.net_amount, fee.due_date)]:
@@ -124,6 +131,51 @@ def with_accounts(fees) -> list[StudentFee]:
     for fee in fees:
         fee.account = describe_fee(fee)
     return fees
+
+
+def every_account(fees: QuerySet) -> list[StudentFee]:
+    """with_accounts for a whole college. A prefetch would send every fee id, and SQLite takes 32,766 of them at most."""
+    payments, installments = defaultdict(list), defaultdict(list)
+    for records, found in ((FeePayment.objects, payments), (FeeInstallment.objects, installments)):
+        for record in records.filter(student_fee__in=fees.order_by().values("pk")):
+            found[record.student_fee_id].append(record)
+    today, fees = timezone.localdate(), list(fees)
+    for fee in fees:
+        fee.account = account_of(fee, payments[fee.pk], installments[fee.pk], today)
+    return fees
+
+
+@dataclass(frozen=True)
+class Totals:
+    total: Decimal
+    concession: Decimal
+    paid: Decimal
+    pending: Decimal
+    overdue: Decimal
+    next_fee: StudentFee | None  # the one that has to be paid first
+
+    @property
+    def net(self) -> Decimal:
+        return self.total - self.concession
+
+    @property
+    def paid_percent(self) -> Decimal | None:
+        """Cut to one decimal, never rounded up, so it says 100 only when everything is paid."""
+        return Decimal(int(1000 * self.paid / self.net)) / 10 if self.net else None
+
+
+def add_up(fees: Iterable[StudentFee]) -> Totals:
+    """For fees that already have their account."""
+    fees = list(fees)
+    due = [fee for fee in fees if fee.account.next_due]
+    return Totals(
+        total=sum((fee.total_amount for fee in fees), ZERO),
+        concession=sum((fee.concession for fee in fees), ZERO),
+        paid=sum((fee.account.paid for fee in fees), ZERO),
+        pending=sum((fee.account.pending for fee in fees), ZERO),
+        overdue=sum((fee.account.overdue for fee in fees), ZERO),
+        next_fee=min(due, key=lambda fee: fee.account.next_due.due_date, default=None),
+    )
 
 
 def fees_of_student(student: Student) -> list[StudentFee]:

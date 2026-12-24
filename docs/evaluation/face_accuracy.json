@@ -1,0 +1,280 @@
+{
+  "dataset": "Labeled Faces in the Wild, funneled photos, the 10-fold pairs",
+  "models": [
+    "face_detection_yunet_2023mar.onnx",
+    "face_recognition_sface_2021dec.onnx"
+  ],
+  "measured_on": "2026-12-24",
+  "photos": 7701,
+  "photos_without_face": 0,
+  "same_pairs": 3000,
+  "different_pairs": 3000,
+  "pairs_left_out": 0,
+  "at_our_limit": {
+    "limit": 0.5,
+    "wrong_match": 0.0,
+    "missed_match": 7.666666666666666
+  },
+  "at_opencv_limit": {
+    "limit": 0.363,
+    "wrong_match": 0.1,
+    "missed_match": 1.4666666666666666
+  },
+  "rates": [
+    {
+      "limit": 0.2,
+      "wrong_match": 10.133333333333333,
+      "missed_match": 0.3
+    },
+    {
+      "limit": 0.21,
+      "wrong_match": 8.200000000000001,
+      "missed_match": 0.3
+    },
+    {
+      "limit": 0.22,
+      "wrong_match": 6.7333333333333325,
+      "missed_match": 0.3
+    },
+    {
+      "limit": 0.23,
+      "wrong_match": 5.266666666666667,
+      "missed_match": 0.36666666666666664
+    },
+    {
+      "limit": 0.24,
+      "wrong_match": 4.066666666666666,
+      "missed_match": 0.4
+    },
+    {
+      "limit": 0.25,
+      "wrong_match": 3.3000000000000003,
+      "missed_match": 0.4
+    },
+    {
+      "limit": 0.26,
+      "wrong_match": 2.466666666666667,
+      "missed_match": 0.4
+    },
+    {
+      "limit": 0.27,
+      "wrong_match": 1.866666666666667,
+      "missed_match": 0.4
+    },
+    {
+      "limit": 0.28,
+      "wrong_match": 1.5,
+      "missed_match": 0.5333333333333333
+    },
+    {
+      "limit": 0.29,
+      "wrong_match": 0.9666666666666667,
+      "missed_match": 0.5666666666666667
+    },
+    {
+      "limit": 0.3,
+      "wrong_match": 0.7333333333333333,
+      "missed_match": 0.6
+    },
+    {
+      "limit": 0.31,
+      "wrong_match": 0.4333333333333333,
+      "missed_match": 0.8
+    },
+    {
+      "limit": 0.32,
+      "wrong_match": 0.33333333333333337,
+      "missed_match": 0.8666666666666666
+    },
+    {
+      "limit": 0.33,
+      "wrong_match": 0.3,
+      "missed_match": 0.8999999999999999
+    },
+    {
+      "limit": 0.34,
+      "wrong_match": 0.16666666666666669,
+      "missed_match": 1.0999999999999999
+    },
+    {
+      "limit": 0.35,
+      "wrong_match": 0.13333333333333333,
+      "missed_match": 1.3333333333333335
+    },
+    {
+      "limit": 0.36,
+      "wrong_match": 0.1,
+      "missed_match": 1.4666666666666666
+    },
+    {
+      "limit": 0.37,
+      "wrong_match": 0.03333333333333333,
+      "missed_match": 1.5333333333333332
+    },
+    {
+      "limit": 0.38,
+      "wrong_match": 0.03333333333333333,
+      "missed_match": 1.7999999999999998
+    },
+    {
+      "limit": 0.39,
+      "wrong_match": 0.03333333333333333,
+      "missed_match": 2.1
+    },
+    {
+      "limit": 0.4,
+      "wrong_match": 0.03333333333333333,
+      "missed_match": 2.433333333333333
+    },
+    {
+      "limit": 0.41,
+      "wrong_match": 0.03333333333333333,
+      "missed_match": 2.7
+    },
+    {
+      "limit": 0.42,
+      "wrong_match": 0.0,
+      "missed_match": 3.0
+    },
+    {
+      "limit": 0.43,
+      "wrong_match": 0.0,
+      "missed_match": 3.3000000000000003
+    },
+    {
+      "limit": 0.44,
+      "wrong_match": 0.0,
+      "missed_match": 3.5666666666666664
+    },
+    {
+      "limit": 0.45,
+      "wrong_match": 0.0,
+      "missed_match": 4.333333333333334
+    },
+    {
+      "limit": 0.46,
+      "wrong_match": 0.0,
+      "missed_match": 5.0
+    },
+    {
+      "limit": 0.47,
+      "wrong_match": 0.0,
+      "missed_match": 5.633333333333333
+    },
+    {
+      "limit": 0.48,
+      "wrong_match": 0.0,
+      "missed_match": 6.2
+    },
+    {
+      "limit": 0.49,
+      "wrong_match": 0.0,
+      "missed_match": 6.766666666666667
+    },
+    {
+      "limit": 0.5,
+      "wrong_match": 0.0,
+      "missed_match": 7.666666666666666
+    },
+    {
+      "limit": 0.51,
+      "wrong_match": 0.0,
+      "missed_match": 9.433333333333334
+    },
+    {
+      "limit": 0.52,
+      "wrong_match": 0.0,
+      "missed_match": 10.7
+    },
+    {
+      "limit": 0.53,
+      "wrong_match": 0.0,
+      "missed_match": 12.2
+    },
+    {
+      "limit": 0.54,
+      "wrong_match": 0.0,
+      "missed_match": 13.566666666666666
+    },
+    {
+      "limit": 0.55,
+      "wrong_match": 0.0,
+      "missed_match": 15.299999999999999
+    },
+    {
+      "limit": 0.56,
+      "wrong_match": 0.0,
+      "missed_match": 17.299999999999997
+    },
+    {
+      "limit": 0.57,
+      "wrong_match": 0.0,
+      "missed_match": 18.73333333333333
+    },
+    {
+      "limit": 0.58,
+      "wrong_match": 0.0,
+      "missed_match": 21.0
+    },
+    {
+      "limit": 0.59,
+      "wrong_match": 0.0,
+      "missed_match": 24.099999999999998
+    },
+    {
+      "limit": 0.6,
+      "wrong_match": 0.0,
+      "missed_match": 26.6
+    },
+    {
+      "limit": 0.61,
+      "wrong_match": 0.0,
+      "missed_match": 30.233333333333334
+    },
+    {
+      "limit": 0.62,
+      "wrong_match": 0.0,
+      "missed_match": 33.53333333333333
+    },
+    {
+      "limit": 0.63,
+      "wrong_match": 0.0,
+      "missed_match": 36.9
+    },
+    {
+      "limit": 0.64,
+      "wrong_match": 0.0,
+      "missed_match": 40.266666666666666
+    },
+    {
+      "limit": 0.65,
+      "wrong_match": 0.0,
+      "missed_match": 43.8
+    },
+    {
+      "limit": 0.66,
+      "wrong_match": 0.0,
+      "missed_match": 47.56666666666667
+    },
+    {
+      "limit": 0.67,
+      "wrong_match": 0.0,
+      "missed_match": 51.0
+    },
+    {
+      "limit": 0.68,
+      "wrong_match": 0.0,
+      "missed_match": 54.43333333333334
+    },
+    {
+      "limit": 0.69,
+      "wrong_match": 0.0,
+      "missed_match": 57.93333333333334
+    },
+    {
+      "limit": 0.7,
+      "wrong_match": 0.0,
+      "missed_match": 61.93333333333333
+    }
+  ]
+}

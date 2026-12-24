@@ -1,6 +1,7 @@
 import re
 
 import pytest
+from reportlab.platypus import Paragraph
 
 from papers import paper_pdf
 from papers.models import Question
@@ -11,6 +12,20 @@ pytestmark = pytest.mark.django_db
 
 def pages(content):
     return len(re.findall(rb"/Type /Page\b", paper_pdf.build_paper(content)))
+
+
+def words_of_pages(content, monkeypatch):
+    """The words of each page, in the order they are printed."""
+    printed = {}
+    draw = Paragraph.draw
+
+    def note(paragraph):
+        printed.setdefault(paragraph.canv.getPageNumber(), []).append(paragraph.getPlainText())
+        draw(paragraph)
+
+    monkeypatch.setattr(Paragraph, "draw", note)
+    paper_pdf.build(content, 1)
+    return printed
 
 
 def test_co_and_bl_columns_need_both_tags_on_every_question(bank, make_draft):
@@ -47,3 +62,48 @@ def test_a_question_moves_to_the_next_page_in_one_piece(bank, make_draft):
     row = paper_pdf.question_row(content["sections"][0]["questions"][0], content)
     height = row.wrap(paper_pdf.WIDTH, paper_pdf.HEIGHT)[1]
     assert row.split(paper_pdf.WIDTH, height - 20) == []  # nothing to print here, so all of it moves on
+
+
+def test_column_names_come_back_only_above_questions_that_go_on(bank, make_draft, monkeypatch):
+    paper = make_draft()
+    content = paper_content(paper)
+    first, second = content["sections"][:2]
+    for question in first["questions"]:
+        question["text"] = "Line\n" * 14 + "end"  # more than one page of them
+    printed = words_of_pages(content | {"sections": [first]}, monkeypatch)
+    assert printed[1].count("Marks") == printed[2].count("Marks") == 1
+
+    # Some length fills the first page, so that the second section starts at the top of the next one.
+    first["questions"] = first["questions"][:1]
+    for lines in range(24, 34):
+        first["questions"][0]["text"] = "Line\n" * lines + "end"
+        printed = words_of_pages(content, monkeypatch)
+        if printed.get(2, [""])[0] == f"Section {second['name']}":
+            assert printed[2].count("Marks") == 1
+            return
+    raise AssertionError("no length put the second section at the top of a page")
+
+
+def test_a_page_with_only_the_last_note_has_no_column_names(bank, make_draft, monkeypatch):
+    content = paper_content(make_draft())
+    content["sections"] = content["sections"][:1]
+    question = content["sections"][0]["questions"][0]
+    content["sections"][0]["questions"] = [question]
+    for lines in range(30, 45):
+        question["text"] = "Line\n" * lines + "end"
+        printed = words_of_pages(content, monkeypatch)
+        if len(printed) == 2 and not any("Line" in words for words in printed[2]):
+            assert "Marks" not in printed[2]
+            return
+    raise AssertionError("no length put the note alone on a page")
+
+
+def test_a_section_heading_stays_with_its_first_question(bank, make_draft, monkeypatch):
+    content = paper_content(make_draft())
+    first, second = content["sections"][:2]
+    first["questions"] = first["questions"][:1]
+    second["questions"][0]["text"] = "Long\n" * 20 + "end"  # more than a third of a page
+    for lines in range(1, 31, 3):
+        first["questions"][0]["text"] = "Line\n" * lines + "end"
+        for words in words_of_pages(content, monkeypatch).values():
+            assert (f"Section {second['name']}" in words) == any("Long" in text and "end" in text for text in words)

@@ -40,6 +40,29 @@ def widths(content: dict) -> list[float]:
     return [NUMBER, WIDTH - sum(fixed), *fixed[1:]]
 
 
+class QuestionRow(Table):
+    pass
+
+
+class PaperTemplate(SimpleDocTemplate):
+    """Prints the column names again on a page that goes on with questions, but not above a new section."""
+
+    labels: Table
+    first = None
+
+    def beforePage(self):
+        self.first = None
+
+    def afterFlowable(self, flowable):
+        if self.first is None and isinstance(flowable, Table):  # page breaks come through here too
+            self.first = flowable
+
+    def afterPage(self):
+        if isinstance(self.first, QuestionRow):
+            self.labels.wrapOn(self.canv, WIDTH, HEIGHT)
+            self.labels.drawOn(self.canv, MARGIN, A4[1] - TOP + 1 * mm)
+
+
 def build_paper(content: dict) -> bytes:
     pdf.register_fonts()
     total = build(content, None)[1]  # once to count the pages, and once more to print "of 3"
@@ -57,19 +80,13 @@ def build(content: dict, total: int | None) -> tuple[bytes, int]:
         canvas.drawRightString(A4[0] - MARGIN, 11 * mm, f"Page {document.page} of {total}")
         canvas.restoreState()
 
-    def later_page(canvas, document):
-        """The column names again, above the questions that go on here."""
-        footer(canvas, document)
-        labels = Table([label_row(content)], widths(content), style=PLAIN)
-        labels.wrapOn(canvas, WIDTH, HEIGHT)
-        labels.drawOn(canvas, MARGIN, A4[1] - TOP + 1 * mm)
-
     file = io.BytesIO()
-    document = SimpleDocTemplate(
+    document = PaperTemplate(
         file, pagesize=A4, leftMargin=MARGIN - 6, rightMargin=MARGIN - 6, topMargin=TOP - 6, bottomMargin=BOTTOM - 6,
         title=f"{content['exam_name']}, {title}", author=content["college"],
     )  # 6 is the frame's own padding
-    document.build(story_of(content, title), onFirstPage=footer, onLaterPages=later_page)
+    document.labels = Table([label_row(content)], widths(content), style=PLAIN)
+    document.build(story_of(content, title), onFirstPage=footer, onLaterPages=footer)
     return file.getvalue(), document.page
 
 
@@ -96,8 +113,9 @@ def story_of(content: dict, title: str) -> list:
         rows = [question_row(question, content) for question in section["questions"]]
         heading = section_heading(section, content)
         # A heading alone at the foot of a page would leave its first question on the next one.
-        needed = heading.wrap(WIDTH, HEIGHT)[1] + min(rows[0].wrap(WIDTH, HEIGHT)[1], HEIGHT / 3) + 5 * mm
-        story += [CondPageBreak(needed), Spacer(0, 5 * mm), heading, *rows]
+        first = HEIGHT / 3 if rows[0].splitInRow else rows[0].wrap(WIDTH, HEIGHT)[1]
+        needed = heading.wrap(WIDTH, HEIGHT)[1] + first + 5 * mm
+        story += [CondPageBreak(min(needed, HEIGHT)), Spacer(0, 5 * mm), heading, *rows]
     if content["has_tags"]:
         story += [Spacer(0, 6 * mm), text(legend(content), pdf.LABEL)]
     return story
@@ -119,12 +137,12 @@ def label_row(content: dict) -> list:
     return [*("" for _ in names[:2]), *(text(name, LABEL_CENTRE) for name in names[2:-1]), text(names[-1], LABEL_RIGHT)]
 
 
-def question_row(question: dict, content: dict) -> Table:
+def question_row(question: dict, content: dict) -> QuestionRow:
     tags = [text(question["outcome"], CENTRE), text(f"L{question['level']}", CENTRE)] if content["has_tags"] else []
     words = text(question["text"])
     # Only a question that is longer than a whole page may split.
     too_long = words.wrap(widths(content)[1], HEIGHT)[1] > HEIGHT - 12 * mm
-    return Table(
+    return QuestionRow(
         [[text(f"{question['number']}."), words, *tags, text(str(question["marks"]), RIGHT)]], widths(content),
         style=[*PLAIN, ("TOPPADDING", (0, 0), (-1, -1), 2.2 * mm), ("BOTTOMPADDING", (0, 0), (-1, -1), 1.2 * mm),
                ("RIGHTPADDING", (1, 0), (1, 0), 4 * mm)],

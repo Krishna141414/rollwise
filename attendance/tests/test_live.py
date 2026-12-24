@@ -102,10 +102,10 @@ def test_the_turn_is_compared_with_the_turned_samples_not_the_straight_ones(sess
 
 
 def test_a_turn_may_score_below_the_normal_limit(session, student, enrol, pass_check, face, settings):
-    settings.FACE_MATCH_THRESHOLD, settings.FACE_TURN_THRESHOLD = 0.5, 0.363
+    settings.FACE_MATCH_THRESHOLD, settings.FACE_TURN_THRESHOLD = 0.5, 0.45
     enrol(student, 1)
-    assert 0.363 < float(face(1, noise=2)["embedding"] @ person(1, noise=1 / 20)) < 0.5
-    assert pass_check(session, noise=2)["message"] == "Marked present: Asha Verma"
+    assert 0.45 < float(face(1, noise=1.7)["embedding"] @ person(1, noise=1 / 20)) < 0.5
+    assert pass_check(session, noise=1.7)["message"] == "Marked present: Asha Verma"
     assert Attendance.objects.get().confidence_score > 0.9  # the straight face, not the turned one
 
 

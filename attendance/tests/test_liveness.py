@@ -26,7 +26,7 @@ class Clock:
         for student, yaw, *rest in faces:
             turn_match, box = [*rest, *[0.6, HERE][len(rest):]]
             seen.append(SeenFace(student, yaw, box, turn_match))
-        return self.check.see(seen, self.now, turn_limit=0.25, turn_threshold=0.363)
+        return self.check.see(seen, self.now, turn_limit=0.25, turn_threshold=0.45)
 
     def lock(self, student=ASHA):
         return [self.see((student, FRONT)) for _ in range(3)]
@@ -103,18 +103,18 @@ def test_a_photo_that_leaves_for_another_persons_turn_never_passes(clock):
 
 def test_the_turned_face_has_to_match_the_locked_student(clock):
     clock.lock()
-    assert [clock.see((None, LEFT, 0.36)) for _ in range(4)] == [None] * 4
+    assert [clock.see((None, LEFT, 0.39)) for _ in range(4)] == [None] * 4
     assert clock.check.step == Step.TURN
-    assert clock.see((None, LEFT, 0.36)) == Event.TURN_NOT_MATCHED
+    assert clock.see((None, LEFT, 0.39)) == Event.TURN_NOT_MATCHED
     assert clock.check.step == Step.WAITING
 
 
 def test_a_turned_face_gets_a_few_frames_to_match(clock):
     clock.lock()
-    assert [clock.see((None, LEFT, match)) for match in (0.2, 0.3, 0.37)] == [None] * 3
-    assert clock.check.step == Step.RETURN and clock.check.turn_score == 0.37
+    assert [clock.see((None, LEFT, match)) for match in (0.2, 0.39, 0.46)] == [None] * 3
+    assert clock.check.step == Step.RETURN and clock.check.turn_score == 0.46
     assert clock.see((ASHA, FRONT)) == Event.PASSED
-    assert clock.check.turn_score == 0.37  # still there for the result
+    assert clock.check.turn_score == 0.46  # still there for the result
 
 
 def test_going_back_and_forth_gives_no_extra_tries(clock):
@@ -200,7 +200,7 @@ def test_both_directions_are_asked_and_work(clock, monkeypatch):
     for _ in range(60):
         check = LivenessCheck()
         for frame in range(3):
-            check.see([SeenFace(ASHA, 0, HERE)], frame, turn_limit=0.25, turn_threshold=0.363)
+            check.see([SeenFace(ASHA, 0, HERE)], frame, turn_limit=0.25, turn_threshold=0.45)
         asked.add(check.direction)
     assert asked == {"left", "right"}
 

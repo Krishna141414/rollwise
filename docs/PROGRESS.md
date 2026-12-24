@@ -33,11 +33,12 @@ Ponytail: lighter or off for backend, off for screens. Check it again after ever
 - **Tables:** give a column the class `col-more` to move it behind a button on phones.
 - **Forms:** `ui.js` blocks a second click on every POST form until the next page loads. A POST that answers with a file download never loads a page, so its button would stay busy. Use a link for downloads, or handle that case.
 - **Phase 8:** the count-up effect for dashboard numbers is not built yet. The two dashboards only have an empty state.
+- **Phase 9:** the face accuracy page must show the class test beside the LFW numbers, because LFW alone makes 0.45 look safe. Its numbers are only in this file so far, not in `docs/evaluation/face_accuracy.json`, so the page needs either a command that repeats the test or a line that says where the numbers come from.
 - **Phase 10:** `runserver` doesn't serve static files with `DEBUG=False`, so checking that mode needs a way to serve them.
 - **Forms:** Django's own "This field is required." still shows unless a form sets its own text. Add the `PlainErrors` mixin from `core/forms.py` to a new form for short wording.
 - **Phase 4:** `CSRF_COOKIE_HTTPONLY` is on, so `camera.js` can't read the CSRF cookie. It must read the token from the page.
 - **Phase 4:** a student marked Absent when a session closes is stored as Manual, with no confidence score.
-- **Phase 4, limits to check on real cameras:** match 0.50, margin 0.05, turn match 0.363, head turn 0.25, too dark below 40 and blurry below 45 are starting values. They were only tried on drawn faces and test pictures. The light and blur limits are in `attendance/camera.py`.
+- **Phase 4, limits to check on real cameras:** match 0.50 and turn match 0.45 come from dataset tests (see the Phase 4 log). Margin 0.05, head turn 0.25, too dark below 40 and blurry below 45 are starting values. They were only tried on drawn faces and test pictures. The light and blur limits are in `attendance/camera.py`.
 - **Attendance:** unrecognised faces are a time and a score, kept in memory until the session closes or the server restarts. They are never in the database.
 - **Attendance:** in one-by-one mode, faces under 80 px wide in a 640 px picture count as people in the background.
 - **Camera pages:** `static/js/camera.js` opens the camera and sends the pictures, `face-scan.js` draws the brackets, and `live.js` and `register.js` are one page each. Playwright's own small browser has no camera, so tests need a pretend one or an installed Chrome with a fake device.
@@ -52,6 +53,18 @@ Ponytail: lighter or off for backend, off for screens. Check it again after ever
 - **Backup:** `private/backups/db-2026-12-24-before-demo-sessions.sqlite3` is the database before the demo sessions were added. It is not in git.
 
 ## Phase log
+
+### Phase 4, closed: the two face limits
+
+Both are **dataset tests, not camera tests**. The results are Krishna's. No command in this repo repeats them yet.
+
+| Test | At the lower limit | At the limit we use |
+|---|---|---|
+| Strangers against a registered class of 20 (AT&T faces, 30 random splits, 6,000 tries) | 0.45: 98 accepted | **0.50: none accepted**, and no registered person missed |
+| Turned faces in the liveness check | 0.363: other people scored up to 0.39, so some passed | **0.45**: above every other person, and below the honest turns, which scored 0.60 or more |
+
+- `FACE_MATCH_THRESHOLD` stays 0.50. `FACE_TURN_THRESHOLD` went from 0.363 to 0.45 in `.env`, `.env.example`, the docs and the tests.
+- An older clone has to change its own `.env`.
 
 ### Phase 4, Part B
 
@@ -69,7 +82,7 @@ Ponytail: lighter or off for backend, off for screens. Check it again after ever
 | 0.45 | 0.00% | 4.33% |
 | **0.50 (ours)** | **0.00%** | **7.67%** |
 
-- 0.45 would miss fewer people with still no wrong match in 3,000 pairs. **Not changed.** Krishna decides, after the camera test with a second person. LFW compares two photos of mostly public figures, while attendance compares a face with a whole class, so wrong matches will be more common than in this table.
+- LFW alone makes 0.45 look safe: it misses fewer people, with still no wrong match in 3,000 pairs. The class test above shows it isn't. LFW compares two photos of mostly public figures, while attendance compares a face with a whole class, so wrong matches will be more common than in this table.
 - The progress steps of the registration page are all shown as done once a face is registered.
 - `pytest -q`, run in four parts: 85, 156, 108 and 57 passed, 406 in total.
 - Playwright with the demo data, 8 Admin pages and 2 student pages at 1440 and 390 px, most also at 320 and 820 px, in both themes: no sideways scroll and no console errors.
@@ -83,7 +96,7 @@ Ponytail: lighter or off for backend, off for screens. Check it again after ever
 | Person A again in the same session | "Already marked" works |
 | A photo on a phone screen | Refused |
 
-- The limits stay as they are: match 0.50, margin 0.05, turn match 0.363, head turn 0.25.
+- The limits during this test: match 0.50, margin 0.05, turn match 0.363, head turn 0.25. The turn match is 0.45 since then.
 - Not tested yet: a second person, the photo trick with a real person, group mode, an unregistered person. So nothing is known yet about wrong matches between people.
 - FACE-6, FACE-9 and E-1 stay open. FACE-6 needs a second person to tell apart, FACE-9 an unregistered person, and E-1 the photo trick with a real person.
 

@@ -1,6 +1,6 @@
 # Progress
 
-**Phases 0 to 8 are built. The rest of the Phase 4 camera test is still open, see below.**
+**Phases 0 to 9 are built. The rest of the Phase 4 camera test is still open, see below.**
 
 Phase 4 had two parts. Part A passed a first test with a real camera, with one person.
 
@@ -11,11 +11,11 @@ Phase 4 had two parts. Part A passed a first test with a real camera, with one p
 
 ## Next step
 
-Krishna checks Phase 8 (dashboards, reports and the audit log). After that, Phase 9 in `BUILD_PROMPT.md` (showcase), from step 1.
+Krishna checks Phase 9 (How it works and the guided tour). After that, Phase 10 in `BUILD_PROMPT.md`, from step 1.
 
 **Still open before submission, by camera:** a second person, the photo trick with a real person, group mode, and an unregistered person.
 
-Ponytail in Phase 9: off for screens and animations, full for backend. Check it again after every context reset, because it goes back to full.
+Ponytail: off in Phase 10. Check it after every context reset, because it goes back to full.
 
 ## Decisions
 
@@ -31,14 +31,15 @@ Ponytail in Phase 9: off for screens and animations, full for backend. Check it 
 ## Notes for later phases
 
 - **All screens:** the shared parts are tags in `core/templatetags/ui.py` (`{% load ui %}`), and `/styleguide/` shows each one. Form fields use `{{ form.name.as_field_group }}`. Pages extend `base.html`, and need both the `title` and the `heading` block.
-- **All screens:** the sidebar shows a page without a link until its URL name exists. The names are in `core/navigation.py`: `student_list`, `academics`, `attendance`, `fees`, `question_bank`, `paper_list`, `results`, `feedback`, `reports`, `how_it_works`, `my_attendance`, `my_fees`, `my_results`, `my_feedback`, `profile`. Remove the `NoReverseMatch` fallback after Phase 9.
+- **All screens:** the sidebar pages are in `core/navigation.py`. A wrong URL name there is an error on every page.
 - **Tables:** give a column the class `col-more` to move it behind a button on phones.
 - **Forms:** `ui.js` blocks a second click on every POST form until the next page loads. A POST that answers with a file download never loads a page, so its button would stay busy. Use a link for downloads, or handle that case.
 - **Reports:** a new report is one `Report` class (`core/reports.py`) with its filters, columns and `load()`, plus one line in `core/urls.py`. The screen, Excel and PDF come from that.
 - **Audit log:** a new detail in `record_audit` needs a label in `core/audit_log.py`. Without one it stays hidden, and a test fails.
 - **Large numbers of rows:** SQLite takes 32,766 values in one query, so lists for the whole college use a subquery and never a list of ids (`every_account` in `fees/services.py`).
 - **Templates:** Django calls a class that it is given. Set `do_not_call_in_templates = True` on it, as `Report` does.
-- **Phase 9:** the face accuracy page must show the class test beside the LFW numbers, because LFW alone makes 0.45 look safe. Its numbers are only in this file so far, not in `docs/evaluation/face_accuracy.json`, so the page needs either a command that repeats the test or a line that says where the numbers come from.
+- **How it works:** the steps are in `core/how_it_works.py`, each with its real file and function. A test looks each one up, so renaming a function there fails the test until the step is changed too. `static/js/walk.js` plays the steps, `walk-face.js` and `walk-paper.js` have the movement for each one, and the names must match the keys in Python.
+- **Guided tour:** the stops are in `core/tour.py`, and `static/js/tour.js` plays them. It exists only with `DEMO_MODE=True` and for the Admin. Never add a page with the camera (`session_live`, `face_register`). A stop whose part isn't on the page is skipped, with a line in the console.
 - **Phase 10:** `runserver` doesn't serve static files with `DEBUG=False`, so checking that mode needs a way to serve them.
 - **Forms:** Django's own "This field is required." still shows unless a form sets its own text. Add the `PlainErrors` mixin from `core/forms.py` to a new form for short wording.
 - **Phase 4:** `CSRF_COOKIE_HTTPONLY` is on, so `camera.js` can't read the CSRF cookie. It must read the token from the page.
@@ -73,6 +74,21 @@ Ponytail in Phase 9: off for screens and animations, full for backend. Check it 
 - **Papers, limits:** there is no "answer any five" choice and no PDF of a draft. The requirements don't ask for them.
 
 ## Phase log
+
+### Phase 9: How it works and the guided tour
+
+- **First, five fixes to Phase 8:** no empty gaps on the Admin dashboard, with money by cash, UPI and bank in the Fees card. Whole rupees without ".00" on the dashboards only. The pass rate with a % sign. A clearer message for a wrong person in the audit log. Report tabs in one row on phones.
+- **How it works** has three tabs, each with its own address: Face attendance (10 steps, with the turned face and the failed checks), Question paper (9 steps, with recent questions and the best of 200) and Face accuracy. A step can be linked too, for example `/manage/how-it-works/#compare`.
+- **The question paper example is real.** The generator draws it when the page opens, and nothing is saved. A test compares every table before and after.
+- **The order of the paper steps follows the code:** the totals are checked before anything is picked. `DESIGN_SYSTEM.md` section 6 lists them after it.
+- **Time for each step** depends on its text, at least 5 seconds at Medium. `DESIGN_SYSTEM.md` says about 2 seconds, which is too fast to read.
+- **Class test, now a command:** `python manage.py evaluate_class --data <folder> --dataset <name>` needs a folder with one folder of photos for each person, outside the project. It saves `docs/evaluation/class_test.json`, which holds only numbers.
+- **The AT&T photos are not on this laptop.** So the command ran on Labeled Faces in the Wild (158 people with at least 10 photos). Strangers accepted out of 6,000: 41 at 0.45 and **14 at 0.50**. Registered students missed out of 3,000: 17 at 0.45 and 24 at 0.50. So "none accepted" is true for AT&T only, and 0.50 is not perfect. The page shows both results and says which one was noted by hand.
+- Two of those photos match another person and none of their own folder. They may be in the wrong folder, but that could not be confirmed, so they still count.
+- **Guided tour:** 17 stops on the real pages. It moves with links only, and the page behind it can't be used while it is open. In a browser all 17 stops were played from start to end at Slow, Medium and Fast. There were only GET requests, no form was sent, the camera was never asked for, and only the logins of the test itself changed the database.
+- **An old crash fixed:** the coverage map failed in a college without subjects.
+- **Checked in a browser** at 1440, 1024, 390 and 320 px, light and dark: both animations and the tour from start to end at all three speeds, 60 quick arrow presses, a new window size in the middle of a step, the Back button during the tour, keyboard only, reduced motion and without JavaScript. No console errors.
+- 854 tests pass.
 
 ### Phase 8: dashboards and reports
 
@@ -130,7 +146,7 @@ Ponytail in Phase 9: off for screens and animations, full for backend. Check it 
 
 ### Phase 4, closed: the two face limits
 
-Both are **dataset tests, not camera tests**. The results are Krishna's. No command in this repo repeats them yet.
+Both are **dataset tests, not camera tests**. The results are Krishna's. Since Phase 9 `evaluate_class` can repeat the first one, but the AT&T photos are not on this laptop, so these numbers were never made by it. See the Phase 9 log.
 
 | Test | At the lower limit | At the limit we use |
 |---|---|---|
@@ -479,8 +495,8 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 ### Extras
 
 - [ ] **E-1** Liveness check (random head turn) (4)
-- [ ] **E-2** How it works page (9)
-- [ ] **E-3** Guided demo tour (9)
+- [x] **E-2** How it works page (9)
+- [x] **E-3** Guided demo tour (9)
 - [x] **E-4** Dark mode (2)
 - [x] **E-5** Face accuracy report: wrong matches against missed matches on a public dataset, and why our threshold was chosen (4)
 - [x] **E-6** "Classes needed" calculator: how many classes in a row bring a student back to the limit (4)

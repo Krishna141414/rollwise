@@ -100,6 +100,7 @@ for (const link of document.querySelectorAll("[data-must-download]")) {
 function addRowDetails(table) {
   const headers = [...table.tHead.rows[0].cells];
   const toggleHeader = document.createElement("th");
+  toggleHeader.scope = "col";
   toggleHeader.className = "row-toggle";
   toggleHeader.innerHTML = '<span class="visually-hidden">Details</span>';
   table.tHead.rows[0].append(toggleHeader);

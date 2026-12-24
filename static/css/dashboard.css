@@ -125,7 +125,7 @@ html:not(.js) .chart-box { display: none; } /* the table has the same numbers */
 .chart-fill:not(:has(figcaption)) { grid-template-rows: minmax(11rem, 1fr) auto; }
 .chart-fill .chart-box { height: auto; min-height: 11rem; }
 
-.chart summary { width: fit-content; padding-block: var(--space-1); color: var(--brand); font-size: var(--size-label); font-weight: 600; cursor: pointer; }
+.chart summary { width: fit-content; padding-block: var(--space-2); color: var(--brand); font-size: var(--size-label); font-weight: 600; cursor: pointer; }
 .chart .table { margin: var(--space-2) 0 0; font-size: var(--size-label); font-variant-numeric: tabular-nums; }
 .chart .table > :not(caption) > * > * { padding: var(--space-2) 0; }
 .chart .table .num { text-align: end; }

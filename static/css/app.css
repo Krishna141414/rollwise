@@ -56,6 +56,7 @@ main:focus { outline: 0; }
 }
 
 p, .field-help { text-wrap: pretty; }
+.field-help, .list-note, .notice p { max-width: 65ch; }
 ::selection { background: var(--brand); color: var(--on-brand); }
 
 .muted { color: var(--muted); }
@@ -620,10 +621,11 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
 }
 
 .bento-card > header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-3); }
-.bento-card > header a { flex-shrink: 0; font-size: var(--size-label); font-weight: 600; }
+/* The padding makes the link easier to hit, and the margin gives the space back. */
+.bento-card > header a { flex-shrink: 0; margin-block: calc(-1 * var(--space-2)); padding-block: var(--space-2); font-size: var(--size-label); font-weight: 600; }
 
 @media (min-width: 768px) {
-  .span-3, .span-4, .span-6 { grid-column: span 6; }
+  .span-3, .span-4 { grid-column: span 6; }
 }
 
 @media (min-width: 1200px) {

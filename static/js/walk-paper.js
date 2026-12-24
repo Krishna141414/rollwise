@@ -36,7 +36,7 @@ startWalk({
     flights = wayToPaper(stage);
     if (phone.matches) gsap.set(".bank", { autoAlpha: 0 });
     gsap.set(".readouts p, .chosen, .ring, .bank-marks b, .mini-text, .mini-sum b, .mini-stamp", { autoAlpha: 0 });
-    gsap.set(stage.querySelectorAll(".strike"), { autoAlpha: 0, scaleX: 0, transformOrigin: "0 50%" });
+    if (stage.querySelector(".strike")) gsap.set(".strike", { autoAlpha: 0, scaleX: 0, transformOrigin: "0 50%" });
   },
 
   steps: {

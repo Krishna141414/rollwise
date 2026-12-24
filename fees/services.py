@@ -178,6 +178,14 @@ def add_up(fees: Iterable[StudentFee]) -> Totals:
     )
 
 
+def paid_by_mode(payments: Iterable[FeePayment]) -> dict[str, Decimal]:
+    """Every way to pay with its amount, also when nobody has used it yet."""
+    amounts = {mode.label: ZERO for mode in FeePayment.Mode}
+    for payment in payments:
+        amounts[payment.get_payment_mode_display()] += payment.amount_paid
+    return amounts
+
+
 def fees_of_student(student: Student) -> list[StudentFee]:
     return with_accounts(fees_with_details().filter(student=student).order_by(
         "-fee_structure__academic_year", "-fee_structure__semester", "fee_structure__fee_type"

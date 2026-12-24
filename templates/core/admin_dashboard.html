@@ -2,7 +2,8 @@
 {% load static ui %}
 {% block title %}Dashboard{% endblock %}
 {% block heading %}Dashboard{% endblock %}
-{% block styles %}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/feedback.css' %}">
+  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">{% endblock %}
 {% block content %}
 <div class="bento">
   <section class="bento-card span-5" aria-labelledby="attendance-title">
@@ -22,7 +23,7 @@
     {% endif %}
     {% if day.open %}<p class="card-lead">{{ day.open }} session{{ day.open|pluralize:" is,s are" }} still open. The marks count once the session is closed.</p>{% endif %}
     {% if days|length > 1 %}
-    <figure class="chart">
+    <figure class="chart chart-fill">
       <figcaption>Attendance on the last {{ days|length }} days with sessions, in %</figcaption>
       <div class="chart-box"><canvas data-chart="days" data-table="days-table" role="img" aria-label="Column chart. The lowest day was {{ lowest_day.date|date:'j F' }} with {{ lowest_day.tally.percent }}%, the highest was {{ highest_day.date|date:'j F' }} with {{ highest_day.tally.percent }}%."></canvas></div>
       <details>
@@ -47,14 +48,24 @@
     <header><h2 id="fees-title">Fees</h2><a href="{% url 'fees' %}">All fees</a></header>
     {% if has_fees %}
     <dl class="money">
-      <div><dt><i class="key key-paid" aria-hidden="true"></i>Collected</dt><dd data-count>{{ fees.paid|rupees }}</dd></div>
-      <div><dt><i class="key key-open" aria-hidden="true"></i>Pending</dt><dd data-count>{{ fees.pending|rupees }}</dd></div>
-      {% if fees.overdue %}<div class="late"><dt>Overdue, a part of the pending amount</dt><dd data-count>{{ fees.overdue|rupees }}</dd></div>{% endif %}
+      <div><dt><i class="key key-paid" aria-hidden="true"></i>Collected</dt><dd data-count>{{ fees.paid|plain_rupees }}</dd></div>
+      <div><dt><i class="key key-open" aria-hidden="true"></i>Pending</dt><dd data-count>{{ fees.pending|plain_rupees }}</dd></div>
+      {% if fees.overdue %}<div class="late"><dt>Overdue, a part of the pending amount</dt><dd data-count>{{ fees.overdue|plain_rupees }}</dd></div>{% endif %}
     </dl>
     <div>
       <svg class="money-bar" aria-hidden="true" focusable="false"><rect class="money-open" width="100%" height="100%"/>{% if fees.paid %}<rect class="money-paid" width="{{ fees.paid_percent }}%" height="100%"/>{% if fees.pending %}<rect class="money-gap" x="{{ fees.paid_percent }}%" width="2" height="100%"/>{% endif %}{% endif %}</svg>
-      <p class="card-lead">{{ fees.paid_percent }}% of {{ fees.net|rupees }} is collected.</p>
+      <p class="card-lead">{{ fees.paid_percent }}% of {{ fees.net|plain_rupees }} is collected.</p>
     </div>
+    {% if fees.paid %}
+    <div class="paid-by">
+      <h3>How it was paid</h3>
+      <dl>
+        {% for mode, amount in paid_by.items %}
+        <div><dt>{{ mode }}</dt> <dd>{{ amount|plain_rupees }}</dd><svg aria-hidden="true" focusable="false"><rect class="money-open" width="100%" height="100%" rx="3"/>{% if amount %}<rect class="money-paid" width="{% widthratio amount fees.paid 100 %}%" height="100%" rx="3"/>{% endif %}</svg></div>
+        {% endfor %}
+      </dl>
+    </div>
+    {% endif %}
     <p class="card-lead card-end">{% if fees.overdue %}<a href="{% url 'report_pending' %}?show=overdue">See who has to pay</a>{% elif fees.pending %}Nothing is overdue.{% else %}Everything is paid.{% endif %}</p>
     {% else %}
     <p class="card-lead"><strong>No fees assigned yet.</strong> Add a fee structure and assign it to a class.</p>
@@ -62,15 +73,30 @@
     {% endif %}
   </section>
 
-  <section class="bento-card span-3" aria-labelledby="college-title">
-    <h2 id="college-title">College</h2>
+  <div class="bento-stack span-3">
+  <section class="bento-card" aria-labelledby="college-title">
+    <header><h2 id="college-title">College</h2></header>
     <ul class="counts">
       <li><a href="{% url 'student_list' %}"><strong data-count>{{ students|whole }}</strong> Student{{ students|pluralize }}</a></li>
       <li><a href="{% url 'academics' %}"><strong data-count>{{ departments|whole }}</strong> Department{{ departments|pluralize }}</a></li>
       <li><a href="{% url 'course_list' %}"><strong data-count>{{ courses|whole }}</strong> Course{{ courses|pluralize }}</a></li>
     </ul>
-    {% if inactive_students %}<p class="card-lead card-end">{{ inactive_students|whole }} inactive student{{ inactive_students|pluralize:" is,s are" }} not counted.</p>{% endif %}
+    {% if inactive_students %}<p class="card-lead">{{ inactive_students|whole }} inactive student{{ inactive_students|pluralize:" is,s are" }} not counted.</p>{% endif %}
   </section>
+  <section class="bento-card" aria-labelledby="papers-title">
+    <header><h2 id="papers-title">Question papers</h2><a href="{% url 'paper_list' %}">All papers</a></header>
+    {% if papers %}
+    <p class="big-line"><strong data-count>{{ papers|whole }}</strong> generated</p>
+    {% else %}
+    <p class="card-lead"><strong>No question papers yet.</strong> {% if questions %}<a href="{% url 'paper_new' %}">Generate one</a>{% else %}Add questions first.{% endif %}</p>
+    {% endif %}
+    <dl class="ledger">
+      <div><dt>Approved</dt><dd>{{ approved_papers|whole }}</dd></div>
+      <div><dt>Drafts</dt><dd>{{ draft_papers|whole }}</dd></div>
+      <div><dt>Questions in the bank</dt><dd>{{ questions|whole }}</dd></div>
+    </dl>
+  </section>
+  </div>
 
   <section class="bento-card span-5" aria-labelledby="low-title">
     <header><h2 id="low-title">Low attendance</h2><a href="{% url 'attendance_low' %}">Full list</a></header>
@@ -99,8 +125,8 @@
       <li><i class="key key-pass" aria-hidden="true"></i><strong>{{ passed|whole }}</strong> passed</li>
       <li><svg class="key" aria-hidden="true" focusable="false" viewBox="0 0 12 12"><path class="key-fail" d="M0 0h12v12H0z"/><path class="key-hatch" d="M-3 9 9-3M0 12 12 0M3 15 15 3"/></svg><strong>{{ failed|whole }}</strong> failed</li>
     </ul>
-    <figure class="chart">
-      <div class="chart-box"><canvas data-chart="outcomes" data-table="outcomes-table" role="img" aria-label="Bar chart of passed and failed subject results in {{ outcomes|length }} semester{{ outcomes|length|pluralize }}. The table below has every number."></canvas></div>
+    <figure class="chart chart-fill">
+      <div class="chart-box"><canvas data-chart="outcomes" data-table="outcomes-table" role="img" aria-label="Column chart of passed and failed subject results in {{ outcomes|length }} semester{{ outcomes|length|pluralize }}. The table below has every number."></canvas></div>
       <details>
         <summary>Show as a table</summary>
         <table class="table" id="outcomes-table">
@@ -118,26 +144,24 @@
     {% endif %}
   </section>
 
-  <div class="bento-card span-3 two-parts">
-    <section aria-labelledby="rating-title">
-      <header><h2 id="rating-title">Average rating</h2><a href="{% url 'feedback' %}">Feedback</a></header>
-      {% if rating.students %}
-      <p class="big-line"><strong data-count>{{ rating.average }}</strong> of 5</p>
-      <p class="card-lead">From {{ rating.students|whole }} student{{ rating.students|pluralize }}, each one&#x27;s latest rating.</p>
-      {% else %}
-      <p class="card-lead"><strong>No ratings yet.</strong> Students can rate the college from their Feedback page.</p>
-      {% endif %}
-    </section>
-    <section aria-labelledby="papers-title">
-      <header><h2 id="papers-title">Papers</h2><a href="{% url 'paper_list' %}">All papers</a></header>
-      {% if papers %}
-      <p class="big-line"><strong data-count>{{ papers|whole }}</strong> Question paper{{ papers|pluralize }} generated</p>
-      <p class="card-lead">{{ approved_papers|whole }} approved.</p>
-      {% else %}
-      <p class="card-lead"><strong>No question papers yet.</strong> <a href="{% url 'paper_new' %}">Generate one</a></p>
-      {% endif %}
-    </section>
-  </div>
+  <section class="bento-card span-3" aria-labelledby="rating-title">
+    <header><h2 id="rating-title">Average rating</h2><a href="{% url 'feedback' %}">Feedback</a></header>
+    {% if rating.students %}
+    <p class="big-line"><strong data-count>{{ rating.average }}</strong> of 5</p>
+    <p class="card-lead">From {{ rating.students|whole }} student{{ rating.students|pluralize }}, each one&#x27;s latest rating.</p>
+    <dl class="rating-bars">
+      {% for stars, count in rating.counts.items %}
+      <div>
+        <dt>{{ stars }} star{{ stars|pluralize }}</dt>
+        <dd>{{ count|whole }}<span class="visually-hidden"> student{{ count|pluralize }}</span></dd>
+        <svg aria-hidden="true" focusable="false"><rect class="rating-track" width="100%" height="100%" rx="4"/>{% if count %}<rect class="rating-part" width="{% widthratio count rating.students 100 %}%" height="100%" rx="4"/>{% endif %}</svg>
+      </div>
+      {% endfor %}
+    </dl>
+    {% else %}
+    <p class="card-lead"><strong>No ratings yet.</strong> Students can rate the college from their Feedback page.</p>
+    {% endif %}
+  </section>
 </div>
 {% endblock %}
 {% block scripts %}

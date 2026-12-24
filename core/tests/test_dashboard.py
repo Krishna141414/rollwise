@@ -12,9 +12,10 @@ from academics.models import Subject
 from attendance.models import Attendance, AttendanceSession
 from attendance.summaries import Tally
 from core.dashboard import office_numbers
-from core.money import rupees
+from core.money import plain_rupees
 from feedback.models import CollegeFeedback
 from fees.models import FeeStructure
+from fees.reports import CollectionReport
 from fees.services import assign_fee, record_payment, set_terms
 from results.models import GradeRule
 from results.services import save_results
@@ -89,6 +90,18 @@ def test_money_collected_and_pending(college, paise):
     assert 0 < fees.overdue < fees.pending
 
 
+def test_money_collected_by_cash_upi_and_bank(college, paise, sql):
+    numbers = office_numbers()
+    modes = numbers["paid_by"]
+    assert list(modes) == ["Cash", "UPI", "Bank"]
+    for mode, amount in modes.items():
+        assert isinstance(amount, Decimal)
+        assert amount * 100 == paise("amount_paid", f"fee_payments WHERE payment_mode = '{mode}'") > 0
+    assert sum(modes.values()) == numbers["fees"].paid
+    report = {figure.label: figure.value for figure in CollectionReport({}).figures}
+    assert modes == {mode: report[mode] for mode in modes}
+
+
 def test_pass_and_fail_of_each_semester(college, sql):
     assert [(row["semester"], row["passed"], row["failed"]) for row in office_numbers()["outcomes"]] == sql(
         "SELECT semester, SUM(result = 'Pass'), SUM(result = 'Fail') FROM exam_results GROUP BY semester ORDER BY semester"
@@ -111,8 +124,9 @@ def test_every_figure_is_in_the_page_before_any_script_runs(college, office):
     for figure in (
         "57 Students", "1 Department", "3 Courses", "3 inactive students are not counted",
         f"{numbers['day'].total.attended} Present", f"{numbers['day'].absent} Absent",
-        rupees(numbers["fees"].paid), rupees(numbers["fees"].pending), f"{numbers['rating'].average} of 5",
-        "5 Question papers", "2 approved", f"{numbers['low_count']} students below 75%",
+        plain_rupees(numbers["fees"].paid), plain_rupees(numbers["fees"].pending),
+        *(f"{mode} {plain_rupees(amount)}" for mode, amount in numbers["paid_by"].items()), f"{numbers['rating'].average} of 5",
+        "5 generated", "Approved 2", "Drafts 3", "Questions in the bank 0", f"{numbers['low_count']} students below 75%",
     ):
         assert figure in text, figure
 
@@ -251,12 +265,18 @@ def rules(db):
 
 def test_a_student_sees_the_next_fee_due(me, fee, admin):
     text = words(page(me, "student_dashboard"))
-    assert "₹10,000.00" in text and "30 November 2026" in text and "Overdue" in text and "Tuition fee" in text
+    assert "₹10,000 " in text and "30 November 2026" in text and "Overdue" in text and "Tuition fee" in text
     record_payment(fee, amount=Decimal("10000"), mode="Cash", payment_date=datetime.date(2026, 12, 2), by=admin)
     text = words(page(me, "student_dashboard"))
-    assert "₹15,000.00" in text and "31 January 2027" in text and "Overdue" not in text
+    assert "₹15,000 " in text and "31 January 2027" in text and "Overdue" not in text
     record_payment(fee, amount=Decimal("15000"), mode="Cash", payment_date=datetime.date(2026, 12, 2), by=admin)
     assert "Everything is paid" in words(page(me, "student_dashboard"))
+
+
+def test_a_dashboard_keeps_the_paise_when_there_are_any(me, office, fee, admin):
+    record_payment(fee, amount=Decimal("0.50"), mode="Cash", payment_date=datetime.date(2026, 12, 2), by=admin)
+    text = words(page(office, "admin_dashboard"))
+    assert "₹778.27" in text and "Cash ₹778.27" in text and "UPI ₹0 " in text and ".00" not in text
 
 
 def test_a_student_is_warned_about_a_shortage(me, admin, student, subject, today):

@@ -86,18 +86,23 @@ function days(rows) {
   };
 }
 
-/** Writes the failed count behind each bar, because its part is often too thin to compare. */
+/** Writes the failed count above each column, because its part is often too thin to compare. */
 const failedCounts = {
   id: "failedCounts",
   afterDatasetsDraw(chart) {
     const { ctx } = chart;
+    const columns = chart.data.datasets[1].data;
+    const word = chart.chartArea.width / columns.length > 72 ? " failed" : "";
     ctx.save();
     ctx.fillStyle = token("--text");
     ctx.font = `500 13px ${token("--font-body")}`;
-    ctx.textBaseline = "middle";
-    chart.data.datasets[1].data.forEach((failed, index) => {
+    ctx.textAlign = "center";
+    ctx.strokeStyle = token("--surface"); // keeps a grid line from running through the number
+    ctx.lineWidth = 6;
+    columns.forEach((failed, index) => {
       const bar = chart.getDatasetMeta(1).data[index];
-      ctx.fillText(`${indian.format(failed)} failed`, bar.x + 8, bar.y);
+      ctx.strokeText(indian.format(failed) + word, bar.x, bar.y - 8);
+      ctx.fillText(indian.format(failed) + word, bar.x, bar.y - 8);
     });
     ctx.restore();
   },
@@ -109,10 +114,10 @@ function outcomes(rows) {
     data: rows.map((row) => Number(row.dataset[name])),
     backgroundColor: colour,
     borderColor: token("--surface"),
-    borderWidth: { left: name === "failed" ? 2 : 0 },
+    borderWidth: { bottom: name === "failed" ? 2 : 0 },
     borderSkipped: false,
-    borderRadius: name === "failed" ? { topRight: 4, bottomRight: 4 } : 0,
-    maxBarThickness: 20,
+    borderRadius: name === "failed" ? { topLeft: 4, topRight: 4 } : 0,
+    maxBarThickness: 56,
   });
   return {
     type: "bar",
@@ -124,11 +129,21 @@ function outcomes(rows) {
       ],
     },
     options: {
-      ...shared({ label: (item) => `${item.dataset.label}: ${indian.format(item.raw)}` }),
-      indexAxis: "y",
-      interaction: { mode: "index", axis: "y", intersect: false },
-      layout: { padding: { right: 72 } },
-      scales: { x: { display: false, stacked: true }, y: { ...plainAxis(), stacked: true } },
+      ...shared({
+        title: ([item]) => `Semester ${item.label.replace("Semester ", "")}`,
+        label: (item) => `${item.dataset.label}: ${indian.format(item.raw)}`,
+      }),
+      interaction: { mode: "index", intersect: false },
+      layout: { padding: { top: 24 } },
+      scales: {
+        x: { ...plainAxis(), stacked: true },
+        y: {
+          ...plainAxis(),
+          stacked: true,
+          grid: { color: token("--line"), drawTicks: false },
+          ticks: { color: token("--muted"), maxTicksLimit: 4, precision: 0, padding: 8, callback: (value) => indian.format(value) },
+        },
+      },
     },
     plugins: [failedCounts],
   };

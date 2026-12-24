@@ -5,9 +5,9 @@ from django.utils import timezone
 from academics.models import Course, Department
 from attendance.summaries import last_day_with_sessions, low_attendance, overall_tally, recent_days, summarise_day
 from feedback.services import rating_summary
-from fees.models import StudentFee
-from fees.services import add_up, every_account, fees_of_student
-from papers.models import QuestionPaper
+from fees.models import FeePayment, StudentFee
+from fees.services import add_up, every_account, fees_of_student, paid_by_mode
+from papers.models import Question, QuestionPaper
 from results.services import by_semester, outcomes_by_semester, results_of
 from students.models import Student
 
@@ -37,12 +37,16 @@ def office_numbers() -> dict:
         "low_count": len(low),
         "has_fees": bool(fees),
         "fees": add_up(fees),
+        "paid_by": paid_by_mode(FeePayment.objects.only("payment_mode", "amount_paid")),
         "outcomes": outcomes,
         "passed": sum(row["passed"] for row in outcomes),
         "failed": sum(row["failed"] for row in outcomes),
         "rating": rating_summary(),
+        "questions": Question.objects.filter(status=Status.ACTIVE).count(),
         **QuestionPaper.objects.aggregate(
-            papers=Count("pk"), approved_papers=Count("pk", filter=Q(status=QuestionPaper.State.APPROVED))
+            papers=Count("pk"),
+            approved_papers=Count("pk", filter=Q(status=QuestionPaper.State.APPROVED)),
+            draft_papers=Count("pk", filter=Q(status=QuestionPaper.State.DRAFT)),
         ),
     }
 

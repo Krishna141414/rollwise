@@ -20,9 +20,9 @@
     <header><h2 id="fee-title">Next fee due</h2><a href="{% url 'my_fees' %}">All fees</a></header>
     {% if fees.next_fee %}
     {% with part=fees.next_fee.account.next_due %}
-    <p class="big-line due-line"><strong>{{ part.pending|rupees }}</strong>{% if part.is_overdue %}{% pill "Overdue" %}{% endif %}</p>
+    <p class="big-line due-line"><strong>{{ part.pending|plain_rupees }}</strong>{% if part.is_overdue %}{% pill "Overdue" %}{% endif %}</p>
     <p class="card-lead">{{ fees.next_fee.fee_structure.fee_type }}, by {{ part.due_date|date:"j F Y" }}. Pay at the college office.</p>
-    {% if fees.pending != part.pending %}<p class="card-lead">{{ fees.pending|rupees }} is pending in all.</p>{% endif %}
+    {% if fees.pending != part.pending %}<p class="card-lead">{{ fees.pending|plain_rupees }} is pending in all.</p>{% endif %}
     {% endwith %}
     {% elif has_fees %}
     <p class="card-lead"><strong>Everything is paid.</strong> The receipts are on your Fees page.</p>

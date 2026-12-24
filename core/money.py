@@ -19,6 +19,11 @@ def rupees(amount: Decimal) -> str:
     return f"{'-' if amount < 0 else ''}₹{group_digits(whole)}.{paise}"
 
 
+def plain_rupees(amount: Decimal) -> str:
+    """₹1,25,000 for the dashboards. The paise only show when there are any."""
+    return rupees(amount).removesuffix(".00")
+
+
 def group_digits(whole: str) -> str:
     rest, groups = whole[:-3], [whole[-3:]]
     while rest:

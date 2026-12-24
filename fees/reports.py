@@ -5,7 +5,7 @@ from core.money import ZERO
 from core.reports import Column, Figure, PeriodForm, Report, ReportFilterForm
 
 from .models import FeePayment, StudentFee
-from .services import add_up, every_account
+from .services import add_up, every_account, paid_by_mode
 
 
 def narrow(records, chosen: dict, fee: str = ""):
@@ -57,9 +57,7 @@ class CollectionReport(Report):
         ]
         collected = sum((payment.amount_paid for payment in payments), ZERO)
         figures = [Figure("Collected", collected, "money"), Figure("Payments", len(rows))]
-        for mode in FeePayment.Mode:
-            paid = sum((payment.amount_paid for payment in payments if payment.payment_mode == mode), ZERO)
-            figures.append(Figure(mode.label, paid, "money"))
+        figures += [Figure(mode, amount, "money") for mode, amount in paid_by_mode(payments).items()]
         return rows, figures, ["Total", *[None] * 8, collected]
 
 

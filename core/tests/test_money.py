@@ -2,7 +2,7 @@ from decimal import Decimal
 
 import pytest
 
-from core.money import rupees
+from core.money import plain_rupees, rupees
 
 
 @pytest.mark.parametrize(
@@ -25,3 +25,11 @@ def test_rupees_are_grouped_the_indian_way(amount, text):
 def test_a_float_is_refused():
     with pytest.raises(TypeError):
         rupees(0.1)
+
+
+@pytest.mark.parametrize(("amount", "text"), [
+    ("125000", "₹1,25,000"), ("125000.00", "₹1,25,000"), ("1190500.50", "₹11,90,500.50"), ("0.05", "₹0.05"), ("0", "₹0"),
+    ("100", "₹100"), ("-2000", "-₹2,000"),
+])
+def test_dashboards_leave_out_empty_paise(amount, text):
+    assert plain_rupees(Decimal(amount)) == text

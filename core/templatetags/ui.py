@@ -131,6 +131,11 @@ def rupees(amount):
 
 
 @register.filter
+def plain_rupees(amount):
+    return money.plain_rupees(amount)
+
+
+@register.filter
 def whole(number):
     """1,25,000 students, with Indian grouping."""
     return money.group_digits(str(number))

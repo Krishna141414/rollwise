@@ -860,6 +860,7 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
 
 @media (max-width: 399.98px) {
   .table-frame .table > :not(caption) > * > * { padding-inline: var(--space-2); }
+  .table-frame tbody th, .cell-note { overflow-wrap: anywhere; } /* or a long word pushes the details button out of view */
 }
 
 @media (prefers-reduced-motion: reduce) {

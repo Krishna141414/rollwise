@@ -10,7 +10,7 @@
     <h2 id="summary-title">{% if good_count %}{{ good_count }} row{{ good_count|pluralize }} {{ good_count|pluralize:"is,are" }} ready{% else %}No row can be added yet{% endif %}</h2>
     <p>
       <span class="file-name">{{ file_name }}</span>.
-      {% if not bad_count %}No mistakes found. Nothing is saved until you add them.
+      {% if not bad_count %}No mistakes found. Nothing is saved yet.
       {% elif good_count %}{{ bad_count }} row{{ bad_count|pluralize }} {{ bad_count|pluralize:"has,have" }} a mistake and will be left out.
       {% else %}Fix the mistakes below, then upload the file again.{% endif %}
     </p>
@@ -25,11 +25,13 @@
     <form method="post">
       {% csrf_token %}
       <input type="hidden" name="action" value="import">
-      <button class="btn btn-primary" type="submit">Add {{ good_count }} {{ row_name }}{{ good_count|pluralize }}</button>
+      {% block confirm_fields %}{% endblock %}
+      <button class="btn btn-primary" type="submit">{% block confirm_label %}Add {{ good_count }} {{ row_name }}{{ good_count|pluralize }}{% endblock %}</button>
     </form>
     {% endif %}
   </div>
 </section>
+{% block before_rows %}{% endblock %}
 
 {% if bad %}
 <section class="check-part" aria-labelledby="bad-title">

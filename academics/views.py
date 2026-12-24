@@ -109,6 +109,8 @@ class RecordEditView(RecordFormMixin, UpdateView):
 
     def form_valid(self, form):
         messages.success(self.request, f"{self.kind.noun.title()} saved.")
+        if self.kind is SUBJECT and form.leaves_old_results():
+            messages.warning(self.request, "Saved results still use the old values. Open Results, then Grade rules, to update them.")
         return super().form_valid(form)
 
 

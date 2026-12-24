@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load marks static ui %}
+{% block title %}Check changes{% endblock %}
+{% block heading %}Check changes{% endblock %}
+{% block page_header %}{% url "grade_rules" as back_url %}{% include "components/back_link.html" with url=back_url text="Grade rules" %}{% endblock %}
+{% block content %}
+<section class="check-summary" aria-labelledby="summary-title">
+  <div>
+    <h2 id="summary-title">{{ count }} saved result{{ count|pluralize }} change{{ count|pluralize:"s," }}</h2>
+    <p>Nothing is saved yet. The marks stay the same. Only the grade, the points, the credits, and pass or fail are worked out again.</p>
+  </div>
+  <form class="check-actions" method="post">
+    {% csrf_token %}
+    {{ rows.management_form }}
+    {% for row in rows %}{% for field in row %}{{ field.as_hidden }}{% endfor %}{% endfor %}
+    <input type="hidden" name="seen" value="{{ seen }}">
+    <input type="hidden" name="confirm" value="1">
+    {% url "grade_rules" as back_url %}{% button "Cancel" variant="quiet" href=back_url %}
+    <button class="btn btn-primary" type="submit">Save and change {{ count }} result{{ count|pluralize }}</button>
+  </form>
+</section>
+<section class="check-part" aria-labelledby="changes-title">
+  <header>
+    <div>
+      <h2 id="changes-title">What changes</h2>
+      <p>{% if count > changes|length %}The first {{ changes|length }} of {{ count }}. {% endif %}New rules: {% for rule in rules %}{{ rule.grade }} from {{ rule.min_percent|marks }}%{% if not forloop.last %}, {% endif %}{% endfor %}.</p>
+    </div>
+  </header>
+  {% data_table caption="Saved results that change" %}
+  <thead>
+    <tr>
+      <th scope="col">Student</th>
+      <th scope="col">Now</th>
+      <th scope="col">New</th>
+      <th scope="col" class="num col-more">Marks</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for result, new in changes %}
+    <tr>
+      <th scope="row">{{ result.student.user.name }}<span class="cell-note">{{ result.student.roll_number }}, {{ result.subject.subject_code }}</span></th>
+      <td>{{ result.grade }}, {{ result.result }}<span class="cell-note">{{ result.grade_points|marks }} points, {{ result.credits_earned|marks }} credits</span></td>
+      <td><strong>{{ new.grade }}, {{ new.result }}</strong><span class="cell-note">{{ new.grade_points|marks }} points, {{ new.credits_earned|marks }} credits</span></td>
+      <td class="num col-more">{{ result.total_marks|marks }} of {{ result.subject.maximum_marks }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  {% enddata_table %}
+</section>
+{% endblock %}

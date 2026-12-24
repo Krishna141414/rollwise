@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Grade rules{% endblock %}
+{% block heading %}Results{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/results.css' %}">{% endblock %}
+{% block content %}
+{% include "results/tabs.html" with tab="rules" %}
+{% notice "The grades that come with this app are only an example, not an official university scale. Enter the scale of your college." %}
+{% if problem %}{% notice problem tone="bad" %}{% endif %}
+{% if outdated %}
+<div class="notice notice-wait"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><p>{{ outdated }} saved result{{ outdated|pluralize }} no longer match{{ outdated|pluralize:"es," }} these rules or the marks of the subject. Save the grade rules to see what changes. Nothing changes before you confirm.</p></div>
+{% endif %}
+<div class="rules-layout">
+  <form method="post" novalidate data-rules>
+    {% csrf_token %}
+    {{ rows.management_form }}
+    {% for error in rows.non_form_errors %}{% notice error tone="bad" %}{% endfor %}
+    <div class="scale" aria-hidden="true" data-scale hidden></div>
+    <div class="rule-rows" data-rows>{% for row in rows %}{% include "results/rule_row.html" %}{% endfor %}</div>
+    <template data-empty-row>{% include "results/rule_row.html" with row=rows.empty_form %}</template>
+    <div class="rule-tools"><button class="btn btn-secondary" type="button" data-add-row hidden><i class="bi bi-plus-lg" aria-hidden="true"></i>Add grade</button></div>
+    <div class="form-actions">
+      {% button "Save grade rules" %}
+      {% url "results" as back_url %}{% button "Cancel" variant="quiet" href=back_url %}
+    </div>
+  </form>
+  <aside aria-labelledby="how-title">
+    <h2 id="how-title">How a grade is worked out</h2>
+    <ol>
+      <li>Internal and external marks are added.</li>
+      <li>Below the pass marks of the subject, the student fails: fail grade, 0 points, 0 credits.</li>
+      <li>From the pass marks up, the percentage of the maximum marks decides the grade. It is never rounded up, so 39.99% is not 40%.</li>
+    </ol>
+    <p>The grade that starts at 0% is the fail grade.</p>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/results.js' %}" type="module"></script>{% endblock %}

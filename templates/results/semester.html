@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% load marks static ui %}
+{% block title %}Mark sheets{% endblock %}
+{% block heading %}Results{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/results.css' %}">{% endblock %}
+{% block content %}
+{% include "results/tabs.html" with tab="semesters" %}
+{% if has_results %}
+<form class="filter-bar" method="get">
+  {{ form.course.as_field_group }}
+  {{ form.semester.as_field_group }}
+  {% button "Show" variant="secondary" %}
+</form>
+{% endif %}
+{% if page_obj %}
+<div class="sheet-head">
+  <h2>{{ course }}, semester {{ semester }}</h2>
+  <p>Each cell has the total and the grade. Select one to change its marks. A red cell is a failed subject.</p>
+</div>
+<div class="table-frame mark-sheet{% if subjects|length > 8 %} is-wide{% endif %}">
+  <table class="table">
+    <caption class="visually-hidden">Marks in {{ course }}, semester {{ semester }}</caption>
+    <thead>
+      <tr>
+        <th scope="col">Student</th>
+        {% for subject in subjects %}<th scope="col">{{ subject.subject_code }}<span class="cell-note">of {{ subject.maximum_marks }}</span></th>{% endfor %}
+        <th scope="col" class="num">Passed</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for student in page_obj %}
+      <tr>
+        <th scope="row"><a href="{% url 'result_student' student.pk %}">{{ student.user.name }}</a><span class="cell-note">{{ student.roll_number }}</span></th>
+        {% for result in student.cells %}
+        <td>{% if result %}<a class="mark-link{% if result.result == 'Fail' %} is-fail{% endif %}" href="{% url 'result_edit' result.pk %}"><span>{{ result.total_marks|marks }}</span><strong>{{ result.grade }}</strong>{% if result.result == "Fail" %}<span class="visually-hidden">, failed</span>{% endif %}</a>{% else %}<span class="mark-none" aria-hidden="true">–</span><span class="visually-hidden">No result</span>{% endif %}</td>
+        {% endfor %}
+        <td class="num">{{ student.summary.passed }} of {{ student.summary.subjects }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% include "components/pagination.html" %}
+<section class="page-part" aria-labelledby="subjects-title">
+  <header>
+    <h2 id="subjects-title">Subjects in this sheet</h2>
+    <p>Counted over the whole class{% if is_paginated %}, not only this page{% endif %}.</p>
+  </header>
+  {% data_table caption="Subjects in this sheet" %}
+  <thead>
+    <tr>
+      <th scope="col">Subject</th>
+      <th scope="col" class="num">Passed</th>
+      <th scope="col" class="num col-more">Pass marks</th>
+      <th scope="col" class="num col-more">Credits</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for subject in subjects %}
+    <tr>
+      <th scope="row">{{ subject.subject_name }}<span class="cell-note">{{ subject.subject_code }}</span></th>
+      <td class="num">{{ subject.passed }} of {{ subject.taken }}</td>
+      <td class="num col-more">{{ subject.pass_marks }} of {{ subject.maximum_marks }}</td>
+      <td class="num col-more">{{ subject.credits|marks }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+  {% enddata_table %}
+</section>
+{% elif has_results %}
+{% url "result_import" as import_url %}
+{% empty_state "No results for this semester" "Choose another course or semester, or upload the marks of this one." icon="award" action_text="Upload results" action_url=import_url %}
+{% else %}
+{% url "result_import" as import_url %}
+{% empty_state "No results yet" "A mark sheet shows a whole class: students down, subjects across. Upload the marks first." icon="award" action_text="Upload results" action_url=import_url %}
+{% endif %}
+{% endblock %}

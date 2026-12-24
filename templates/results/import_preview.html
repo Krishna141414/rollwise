@@ -1,0 +1,40 @@
+{% extends "core/import_preview.html" %}
+{% load marks ui %}
+{% block confirm_fields %}<input type="hidden" name="seen" value="{{ seen }}">{% endblock %}
+{% block confirm_label %}Save {{ good_count }} result{{ good_count|pluralize }}{% endblock %}
+{% block before_rows %}
+{% if changed or same %}
+<section class="check-part" aria-labelledby="changed-title">
+  <header>
+    <div>
+      <h2 id="changed-title">{% if changed %}{{ changed|length }} saved result{{ changed|length|pluralize }} change{{ changed|length|pluralize:"s," }}{% else %}No saved result changes{% endif %}</h2>
+      <p>{{ new }} new.{% if same %} {{ same }} already {{ same|pluralize:"has,have" }} the marks in the file and stay{{ same|pluralize:"s," }} the same.{% endif %}{% if changed %} Compare the old and new marks before you save.{% endif %}</p>
+    </div>
+  </header>
+  {% if changed %}
+  {% data_table caption="Saved results that change" %}
+  <thead>
+    <tr>
+      <th scope="col">Student</th>
+      <th scope="col">Saved now</th>
+      <th scope="col">In the file</th>
+      <th scope="col" class="num col-more">Row</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in changed %}
+    {% with old=row.data.result new=row.data.grading %}
+    <tr>
+      <th scope="row">{{ row.data.student.user.name }}<span class="cell-note">{{ row.data.student.roll_number }}, {{ row.data.subject.subject_code }}</span></th>
+      <td>{{ old.total_marks|marks }}, grade {{ old.grade }}<span class="cell-note">{{ old.internal_marks|marks }} + {{ old.external_marks|marks }}, {{ old.result }}</span></td>
+      <td><strong>{{ new.total_marks|marks }}, grade {{ new.grade }}</strong><span class="cell-note">{{ row.data.internal|marks }} + {{ row.data.external|marks }}, {{ new.result }}</span></td>
+      <td class="num col-more">{{ row.number }}</td>
+    </tr>
+    {% endwith %}
+    {% endfor %}
+  </tbody>
+  {% enddata_table %}
+  {% endif %}
+</section>
+{% endif %}
+{% endblock %}

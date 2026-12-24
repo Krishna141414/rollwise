@@ -7,7 +7,7 @@
 {% with good_count=result.good|length bad_count=result.bad|length %}
 <div class="one-time">
   <section class="bento-card" aria-labelledby="done-title">
-    <h2 id="done-title">{{ good_count }} {{ row_name }}{{ good_count|pluralize }} added</h2>
+    <h2 id="done-title">{% block done_title %}{{ good_count }} {{ row_name }}{{ good_count|pluralize }} added{% endblock %}</h2>
     {% block saved %}{% endblock %}
   </section>
   {% if bad_count %}

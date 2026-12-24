@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Results of {{ student.user.name }}{% endblock %}
+{% block heading %}{{ student.user.name }}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/results.css' %}">{% endblock %}
+{% block page_header %}
+{% url "results" as list_url %}
+<div class="page-header">
+  {% include "components/back_link.html" with url=list_url text="All results" %}
+  <div class="page-actions">{% url "student_detail" student.pk as student_url %}{% button "Student page" icon="person" variant="secondary" href=student_url %}</div>
+</div>
+{% endblock %}
+{% block content %}
+<p class="list-note">{{ student.roll_number }}. {{ student.course }}, semester {{ student.semester }}, section {{ student.section }}.</p>
+{% if semesters %}
+{% include "results/summary.html" with title="All semesters" %}
+{% include "results/semester_parts.html" with can_change=True %}
+{% else %}
+{% url "result_import" as import_url %}
+{% empty_state "No results yet" "The marks of this student appear here after an upload." icon="award" action_text="Upload results" action_url=import_url %}
+{% endif %}
+{% endblock %}

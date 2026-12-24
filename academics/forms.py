@@ -1,4 +1,5 @@
 import re
+from math import ceil
 
 from django import forms
 from django.core.exceptions import ValidationError
@@ -126,6 +127,14 @@ class SubjectForm(PlainErrors, forms.ModelForm):
     def clean_subject_name(self):
         return " ".join(self.cleaned_data["subject_name"].split())
 
+    def clean_maximum_marks(self):
+        """Saved marks can't end up above the maximum."""
+        maximum = self.cleaned_data["maximum_marks"]
+        highest = self.instance.results.aggregate(Max("total_marks"))["total_marks__max"] if self.instance.pk else None
+        if highest is not None and highest > maximum:
+            raise ValidationError(f"A student has {highest.normalize():f} marks. Enter {ceil(highest)} or more.")
+        return maximum
+
     def clean(self):
         super().clean()
         course, code = self.cleaned_data.get("course"), self.cleaned_data.get("subject_code")
@@ -145,6 +154,12 @@ class SubjectForm(PlainErrors, forms.ModelForm):
         for name in ("course", "semester"):
             if name in self.changed_data and name in self.cleaned_data:
                 self.add_error(name, f"This subject has attendance or results, so its {name} can't change.")
+
+    def leaves_old_results(self) -> bool:
+        """Saved results are only worked out again on the grade rules page, where the Admin sees what changes."""
+        return bool(
+            {"maximum_marks", "pass_marks", "credits"} & set(self.changed_data) and self.instance.results.exists()
+        )
 
 
 class SubjectFilterForm(forms.Form):

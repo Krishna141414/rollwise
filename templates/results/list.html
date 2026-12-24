@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load marks ui %}
+{% block title %}Results{% endblock %}
+{% block heading %}Results{% endblock %}
+{% block content %}
+{% include "results/tabs.html" with tab="students" %}
+{% if page_obj or is_filtered %}{% filter_bar filters %}{% endif %}
+{% if page_obj %}
+{% data_table caption="Results of each student" %}
+<thead>
+  <tr>
+    <th scope="col">Student</th>
+    <th scope="col" class="num">Passed</th>
+    <th scope="col" class="col-more">Failed subjects</th>
+    <th scope="col" class="num col-more">Credits</th>
+    <th scope="col" class="col-more">Course</th>
+  </tr>
+</thead>
+<tbody>
+  {% for student in page_obj %}
+  <tr>
+    <th scope="row"><a href="{% url 'result_student' student.pk %}">{{ student.user.name }}</a><span class="cell-note">{{ student.roll_number }}</span></th>
+    <td class="num">{{ student.summary.passed }} of {{ student.summary.subjects }}</td>
+    <td class="col-more">{% if student.summary.failed_codes %}{% pill "Fail" %} {{ student.summary.failed_codes|join:", " }}{% else %}<span class="muted">None</span>{% endif %}</td>
+    <td class="num col-more">{{ student.summary.credits_earned|marks }} of {{ student.summary.credits|marks }}</td>
+    <td class="col-more">{{ student.course }}<span class="cell-note">Now in semester {{ student.semester }}</span></td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% elif is_filtered %}
+{% empty_state "No results match" "Check the spelling, or clear the filters to see all students with results." icon="search" action_text="Clear filters" action_url="?" %}
+{% else %}
+{% url "result_import" as import_url %}
+{% empty_state "No results yet" "Upload the internal and external marks from Excel. Totals, grades and credits are worked out for you." icon="award" action_text="Upload results" action_url=import_url %}
+{% endif %}
+{% endblock %}

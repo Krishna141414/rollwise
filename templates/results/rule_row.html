@@ -1,0 +1,8 @@
+{% load ui %}
+<div class="rule-row" role="group" aria-label="Grade">
+  {{ row.grade.as_field_group }}
+  {{ row.min_percent.as_field_group }}
+  {{ row.grade_points.as_field_group }}
+  <p class="rule-range" data-range></p>
+  <button class="btn btn-quiet btn-icon" type="button" data-remove-row aria-label="Remove grade" hidden><i class="bi bi-trash3" aria-hidden="true"></i></button>
+</div>

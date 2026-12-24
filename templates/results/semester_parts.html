@@ -1,0 +1,40 @@
+{# Needs: semesters from by_semester. With can_change each row has a link to its marks. #}
+{% load marks ui %}
+{% for part in semesters %}
+<section class="page-part" aria-labelledby="semester-{{ part.semester }}">
+  <header>
+    <h2 id="semester-{{ part.semester }}">Semester {{ part.semester }}</h2>
+    <p>{{ part.summary.passed }} of {{ part.summary.subjects }} subject{{ part.summary.subjects|pluralize }} passed, {{ part.summary.credits_earned|marks }} of {{ part.summary.credits|marks }} credits.</p>
+  </header>
+  <div class="semester-table">
+  {% data_table caption="Results by subject" %}
+  <thead>
+    <tr>
+      <th scope="col">Subject</th>
+      <th scope="col" class="num col-more">Internal</th>
+      <th scope="col" class="num col-more">External</th>
+      <th scope="col" class="num col-more">Total</th>
+      <th scope="col">Grade</th>
+      <th scope="col" class="num col-more">Credits</th>
+      <th scope="col">Result</th>
+      {% if can_change %}<th scope="col" class="col-more">Marks</th>{% endif %}
+    </tr>
+  </thead>
+  <tbody>
+    {% for result in part.results %}
+    <tr>
+      <th scope="row">{{ result.subject.subject_name }}<span class="cell-note">{{ result.subject.subject_code }}<span class="d-md-none">, {{ result.total_marks|marks }} of {{ result.subject.maximum_marks }}</span></span></th>
+      <td class="num col-more">{{ result.internal_marks|marks }}</td>
+      <td class="num col-more">{{ result.external_marks|marks }}</td>
+      <td class="num col-more">{{ result.total_marks|marks }} of {{ result.subject.maximum_marks }}</td>
+      <td><strong>{{ result.grade }}</strong></td>
+      <td class="num col-more">{{ result.credits_earned|marks }} of {{ result.subject.credits|marks }}</td>
+      <td>{% pill result.result %}</td>
+      {% if can_change %}<td class="col-more"><a href="{% url 'result_edit' result.pk %}">Change<span class="visually-hidden"> marks in {{ result.subject.subject_code }}</span></a></td>{% endif %}
+    </tr>
+    {% endfor %}
+  </tbody>
+  {% enddata_table %}
+  </div>
+</section>
+{% endfor %}

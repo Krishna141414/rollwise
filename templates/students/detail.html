@@ -66,6 +66,13 @@
   </header>
   {% if fees %}{% include "fees/fee_table.html" %}{% endif %}
 </section>
+<section class="page-part" aria-labelledby="results-title">
+  <header>
+    <h2 id="results-title">Results</h2>
+    <p>{% if results.subjects %}{{ results.passed }} of {{ results.subjects }} subject{{ results.subjects|pluralize }} passed.{% if results.failed_codes %} Failed: {{ results.failed_codes|join:", " }}.{% endif %}{% else %}No results yet.{% endif %}</p>
+  </header>
+  {% if results.subjects %}{% url "result_student" student.pk as results_url %}{% button "See the marks" variant="secondary" href=results_url %}{% endif %}
+</section>
 {% if student.status == "Active" %}
 {% with title="Reset the password of "|add:student.user.name|add:"?" %}
 {% modal id="reset-password" title=title %}

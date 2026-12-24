@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% load marks static ui %}
+{% block title %}Change marks{% endblock %}
+{% block heading %}Change marks{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/results.css' %}">{% endblock %}
+{% block page_header %}{% url "result_student" result.student_id as back_url %}{% include "components/back_link.html" with url=back_url text=result.student.user.name %}{% endblock %}
+{% block content %}
+<div class="marks-form">
+  <form method="post" novalidate data-marks data-maximum="{{ result.subject.maximum_marks }}" data-pass="{{ result.subject.pass_marks }}">
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}{% notice error tone="bad" %}{% endfor %}
+    <div class="form-grid">
+      {{ form.internal_marks.as_field_group }}
+      {{ form.external_marks.as_field_group }}
+    </div>
+    <p class="new-total" aria-live="polite" data-total></p>
+    {{ form.reason.as_field_group }}
+    <div class="form-actions">
+      {% button "Save marks" %}
+      {% url "result_student" result.student_id as back_url %}{% button "Cancel" variant="quiet" href=back_url %}
+    </div>
+  </form>
+  <aside class="bento-card" aria-labelledby="now-title">
+    <h2 id="now-title">Saved now</h2>
+    <dl class="details">
+      <div><dt>Student</dt><dd>{{ result.student.user.name }}, {{ result.student.roll_number }}</dd></div>
+      <div><dt>Subject</dt><dd>{{ result.subject.subject_code }} {{ result.subject.subject_name }}</dd></div>
+      <div><dt>Total</dt><dd>{{ result.total_marks|marks }} of {{ result.subject.maximum_marks }}</dd></div>
+      <div><dt>Grade</dt><dd>{{ result.grade }} {% pill result.result %}</dd></div>
+    </dl>
+    <p class="card-note muted">{{ result.subject.pass_marks }} marks are needed to pass. The grade and the credits are worked out again when you save.</p>
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/results.js' %}" type="module"></script>{% endblock %}

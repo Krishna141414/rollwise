@@ -1,0 +1,116 @@
+/* ---------- Mark sheet: students down, subjects across ---------- */
+
+.sheet-head { margin-block-end: var(--space-4); }
+.sheet-head p { max-width: 70ch; margin: var(--space-1) 0 0; color: var(--muted); }
+
+.mark-sheet { position: relative; } /* keeps the words for screen readers inside the scrolling frame */
+.mark-sheet .table > :not(caption) > * > :not(:first-child) { text-align: center; }
+.mark-sheet .table > tbody > tr > td { padding: var(--space-1); }
+.mark-sheet .table > :not(caption) > * > .num:last-child { padding-inline: var(--space-4); text-align: end; white-space: nowrap; }
+
+.mark-link {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  gap: var(--space-2);
+  min-width: 5rem;
+  min-height: 2.5rem;
+  padding: var(--space-2);
+  border-radius: var(--radius-control);
+  color: var(--text);
+  text-decoration: none;
+  transition: transform var(--fast) var(--ease-out);
+}
+
+.mark-link strong { min-width: 1.25rem; font-weight: 600; text-align: start; }
+.mark-link.is-fail { background: var(--bad-bg); color: var(--bad); }
+.mark-link:active { transform: scale(0.98); }
+.mark-none { color: var(--muted); }
+
+/* The name stays in view while the subjects scroll sideways. */
+.mark-sheet th:first-child { position: sticky; z-index: 1; inset-inline-start: 0; min-width: 10rem; border-inline-end: 1px solid var(--line); background: var(--surface); }
+.mark-sheet thead th:first-child { z-index: 2; background: var(--sunken); }
+
+@media (max-width: 1199.98px) { .mark-sheet { overflow: auto clip; } .mark-sheet thead th { inset-block-start: 0; } }
+.mark-sheet.is-wide { overflow: auto clip; }
+.mark-sheet.is-wide thead th { inset-block-start: 0; }
+
+/* ---------- One student ---------- */
+
+.stats small { color: var(--muted); font-family: var(--font-body); font-size: var(--size-body); font-weight: 500; letter-spacing: 0; }
+
+/* The same widths in every semester, so the columns line up down the page. */
+@media (min-width: 992px) {
+  .semester-table .table { table-layout: fixed; }
+  .semester-table th:first-child { width: 30%; }
+}
+
+/* ---------- Changing marks ---------- */
+
+.marks-form { display: grid; gap: var(--space-6); }
+.marks-form > * { min-width: 0; }
+.marks-form aside { grid-column: auto; align-self: start; }
+.marks-form .form-grid .form-control { font-size: 1.375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.marks-form .details { grid-template-columns: minmax(0, 1fr); }
+.marks-form .details .pill { margin-inline-start: var(--space-2); }
+.new-total { min-height: 1.5em; margin: 0 0 var(--space-5); font-weight: 500; font-variant-numeric: tabular-nums; }
+.new-total[data-tone="good"] { color: var(--good); }
+.new-total[data-tone="bad"] { color: var(--bad); }
+
+@media (min-width: 992px) {
+  .marks-form { grid-template-columns: minmax(0, 34rem) minmax(16rem, 22rem); gap: var(--space-7); }
+}
+
+/* ---------- Grade rules ---------- */
+
+.rules-layout { display: grid; gap: var(--space-6); }
+.rules-layout > * { min-width: 0; }
+.rules-layout aside { color: var(--muted); }
+.rules-layout aside h2 { margin-block-end: var(--space-3); color: var(--text); }
+.rules-layout ol { display: grid; gap: var(--space-2); max-width: 55ch; padding-inline-start: 1.25rem; }
+.rules-layout aside p { max-width: 55ch; margin: 0; }
+
+/* 0 to 100 percent, each grade as wide as the part it covers. */
+.scale:not([hidden]) { display: flex; gap: 2px; margin-block-end: var(--space-5); }
+.scale span { display: grid; flex: 1 1 0; place-items: center; min-width: 0; height: 2.75rem; overflow: hidden; background: var(--brand-tint); color: var(--brand); font-weight: 600; }
+.scale .is-fail { background: var(--bad-bg); color: var(--bad); }
+.scale span:first-child { border-radius: var(--radius-control) 0 0 var(--radius-control); }
+.scale span:last-child { border-radius: 0 var(--radius-control) var(--radius-control) 0; }
+
+.rule-row {
+  display: grid;
+  grid-template-columns: 6rem 7rem 7rem minmax(0, 1fr) var(--control-height);
+  align-items: start;
+  gap: 0 var(--space-3);
+}
+
+.rule-row .field { margin-block-end: var(--space-3); }
+.rule-row .field > label { font-size: var(--size-label); }
+.rule-row .form-control { font-variant-numeric: tabular-nums; }
+.rule-range { margin: 1.75rem 0 0; color: var(--muted); line-height: var(--control-height); font-variant-numeric: tabular-nums; }
+.rule-row > .btn { grid-column: 5; margin-block-start: 1.75rem; color: var(--muted); }
+
+/* Only the first row needs its labels on screen, because the rows line up like a table. */
+.rule-row:not(:first-child) .field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.rule-row:not(:first-child) > :is(.rule-range, .btn) { margin-block-start: 0; }
+.rule-tools { margin-block: var(--space-2) var(--space-5); }
+
+@media (min-width: 1200px) {
+  .rules-layout { grid-template-columns: minmax(0, 40rem) minmax(0, 1fr); gap: var(--space-7); }
+}
+
+@media (max-width: 767.98px) {
+  .mark-sheet th:first-child { min-width: 7.5rem; max-width: 9rem; overflow-wrap: anywhere; }
+  .mark-link { min-width: 4.5rem; min-height: 2.75rem; }
+  .rule-row { grid-template-columns: repeat(3, minmax(0, 1fr)) 2.75rem; column-gap: var(--space-2); }
+  .rule-row > .btn { grid-column: 4; grid-row: 1; }
+  .rule-range { grid-column: 1 / -1; margin: calc(-1 * var(--space-2)) 0 var(--space-3); font-size: var(--size-label); line-height: 1.5; }
+  .rule-row:not(:first-child) > .rule-range { margin-block-start: calc(-1 * var(--space-2)); }
+}
+
+@media (hover: hover) {
+  .mark-link:hover { color: var(--text); outline: 1px solid var(--control); }
+  .mark-link.is-fail:hover { color: var(--bad); outline-color: var(--bad); }
+}
+
+@media (prefers-reduced-motion: reduce) { .mark-link:active { transform: none; } }

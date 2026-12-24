@@ -1,0 +1,10 @@
+{# Needs: summary, and title for the heading. #}
+{% load marks ui %}
+<section class="bento-card" aria-labelledby="summary-title">
+  <h2 id="summary-title">{{ title }}</h2>
+  <dl class="stats">
+    <div class="stat"><dt>Subjects passed</dt><dd>{{ summary.passed }} <small>of {{ summary.subjects }}</small></dd></div>
+    <div class="stat"><dt>Credits earned</dt><dd>{{ summary.credits_earned|marks }} <small>of {{ summary.credits|marks }}</small></dd></div>
+  </dl>
+  <p class="card-note">{% if summary.failed_codes %}Not passed yet: {{ summary.failed_codes|join:", " }}.{% else %}Every subject so far is passed.{% endif %}</p>
+</section>

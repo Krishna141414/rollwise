@@ -72,6 +72,7 @@ class ExcelImportView(AdminRequiredMixin, View):
             "file_name": pending["name"],
             "row_name": self.definition.row_name,
             "columns": self.definition.columns,
+            **self.preview_context(result),
             "bad": [
                 {"number": row.number, "cells": self.cells(row, self.definition.name_columns), "reasons": row.reasons}
                 for row in result.bad[:BAD_ROWS_SHOWN]
@@ -137,6 +138,9 @@ class ExcelImportView(AdminRequiredMixin, View):
 
     def show_upload(self, form):
         return render(self.request, self.upload_template, {"form": form, "columns": self.definition.columns, "steps": STEPS})
+
+    def preview_context(self, result) -> dict:
+        return {}
 
     def done_context(self, saved) -> dict:
         return {}

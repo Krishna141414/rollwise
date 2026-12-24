@@ -1,0 +1,5 @@
+{% extends "core/import_done.html" %}
+{% load ui %}
+{% block done_title %}{% with total=saved.added|add:saved.changed %}{{ total }} result{{ total|pluralize }} saved{% endwith %}{% endblock %}
+{% block saved %}<p>{{ saved.added }} new{% if saved.changed %}, {{ saved.changed }} changed{% endif %}{% if saved.same %}, {{ saved.same }} already had these marks{% endif %}. Students see them now.</p>{% endblock %}
+{% block next %}{% url "results" as list_url %}{% button "Go to results" variant="secondary" href=list_url %}{% endblock %}

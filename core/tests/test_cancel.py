@@ -12,6 +12,8 @@ from fees.models import FeePayment, FeeStructure
 from fees.services import assign_fee
 from papers.models import Question, QuestionPaper
 from papers.services import save_draft
+from results.models import GradeRule
+from results.services import save_results
 
 pytestmark = pytest.mark.django_db
 
@@ -35,7 +37,10 @@ def records(settings, tmp_path, admin, student, subject):
             "difficulty": {"Easy": 100, "Medium": 0, "Hard": 0}, "skip_recent_papers": 0,
         },
     ))
+    GradeRule.objects.bulk_create([GradeRule(grade="P", min_percent=40, grade_points=5), GradeRule(grade="F", min_percent=0, grade_points=0)])
+    save_results([(student, subject, Decimal(30), Decimal(35))], by=admin)
     return {
+        "result_student": [student.pk], "result_edit": [student.results.get().pk],
         "question_edit": [question.pk], "paper_set": [subject.pk], "paper_detail": [paper.pk], "paper_edit": [paper.pk],
         "department_edit": [subject.course.department_id], "course_edit": [subject.course_id], "subject_edit": [subject.pk],
         "student_detail": [student.pk], "student_edit": [student.pk], "face_register": [student.pk],
@@ -99,7 +104,7 @@ def test_cancel_never_sends_a_form(client, admin, records):
     assert {
         "fee_pay", "fee_terms", "fee_assign", "fee_structure_add", "fee_structure_edit", "student_add", "student_edit",
         "session_start", "department_add", "course_edit", "subject_add", "question_add", "question_edit",
-        "paper_set", "paper_edit", "paper_detail",
+        "paper_set", "paper_edit", "paper_detail", "result_edit", "grade_rules",
     } <= {name for name, *_ in found}
     assert not FeePayment.objects.exists()
 

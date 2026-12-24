@@ -1,0 +1,13 @@
+{% load ui %}
+<div class="tab-row">
+  <nav aria-label="Results">
+    <ul class="tabs">
+      <li><a href="{% url 'results' %}"{% if tab == "students" %} aria-current="page"{% endif %}>Students</a></li>
+      <li><a href="{% url 'result_semesters' %}"{% if tab == "semesters" %} aria-current="page"{% endif %}>Mark sheets</a></li>
+      <li><a href="{% url 'grade_rules' %}"{% if tab == "rules" %} aria-current="page"{% endif %}>Grade rules</a></li>
+    </ul>
+  </nav>
+  {% if tab != "rules" %}
+  <div class="page-actions">{% url "result_import" as import_url %}{% button "Upload results" icon="upload" href=import_url %}</div>
+  {% endif %}
+</div>

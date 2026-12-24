@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Results{% endblock %}
+{% block heading %}Results{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/results.css' %}">{% endblock %}
+{% block content %}
+{% if semesters %}
+{% include "results/summary.html" with title="All semesters so far" %}
+{% include "results/semester_parts.html" %}
+<p class="page-part muted">Is a mark wrong? Tell the college office. Only the office can change marks.</p>
+{% else %}
+{% empty_state "No results yet" "Your marks, grades and credits appear here once the college office publishes them." icon="award" %}
+{% endif %}
+{% endblock %}

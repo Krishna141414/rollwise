@@ -15,6 +15,7 @@ from core.import_views import ExcelImportView, TemplateDownloadView, workbook_li
 from core.models import Status
 from core.money import ZERO
 from fees.services import fees_of_student
+from results.services import results_of, summarise
 
 from .excel_import import StudentImport
 from .forms import ContactForm, StudentFilterForm, StudentForm, StudentImportForm
@@ -81,7 +82,8 @@ class StudentDetailView(AdminRequiredMixin, DetailView):
         return super().get_context_data(
             face=current_face(self.object), consent=current_consent(self.object),
             overall=overall_tally(self.object), subjects=subject_tallies(self.object),
-            fees=fees, fees_pending=sum((fee.account.pending for fee in fees), ZERO), **kwargs,
+            fees=fees, fees_pending=sum((fee.account.pending for fee in fees), ZERO),
+            results=summarise(results_of(self.object)), **kwargs,
         )
 
 

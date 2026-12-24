@@ -1,0 +1,17 @@
+{% extends "core/import_upload.html" %}
+{% load ui %}
+{% block title %}Upload results{% endblock %}
+{% block heading %}Upload results{% endblock %}
+{% block page_header %}{% url "results" as list_url %}{% include "components/back_link.html" with url=list_url text="All results" %}{% endblock %}
+{% block options %}{{ form.update_existing.as_field_group }}{% endblock %}
+{% block template_link %}{% url "result_template" as template_url %}{% button "Download template" icon="download" variant="secondary" href=template_url %}{% endblock %}
+{% block file_help %}
+<h3>Marks</h3>
+<p>Numbers such as 25 or 25.5. Internal and external marks together can&#x27;t be more than the maximum of the subject.</p>
+<h3>Semester</h3>
+<p>The semester the subject belongs to, not the one the student is in now.</p>
+<h3>Codes that start with 0</h3>
+<p>Keep Roll Number and Subject Code as Text, or Excel turns 0012 into 12. The template already does this.</p>
+<h3>What is worked out for you</h3>
+<p>Total, grade, credits, and pass or fail. They come from the subject and the <a href="{% url 'grade_rules' %}">grade rules</a>.</p>
+{% endblock %}

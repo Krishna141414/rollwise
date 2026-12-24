@@ -6,7 +6,7 @@ from academics.models import Subject
 from core.models import AuditLog
 from papers.models import Question, QuestionPaper
 from papers.services import (
-    PaperError, approve_paper, delete_question, fingerprint, paper_content, paper_file, problem_with, regenerate_paper,
+    PaperError, approve_paper, delete_draft, delete_question, fingerprint, paper_content, paper_file, problem_with, regenerate_paper,
     save_draft, summarise,
 )
 
@@ -200,3 +200,42 @@ def test_a_used_question_cannot_be_deleted(bank, make_draft):
     free = next(question for question in bank if question.pk not in ids(paper))
     delete_question(free)
     assert Question.objects.count() == 17
+
+
+# ---------- Deleting a draft ----------
+
+
+def test_deleting_a_draft_frees_its_questions_and_is_recorded(bank, make_draft, admin):
+    paper = make_draft()
+    other = make_draft(total_marks=2, sections=[{"name": "A", "type": "Short", "count": 1, "marks_each": 2}],
+                       difficulty={"Easy": 100, "Medium": 0, "Hard": 0})
+    shared = paper.items.filter(question__difficulty="Easy", question__marks=2).first().question_id
+    other.items.update(question=shared)
+    only_here = set(ids(paper)) - {shared}
+    delete_draft(paper, by=admin)
+    assert list(QuestionPaper.objects.all()) == [other] and ids(other) == [shared]
+    delete_question(Question.objects.get(pk=only_here.pop()))
+    with pytest.raises(PaperError, match="used in a paper"):
+        delete_question(Question.objects.get(pk=shared))
+    row = AuditLog.objects.get()
+    assert (row.action, row.user, row.new_value) == ("Question paper deleted", admin, None)
+    assert row.old_value["exam"] == "First internal test" and row.old_value["marks"] == 28
+
+
+def test_an_approved_paper_cannot_be_deleted(bank, make_draft, approve, admin):
+    paper = make_draft()
+    stale = QuestionPaper.objects.get(pk=paper.pk)  # loaded while it was still a draft
+    approve(paper)
+    for record in (paper, stale):
+        with pytest.raises(PaperError, match="already approved"):
+            delete_draft(record, by=admin)
+    assert QuestionPaper.objects.count() == 1 and len(ids(paper)) == 6 and AuditLog.objects.count() == 1
+
+
+def test_a_draft_that_is_gone_says_so(bank, make_draft, admin):
+    paper = make_draft()
+    stale = QuestionPaper.objects.get(pk=paper.pk)
+    delete_draft(paper, by=admin)
+    for change in (lambda: delete_draft(stale, by=admin), lambda: regenerate_paper(stale)):
+        with pytest.raises(PaperError, match="deleted"):
+            change()

@@ -22,8 +22,8 @@ from .forms import MapFilterForm, PaperFilterForm, PaperForm, QuestionFilterForm
 from .models import Question, QuestionPaper
 from .paper_generator import LEVELS
 from .services import (
-    APPROVED, PaperError, approve_paper, coverage_map, delete_question, fingerprint, paper_content, paper_file,
-    problem_with, question_stock, regenerate_paper, save_draft, summarise,
+    ALREADY_APPROVED, APPROVED, PaperError, approve_paper, coverage_map, delete_draft, delete_question, fingerprint,
+    paper_content, paper_file, problem_with, question_stock, regenerate_paper, save_draft, summarise,
 )
 
 QUESTION = Kind("question", Question, QuestionForm, "question_bank", "new question papers")
@@ -284,7 +284,7 @@ class PaperEditView(PaperFormView):
 
     def dispatch(self, request, *args, **kwargs):
         if self.test_func() and self.paper.status == APPROVED:
-            messages.error(request, "This paper is already approved, so it can't change.")
+            messages.error(request, ALREADY_APPROVED)
             return redirect("paper_detail", pk=self.paper.pk)
         return super().dispatch(request, *args, **kwargs)
 
@@ -354,6 +354,17 @@ class PaperApproveView(AdminRequiredMixin, View):
         else:
             messages.success(request, "Question paper approved. Its PDF is ready.")
         return redirect("paper_detail", pk=pk)
+
+
+class PaperDeleteView(AdminRequiredMixin, View):
+    def post(self, request, pk):
+        try:
+            delete_draft(get_object_or_404(papers_with_subject(), pk=pk), by=request.user)
+        except PaperError as error:
+            messages.error(request, str(error))
+            return redirect("paper_detail", pk=pk)
+        messages.success(request, "Draft deleted.")
+        return redirect("paper_list")
 
 
 @method_decorator(never_cache, name="dispatch")

@@ -12,6 +12,7 @@
     {% if not problem %}{% button "Approve paper" icon="check-lg" modal="approve" %}{% endif %}
     <form method="post" action="{% url 'paper_regenerate' paper.pk %}">{% csrf_token %}{% button "Regenerate" variant="secondary" icon="shuffle" %}</form>
     {% url "paper_edit" paper.pk as edit_url %}{% button "Change settings" variant="secondary" href=edit_url %}
+    {% button "Delete draft" variant="quiet" icon="trash3" modal="delete" %}
     {% else %}
     {% url "paper_pdf" paper.pk as pdf_url %}{% with download_url=pdf_url|add:"?download" %}{% button "Download PDF" icon="download" href=download_url %}{% endwith %}
     {% button "Open PDF" variant="secondary" href=pdf_url %}
@@ -19,7 +20,7 @@
   </div>
 </div>
 {% if problem %}{% notice problem tone="bad" %}{% endif %}
-{% if empty_units %}{% with text="No question comes from "|add:empty_units|add:". Regenerate for another mix, or check that the question bank has questions there that fit." %}{% notice text tone="wait" %}{% endwith %}{% endif %}
+{% if empty_units %}{% with text="No question comes from "|add:empty_units|add:". Add questions there that fit this paper, or change its sections." %}{% notice text tone="wait" %}{% endwith %}{% endif %}
 <div class="paper-desk">
   {% include "papers/sheet.html" with is_drawn=request.GET.drawn %}
   <aside aria-labelledby="mix-title">
@@ -40,6 +41,16 @@
   <input type="hidden" name="seen" value="{{ seen }}">
   <button class="btn btn-quiet" type="button" data-bs-dismiss="modal">Cancel</button>
   {% button "Approve paper" %}
+</form>
+{% endmodal %}
+{% endif %}
+{% if is_draft %}
+{% modal id="delete" title="Delete this draft?" %}
+<div class="modal-body"><p>&ldquo;{{ paper.exam_name }}&rdquo; is removed for good. Its {{ question_count }} question{{ question_count|pluralize }} stay{{ question_count|pluralize:"s," }} in the question bank.</p></div>
+<form class="modal-footer" method="post" action="{% url 'paper_delete' paper.pk %}">
+  {% csrf_token %}
+  <button class="btn btn-quiet" type="button" data-bs-dismiss="modal">Cancel</button>
+  {% button "Delete draft" variant="danger" %}
 </form>
 {% endmodal %}
 {% endif %}

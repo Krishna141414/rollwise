@@ -49,6 +49,7 @@ NO_PAGE = {
     "department_status", "course_status", "subject_status", "student_status", "student_password", "session_picture",
     "session_mode", "session_mark", "session_close", "consent_give", "consent_withdraw", "face_sample", "face_save",
     "fee_receipt", "my_receipt", "question_status", "question_delete", "paper_regenerate", "paper_approve", "paper_pdf",
+    "paper_delete",
 }
 
 

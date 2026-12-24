@@ -75,9 +75,11 @@ def describe_count(count: int, noun: str) -> str:
 
 def locked(paper: QuestionPaper) -> QuestionPaper:
     """Reads the paper again inside the transaction. Every change goes through here, so an approved one can't change."""
-    paper = QuestionPaper.objects.select_for_update().select_related("subject__course").get(pk=paper.pk)
+    paper = QuestionPaper.objects.select_for_update().select_related("subject__course").filter(pk=paper.pk).first()
+    if not paper:
+        raise PaperError("This draft was deleted.")
     if paper.status == APPROVED:
-        raise PaperError("This paper is already approved, so it can't change.")
+        raise PaperError(ALREADY_APPROVED)
     return paper
 
 
@@ -99,6 +101,18 @@ def save_draft(paper: QuestionPaper, rng: random.Random | None = None) -> Questi
 @transaction.atomic
 def regenerate_paper(paper: QuestionPaper, rng: random.Random | None = None) -> QuestionPaper:
     return save_draft(locked(paper), rng)
+
+
+@transaction.atomic
+def delete_draft(paper: QuestionPaper, *, by: User) -> None:
+    paper = locked(paper)
+    record_audit(by, AuditLog.Action.PAPER_DELETED, paper, old=describe_for_audit(paper))
+    paper.items.all().delete()
+    paper.delete()
+
+
+def describe_for_audit(paper: QuestionPaper) -> dict:
+    return {"exam": paper.exam_name, "subject": str(paper.subject), "marks": paper.total_marks}
 
 
 # ---------- What is on the paper ----------
@@ -196,9 +210,7 @@ def approve_paper(paper: QuestionPaper, *, seen: str, by: User) -> QuestionPaper
             paper.status, paper.approved_date = APPROVED, timezone.now()
             paper.save()
             write_file(paper)
-            record_audit(by, AuditLog.Action.PAPER_APPROVED, paper, new={
-                "exam": paper.exam_name, "subject": str(paper.subject), "marks": paper.total_marks,
-            })
+            record_audit(by, AuditLog.Action.PAPER_APPROVED, paper, new=describe_for_audit(paper))
     except Exception:
         (papers_folder() / file_name).unlink(missing_ok=True)
         raise

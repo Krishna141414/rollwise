@@ -18,5 +18,6 @@ urlpatterns = [
     path("manage/papers/<int:pk>/edit/", views.PaperEditView.as_view(), name="paper_edit"),
     path("manage/papers/<int:pk>/regenerate/", views.PaperRegenerateView.as_view(), name="paper_regenerate"),
     path("manage/papers/<int:pk>/approve/", views.PaperApproveView.as_view(), name="paper_approve"),
+    path("manage/papers/<int:pk>/delete/", views.PaperDeleteView.as_view(), name="paper_delete"),
     path("manage/papers/<int:pk>/pdf/", views.PaperPdfView.as_view(), name="paper_pdf"),
 ]

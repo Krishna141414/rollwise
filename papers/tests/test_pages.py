@@ -317,3 +317,25 @@ def test_a_difficulty_without_questions_reads_none(office, bank, make_draft):
     page = office.get(reverse("paper_detail", args=[make_draft().pk])).content.decode()
     assert re.search(r"<dt>Hard</dt>\s*<dd class=\"none\">None</dd>", page)
     assert 'width="%"' not in page and 'width="0%"' in page
+
+
+# ---------- Deleting a draft ----------
+
+
+def test_a_draft_can_be_deleted_after_a_question(office, bank, make_draft):
+    paper = make_draft()
+    detail, delete = reverse("paper_detail", args=[paper.pk]), reverse("paper_delete", args=[paper.pk])
+    page = office.get(detail)
+    assert "Delete this draft?" in text_of(page) and delete in page.content.decode()
+    assert office.get(delete).status_code == 405 and QuestionPaper.objects.exists()
+    response = office.post(delete, follow=True)
+    assert response.redirect_chain[-1][0] == reverse("paper_list") and "Draft deleted." in text_of(response)
+    assert not QuestionPaper.objects.exists() and office.post(delete).status_code == 404
+
+
+def test_an_approved_paper_is_never_deleted(office, bank, make_draft, approve):
+    paper = approve(make_draft())
+    delete = reverse("paper_delete", args=[paper.pk])
+    assert delete not in office.get(reverse("paper_detail", args=[paper.pk])).content.decode()
+    assert "already approved" in text_of(office.post(delete, follow=True))
+    assert QuestionPaper.objects.get().items.count() == 6

@@ -25,6 +25,7 @@ class AuditLog(models.Model):
         DUE_DATES_CHANGED = "Due dates changed", "Due dates changed"
         PAYMENT_RECORDED = "Payment recorded", "Payment recorded"
         PAPER_APPROVED = "Question paper approved", "Question paper approved"
+        PAPER_DELETED = "Question paper deleted", "Question paper deleted"
         MARKS_CHANGED = "Marks changed", "Marks changed"
         GRADE_RULE_CHANGED = "Grade rule changed", "Grade rule changed"
         STUDENT_ACTIVATED = "Student activated", "Student activated"

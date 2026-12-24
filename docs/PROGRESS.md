@@ -1,6 +1,8 @@
 # Progress
 
-**Phase 4 is built: Part A (steps 1 to 9) and Part B (steps 10 to 15). Part A passed a first test with a real camera, with one person. The rest of the camera test is still open, see below.**
+**Phases 0 to 5 are built. The rest of the Phase 4 camera test is still open, see below.**
+
+Phase 4 had two parts. Part A passed a first test with a real camera, with one person.
 
 | Part | Steps in `BUILD_PROMPT.md` | What |
 |---|---|---|
@@ -9,11 +11,11 @@
 
 ## Next step
 
-Krishna checks Phase 4. After that, Phase 5 (fees) in `BUILD_PROMPT.md`.
+Krishna checks Phase 5 (fees). After that, Phase 6 (question bank and paper generator) in `BUILD_PROMPT.md`, from step 1.
 
 **Still open before submission, by camera:** a second person, the photo trick with a real person, group mode, and an unregistered person.
 
-Ponytail: lighter or off for backend, off for screens. Check it again after every context reset, because it goes back to full.
+Ponytail in Phase 6: full for backend, off for screens. Check it again after every context reset, because it goes back to full.
 
 ## Decisions
 
@@ -50,9 +52,26 @@ Ponytail: lighter or off for backend, off for screens. Check it again after ever
 
 - **Attendance percentages:** `attendance/summaries.py` has them all. Only closed sessions count, and only for students with a mark in them. The percentage is cut to one decimal and never rounded up, so 74.96 can't look like 75. Phase 8 should use these functions for its charts and reports.
 - **Demo sessions:** they have fixed dates, 9 November to 18 December 2026. `seed_demo` needs an Admin first, otherwise it skips them and says so.
-- **Backup:** `private/backups/db-2026-12-24-before-demo-sessions.sqlite3` is the database before the demo sessions were added. It is not in git.
+- **Backups:** `private/backups/` has the database before the demo sessions (`db-2026-12-24-before-demo-sessions.sqlite3`) and before the demo fees (`db-2026-12-24-before-demo-fees.sqlite3`). They are not in git.
+- **Money:** `core/money.py` has `rupees()` (Indian grouping, refuses a float) and the template filter is `rupees`. Add amounts up in Python, because SQLite adds decimals as floats.
+- **Fees:** every rule is in `fees/services.py`. Pages, reports and `seed_demo` must go through it. `describe_fee` gives paid, pending, status, instalments and overdue for one fee. Phase 8 (FEE-11) should use it.
+- **Fees:** Paid, Partial and Pending are stored. Overdue is not, because it changes with the date, so it is shown beside the status.
+- **Fees:** a recorded payment can't be changed or cancelled in the app. The requirements don't ask for it.
+- **PDF:** `core/pdf.py` has the fonts, colours and mark for Phases 6 to 8. `fees/receipt.py` is the example. The font has the ₹ sign but no Indian-script letters.
+- **Demo fees:** fixed dates, 12 November 2026 to 28 February 2027. A fee that is pending now becomes overdue after its date.
 
 ## Phase log
+
+### Phase 5: fees
+
+- **Built:** course-wise fee structures, assigning to one student or a whole course and semester, concession, instalments, payments by Cash, UPI or Bank, receipt PDF, payment history, lists by status, the student's fee page with receipt download, and a fee section on the Admin's student page.
+- **Money rules, tests first:** all amounts are `Decimal`. Six deliberate mistakes in `fees/services.py` were each caught by a test.
+- **Two payments at the same moment:** tested with threads on a real SQLite file, up to ten at once. They stop exactly at the balance. With the transaction mode changed to `DEFERRED` all four tests fail, so they do prove it. A form sent from an old tab is refused as well.
+- **A test that sometimes failed:** "database is locked" came from the test's own new file, when all threads switched it to WAL at once (76 errors in 600 threads, none once the file is in WAL). `db.sqlite3` is already in WAL. After the fix the tests passed 18 times in a row.
+- **Receipts opened and looked at:** ₹1,25,000.00 and ₹1,00,000.50, a 78-letter name, a whole and a part instalment. A receipt keeps the numbers of its day, even if the concession changes later.
+- **Browser, on a separate database:** 11 pages at 1440, 820, 390 and 320 px, light and dark at 1440 and 390. No sideways scrolling and no console errors. A student gets 403 on Admin fee pages and 404 on another student's receipt.
+- **Demo data:** 12 structures, 120 fees, 72 instalments and 84 payments. A comparison before and after showed the same sessions, marks, consents, faces and users.
+- **Tests:** 512 passed (attendance 241, students, academics and accounts 115, core 63, fees 93).
 
 ### Phase 4, closed: the two face limits
 
@@ -227,16 +246,16 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 
 ### Fee Management
 
-- [ ] **FEE-1** Add / Update Course-wise Fee Structure. (5)
-- [ ] **FEE-2** Assign Fee Structure to Students. (5)
-- [ ] **FEE-3** View Student Fee Details. (5)
-- [ ] **FEE-4** Apply Fee Concession when Required. (5)
-- [ ] **FEE-5** Record Fee Payments. (5)
-- [ ] **FEE-6** Support Partial / Installment Payments. (5)
-- [ ] **FEE-7** View Payment History. (5)
-- [ ] **FEE-8** Automatically Calculate Pending Fees. (5)
-- [ ] **FEE-9** Generate Payment Receipt (PDF). (5)
-- [ ] **FEE-10** View Paid / Partially Paid / Pending Fees. (5)
+- [x] **FEE-1** Add / Update Course-wise Fee Structure. (5)
+- [x] **FEE-2** Assign Fee Structure to Students. (5)
+- [x] **FEE-3** View Student Fee Details. (5)
+- [x] **FEE-4** Apply Fee Concession when Required. (5)
+- [x] **FEE-5** Record Fee Payments. (5)
+- [x] **FEE-6** Support Partial / Installment Payments. (5)
+- [x] **FEE-7** View Payment History. (5)
+- [x] **FEE-8** Automatically Calculate Pending Fees. (5)
+- [x] **FEE-9** Generate Payment Receipt (PDF). (5)
+- [x] **FEE-10** View Paid / Partially Paid / Pending Fees. (5)
 - [ ] **FEE-11** Generate Fee Collection and Pending Fee Reports. (8)
 
 ### Question Bank Management
@@ -317,13 +336,13 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 
 ### Fee Details
 
-- [ ] **S-FEE-1** View Assigned Fee Structure. (5)
-- [ ] **S-FEE-2** View Total Fees. (5)
-- [ ] **S-FEE-3** View Total Paid Amount. (5)
-- [ ] **S-FEE-4** View Pending Fee Balance. (5)
-- [ ] **S-FEE-5** View Installment Due Dates. (5)
-- [ ] **S-FEE-6** View Payment History. (5)
-- [ ] **S-FEE-7** Download Fee Payment Receipts. (5)
+- [x] **S-FEE-1** View Assigned Fee Structure. (5)
+- [x] **S-FEE-2** View Total Fees. (5)
+- [x] **S-FEE-3** View Total Paid Amount. (5)
+- [x] **S-FEE-4** View Pending Fee Balance. (5)
+- [x] **S-FEE-5** View Installment Due Dates. (5)
+- [x] **S-FEE-6** View Payment History. (5)
+- [x] **S-FEE-7** Download Fee Payment Receipts. (5)
 
 ### Examination Results
 
@@ -355,11 +374,11 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 
 ### Fee Calculation
 
-- [ ] **R-FEE-1** Allow multiple payments against student fees. (5)
-- [ ] **R-FEE-2** Do not accept a payment exceeding the outstanding balance. (5)
-- [ ] **R-FEE-3** Generate a unique receipt number for each payment. (5)
-- [ ] **R-FEE-4** Automatically update fee payment status. (5)
-- [ ] **R-FEE-5** Identify overdue accounts using due dates. (5)
+- [x] **R-FEE-1** Allow multiple payments against student fees. (5)
+- [x] **R-FEE-2** Do not accept a payment exceeding the outstanding balance. (5)
+- [x] **R-FEE-3** Generate a unique receipt number for each payment. (5)
+- [x] **R-FEE-4** Automatically update fee payment status. (5)
+- [x] **R-FEE-5** Identify overdue accounts using due dates. (5)
 
 ### Dynamic Question Paper Generation
 
@@ -390,7 +409,7 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 - [ ] **R-SEC-7** Use secure password hashing, input validation and role-based permissions. (1, 4, 10)
 - [ ] **R-SEC-8** Maintain basic audit records for manual attendance corrections and important administrative changes. (1, 4, 10)
 - [x] **X-1** Create the Admin with `createsuperuser`. No hardcoded password (1)
-- [ ] **X-2** Record Cash, UPI and Bank payments by hand. No payment gateway (5)
+- [x] **X-2** Record Cash, UPI and Bank payments by hand. No payment gateway (5)
 - [ ] **X-3** Use a rule-based random algorithm for papers, not a trained model (6)
 - [ ] **X-4** Show an error message when the question bank has too few matching questions (6)
 - [ ] **X-5** Basic charts with Chart.js (8)

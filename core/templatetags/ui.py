@@ -18,8 +18,19 @@ MESSAGE_TONES = {"success": "good", "warning": "wait", "error": "bad"}
 TONE_ICONS = {"good": "check-circle", "wait": "exclamation-circle", "bad": "exclamation-circle"}
 
 
+NO_LINK = object()
+
+
 @register.inclusion_tag("components/button.html")
-def button(text, variant="primary", icon="", href="", type="submit", modal=""):
+def button(text, variant="primary", icon="", href=NO_LINK, type="submit", modal=""):
+    """With href it is a link. An empty one is an error, because the link would turn into a button that sends the form.
+
+    A variable set with {% url ... as name %} only exists inside its own {% block %}.
+    """
+    if href is NO_LINK:
+        href = ""
+    elif not href:
+        raise ValueError(f'The button "{text}" got an empty href. Is its address set in the same block?')
     return {"text": text, "variant": variant, "icon": icon, "href": href, "type": type, "modal": modal}
 
 

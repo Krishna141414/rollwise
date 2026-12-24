@@ -17,7 +17,7 @@
   </div>
   <div class="form-actions">
     {% if saved %}{% button "Save fee structure" %}{% else %}{% button "Add fee structure" %}{% endif %}
-    {% button "Cancel" variant="quiet" href=back_url %}
+    {% url "fee_structures" as back_url %}{% button "Cancel" variant="quiet" href=back_url %}
   </div>
 </form>
 {% endblock %}

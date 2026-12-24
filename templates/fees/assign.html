@@ -15,7 +15,7 @@
   </div>
   <div class="form-actions">
     {% button "Assign fee" %}
-    {% button "Cancel" variant="quiet" href=back_url %}
+    {% url "fees" as back_url %}{% button "Cancel" variant="quiet" href=back_url %}
   </div>
   <p class="field-help">Students who already have this fee are left as they are, so it is safe to do this again when new students join.</p>
 </form>

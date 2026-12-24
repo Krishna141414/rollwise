@@ -15,7 +15,7 @@
   </div>
   <div class="form-actions">
     {% button "Start session" icon="camera-video" %}
-    {% button "Cancel" variant="quiet" href=back_url %}
+    {% url "attendance" as back_url %}{% button "Cancel" variant="quiet" href=back_url %}
   </div>
 </form>
 {% endblock %}

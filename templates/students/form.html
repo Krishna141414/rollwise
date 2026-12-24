@@ -37,7 +37,7 @@
   </section>
   <div class="form-actions">
     {% if student %}{% button "Save student" %}{% else %}{% button "Add student" %}{% endif %}
-    {% button "Cancel" variant="quiet" href=back_url %}
+    {% if student %}{% url "student_detail" student.pk as back_url %}{% else %}{% url "student_list" as back_url %}{% endif %}{% button "Cancel" variant="quiet" href=back_url %}
   </div>
 </form>
 {% endblock %}

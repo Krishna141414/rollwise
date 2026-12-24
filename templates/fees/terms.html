@@ -43,7 +43,7 @@
   </section>
   <div class="form-actions">
     {% button "Save fee" %}
-    {% button "Cancel" variant="quiet" href=back_url %}
+    {% url "fee_detail" fee.pk as back_url %}{% button "Cancel" variant="quiet" href=back_url %}
   </div>
 </form>
 {% endblock %}

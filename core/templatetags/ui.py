@@ -3,6 +3,7 @@ from django import template
 from django.conf import settings
 from django.forms import BoundField
 from django.template.loader import render_to_string
+from django.urls import reverse
 
 from core import money
 
@@ -17,6 +18,15 @@ STATUS_TONES = {
 MESSAGE_TONES = {"success": "good", "warning": "wait", "error": "bad"}
 TONE_ICONS = {"good": "check-circle", "wait": "exclamation-circle", "bad": "exclamation-circle"}
 
+
+# The page that adds the first choice of a list in a form.
+ADD_FIRST = {
+    "department": ("Add a department", "department_add"),
+    "course": ("Add a course", "course_add"),
+    "subject": ("Add a subject", "subject_add"),
+    "structure": ("Add a fee structure", "fee_structure_add"),
+    "section": ("Add a student", "student_add"),
+}
 
 NO_LINK = object()
 
@@ -145,6 +155,15 @@ def whole(number):
 def page_numbers(page_obj):
     """The pages around the open one, with the first and the last."""
     return page_obj.paginator.get_elided_page_range(page_obj.number, on_each_side=1, on_ends=1)
+
+
+@register.filter
+def add_first(field: BoundField) -> dict | None:
+    """Where to go when a list that has to be filled in has nothing to choose from."""
+    if field.name not in ADD_FIRST or not field.field.required or len(getattr(field.field, "choices", "  ")) > 1:
+        return None
+    action, url_name = ADD_FIRST[field.name]
+    return {"action": action, "url": reverse(url_name)}
 
 
 @register.filter

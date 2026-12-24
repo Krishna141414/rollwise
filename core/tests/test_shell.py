@@ -2,7 +2,7 @@ import re
 
 import pytest
 from django.test import Client
-from django.urls import NoReverseMatch
+from django.urls import NoReverseMatch, reverse
 
 from core import views
 from core.navigation import ADMIN_PAGES, STUDENT_PAGES, build_navigation
@@ -34,6 +34,23 @@ def test_only_the_open_page_is_marked_active(monkeypatch):
     assert active("/manage/students/7/edit/") == ["Students"]
     assert active("/manage/audit-log/") == []
     assert active("/password/") == []
+
+
+@pytest.mark.parametrize("page, first", [
+    ("course_add", "department_add"), ("subject_add", "course_add"), ("student_add", "course_add"),
+    ("fee_structure_add", "course_add"), ("fee_assign", "fee_structure_add"), ("question_add", "subject_add"),
+    ("session_start", "subject_add"), ("session_start", "student_add"),
+])
+def test_a_form_in_an_empty_college_says_what_to_add_first(client, admin, page, first):
+    client.force_login(admin)
+    html = client.get(reverse(page)).content.decode()
+    form = html.split("<main")[1]
+    assert f'yet. <a href="{reverse(first)}">Add ' in form
+
+
+def test_a_form_with_something_to_choose_has_no_such_hint(client, admin, course):
+    client.force_login(admin)
+    assert "yet. <a" not in client.get(reverse("student_add")).content.decode()
 
 
 def test_a_wrong_page_name_in_the_menu_is_an_error():

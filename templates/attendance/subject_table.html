@@ -12,7 +12,7 @@
   {% for subject, tally in subjects %}
   <tr>
     <th scope="row">{{ subject.subject_name }}<span class="cell-note">{{ subject.subject_code }}{% if tally.conducted %}<span class="d-md-none">, {{ tally.attended }} of {{ tally.conducted }} classes</span>{% endif %}</span></th>
-    <td>{% share tally %}</td>
+    <td>{% share tally %}{% if tally.is_low and tally.classes_needed %}<span class="cell-note">Needs the next {% if tally.classes_needed == 1 %}class{% else %}{{ tally.classes_needed }} classes in a row{% endif %}</span>{% endif %}</td>
     <td class="num d-none d-md-table-cell">{% if tally.conducted %}{{ tally.attended }} of {{ tally.conducted }}{% else %}–{% endif %}</td>
   </tr>
   {% endfor %}

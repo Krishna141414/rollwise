@@ -196,3 +196,15 @@ def close_session(session: AttendanceSession) -> int:
     session.save(update_fields=["status"])
     forget_session(session.pk)
     return len(absent)
+
+
+# ---------- Percentages ----------
+
+
+def classes_needed(attended: int, conducted: int, limit: int) -> int | None:
+    """Classes in a row a student has to attend to reach the limit. None when that is impossible."""
+    if 100 * attended >= limit * conducted:
+        return 0
+    if limit >= 100:
+        return None  # one missed class already rules out 100%
+    return -(-(limit * conducted - 100 * attended) // (100 - limit))

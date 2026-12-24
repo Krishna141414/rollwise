@@ -7,6 +7,7 @@ from django.urls import reverse
 
 from academics.models import Subject
 from attendance.models import Attendance, AttendanceSession
+from attendance.services import classes_needed
 from attendance.summaries import Tally, low_attendance, overall_tally, subject_tallies
 from config.settings import whole_percent
 from students.services import set_student_status, update_student
@@ -62,6 +63,25 @@ def databases(course):
 def test_percentages_never_round_up_to_the_limit(attended, conducted, percent, is_low):
     tally = Tally(attended, conducted)
     assert (tally.percent, tally.is_low) == (percent, is_low)
+
+
+@pytest.mark.parametrize(
+    ("attended", "conducted", "limit", "needed"),
+    [(20, 32, 75, 16), (2, 3, 75, 1), (0, 1, 75, 3), (3, 4, 75, 0), (4, 4, 75, 0), (0, 0, 75, 0),
+     (3, 4, 100, None), (4, 4, 100, 0)],
+)
+def test_classes_needed_to_reach_the_limit(attended, conducted, limit, needed):
+    assert classes_needed(attended, conducted, limit) == needed
+
+
+def test_classes_needed_agrees_with_counting_one_class_at_a_time():
+    for limit in (1, 50, 75, 80, 99):
+        for conducted in range(41):
+            for attended in range(conducted + 1):
+                more = 0
+                while 100 * (attended + more) < limit * (conducted + more):
+                    more += 1
+                assert classes_needed(attended, conducted, limit) == more
 
 
 def test_only_closed_classes_with_a_mark_count(student, subject, hold, add_student):
@@ -225,6 +245,27 @@ def test_a_student_is_told_about_a_shortage(me, student, subject, hold):
     hold(subject, {student: "PAAA"})
     html = me.get(reverse("my_attendance")).content.decode()
     assert "Low attendance" in html and "75%" in html
+
+
+def test_a_student_sees_how_many_classes_bring_them_back(me, student, subject, databases, hold):
+    hold(subject, {student: "PPPAA"})  # 3 of 5
+    hold(databases, {student: "PPA"})  # 2 of 3, so 5 of 8 overall
+    page = me.get(reverse("my_attendance")).content.decode()
+    assert "Come to the next 4 classes in a row to reach 75%." in page
+    assert "Needs the next 3 classes in a row" in page and "Needs the next class<" in page
+
+
+def test_nobody_above_the_limit_is_told_about_classes(me, student, subject, hold):
+    hold(subject, {student: "PPPPA"})
+    page = me.get(reverse("my_attendance")).content.decode()
+    assert "in a row" not in page and "Needs the next" not in page and "can skip" not in page
+
+
+def test_a_limit_of_100_can_not_be_reached_after_missing_a_class(me, student, subject, hold, settings):
+    settings.LOW_ATTENDANCE_PERCENT = 100
+    hold(subject, {student: "PPA"})
+    page = me.get(reverse("my_attendance")).content.decode()
+    assert "100% can&#x27;t be reached again this semester." in page and "None" not in page
 
 
 def test_a_student_sees_whether_a_face_is_registered(me, student, enrol):

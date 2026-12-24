@@ -11,6 +11,7 @@ from core.models import Status
 from students.models import Student
 
 from .models import Attendance, AttendanceSession
+from .services import classes_needed
 
 PRESENT = Q(attendance_status=Attendance.Mark.PRESENT)
 CLOSED = Q(session__status=AttendanceSession.State.CLOSED)
@@ -32,6 +33,10 @@ class Tally:
     @property
     def is_low(self) -> bool:
         return 100 * self.attended < settings.LOW_ATTENDANCE_PERCENT * self.conducted
+
+    @property
+    def classes_needed(self) -> int | None:
+        return classes_needed(self.attended, self.conducted, settings.LOW_ATTENDANCE_PERCENT)
 
 
 def add_tallies(rows: Iterable) -> list:

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Feedback{% endblock %}
+{% block heading %}Feedback{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/feedback.css' %}">{% endblock %}
+{% block content %}
+{% if summary.students %}
+<section class="bento-card rating" aria-labelledby="rating-title">
+  <div>
+    <h2 id="rating-title">Average rating</h2>
+    <p class="rating-average"><strong>{{ summary.average }}</strong> of 5</p>
+    <p class="muted">From {{ summary.students }} student{{ summary.students|pluralize }}. Only the latest rating of each student counts.</p>
+  </div>
+  <dl class="rating-bars">
+    {% for stars, count in summary.counts.items %}
+    <div>
+      <dt>{{ stars }} star{{ stars|pluralize }}</dt>
+      <dd>{{ count }}<span class="visually-hidden"> student{{ count|pluralize }}</span></dd>
+      <svg aria-hidden="true"><rect class="rating-track" width="100%" height="100%" rx="4"/>{% if count %}<rect class="rating-part" width="{% widthratio count summary.students 100 %}%" height="100%" rx="4"/>{% endif %}</svg>
+    </div>
+    {% endfor %}
+  </dl>
+</section>
+{% filter_bar filters %}
+{% if page_obj %}
+<ol class="comments">
+  {% for entry in page_obj %}
+  <li>
+    <header>
+      <div>
+        <h2><a href="{% url 'student_detail' entry.student_id %}">{{ entry.student.user.name }}</a></h2>
+        <p>{{ entry.student.roll_number }}, {{ entry.student.course }}</p>
+      </div>
+      <p>{{ entry.submitted_date|date:"j M Y" }}</p>
+    </header>
+    <p class="comment-rating">{% include "components/stars.html" with rating=entry.rating %}{% if not entry.is_latest %}{% pill "Older rating, not counted" %}{% endif %}</p>
+    {% if entry.feedback_text %}<p class="comment-text">{{ entry.feedback_text|linebreaksbr }}</p>{% else %}<p class="muted">No comment.</p>{% endif %}
+  </li>
+  {% endfor %}
+</ol>
+{% include "components/pagination.html" %}
+{% else %}
+{% empty_state "No feedback matches" "Check the spelling, or clear the filters to see all feedback." icon="search" action_text="Clear filters" action_url="?" %}
+{% endif %}
+{% else %}
+{% empty_state "No feedback yet" "Students can rate the college with 1 to 5 stars and write a comment. Their feedback appears here." icon="chat-square-text" %}
+{% endif %}
+{% endblock %}

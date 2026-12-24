@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Feedback{% endblock %}
+{% block heading %}Feedback{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/feedback.css' %}">{% endblock %}
+{% block content %}
+<form class="form-panel" method="post" novalidate>
+  {% csrf_token %}
+  <p class="list-note">How is the college doing? The college office reads this and sees your name with it. You can send feedback again at any time. Only your latest rating counts.</p>
+  {% with field=form.rating %}
+  <fieldset class="field"{% if field.errors %} aria-describedby="{{ field.auto_id }}_error"{% endif %}>
+    <legend>{{ field.label }}</legend>
+    <div class="star-choice">
+      {% for option in field %}<label for="{{ option.id_for_label }}">{{ option.tag }}<i class="bi bi-star" aria-hidden="true"></i><i class="bi bi-star-fill" aria-hidden="true"></i><span>{{ option.data.value }}<span class="visually-hidden"> star{{ option.data.value|pluralize }}</span></span></label>{% endfor %}
+    </div>
+    {% include "components/field_errors.html" %}
+    <div class="field-help">1 is poor, 5 is very good.</div>
+  </fieldset>
+  {% endwith %}
+  {{ form.feedback_text.as_field_group }}
+  <div class="form-actions">{% button "Send feedback" %}</div>
+</form>
+{% if own %}
+<section class="page-part form-panel" aria-labelledby="own-title">
+  <header><h2 id="own-title">What you sent</h2></header>
+  <ol class="comments">
+    {% for entry in own %}
+    <li>
+      <header>
+        <p class="comment-rating">{% include "components/stars.html" with rating=entry.rating %}{% if not forloop.first %}{% pill "Older rating, not counted" %}{% endif %}</p>
+        <p>{{ entry.submitted_date|date:"j M Y" }}</p>
+      </header>
+      {% if entry.feedback_text %}<p class="comment-text">{{ entry.feedback_text|linebreaksbr }}</p>{% else %}<p class="muted">No comment.</p>{% endif %}
+    </li>
+    {% endfor %}
+  </ol>
+</section>
+{% endif %}
+{% endblock %}

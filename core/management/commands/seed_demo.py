@@ -1,5 +1,6 @@
 import datetime
 import random
+from decimal import Decimal
 
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
@@ -9,6 +10,9 @@ from academics.models import Course, Department, Subject
 from accounts.models import User
 from attendance.models import Attendance, AttendanceSession
 from core.models import Status
+from core.money import PAISA
+from fees.models import FeeStructure, StudentFee
+from fees.services import assign_fee, record_payment, set_terms
 from results.models import GradeRule
 from students.models import Student
 from students.services import create_student
@@ -78,6 +82,30 @@ START_TIMES = [datetime.time(9, 30), datetime.time(11, 30)]
 # How likely each student is to come. They take turns, so every class has somebody with low attendance.
 ATTENDANCE_CHANCES = [0.97, 0.88, 0.93, 0.62, 0.84]
 
+# Tuition for one semester of each course, in the order of COURSES.
+TUITION = [Decimal("62500.00"), Decimal("28000.00"), Decimal("41000.00")]
+EXAM_FEE = Decimal("1850.00")
+PASSED, COMING = datetime.date(2026, 12, 15), datetime.date(2027, 2, 28)
+# Fees are written as percentages, so they fit each course. A plan has the concession and its reason, the due date or
+# the instalments, and the payments with their dates. Students take turns, so every class has fees in every state.
+IN_THREE = [(40, datetime.date(2026, 11, 30)), (30, datetime.date(2027, 1, 31)), (30, COMING)]
+TUITION_PLANS = [
+    {"due": PASSED, "payments": [(100, datetime.date(2026, 11, 12))]},
+    {"due": PASSED, "payments": [(40, datetime.date(2026, 12, 3))]},
+    {"due": PASSED, "payments": []},
+    {"parts": IN_THREE, "payments": [(40, datetime.date(2026, 11, 26)), (10, datetime.date(2026, 12, 18))]},
+    {"concession": 20, "reason": "Merit", "parts": IN_THREE, "payments": [(25, datetime.date(2026, 11, 28))]},
+    {"concession": 25, "reason": "Sports quota", "due": PASSED,
+     "payments": [(60, datetime.date(2026, 11, 17)), (40, datetime.date(2026, 12, 9))]},
+    {"due": COMING, "payments": []},
+    {"parts": IN_THREE, "payments": [(40, datetime.date(2026, 11, 20)), (60, datetime.date(2026, 12, 11))]},
+]
+EXAM_PLANS = [
+    {"due": COMING, "payments": [(100, datetime.date(2026, 12, 16))]},
+    {"due": COMING, "payments": []},
+    {"due": COMING, "payments": []},
+]
+
 
 class Command(BaseCommand):
     help = "Add made-up demo data. Safe to run again: records that exist are left as they are."
@@ -90,6 +118,7 @@ class Command(BaseCommand):
         self.seed_academics()
         self.seed_students()
         self.seed_attendance()
+        self.seed_fees()
         self.stdout.write(self.style.SUCCESS("Demo data is ready."))
 
     def seed_grade_rules(self):
@@ -157,8 +186,11 @@ class Command(BaseCommand):
             for roll_number, password in logins:
                 self.stdout.write(f"  {roll_number}  {password}")
 
+    def first_admin(self):
+        return User.objects.filter(user_type=User.Type.ADMIN, is_active=True).order_by("pk").first()
+
     def seed_attendance(self):
-        admin = User.objects.filter(user_type=User.Type.ADMIN, is_active=True).order_by("pk").first()
+        admin = self.first_admin()
         if not admin:
             self.stdout.write("Attendance: skipped, because a session needs an Admin. Run createsuperuser, then this again.")
             return
@@ -210,3 +242,51 @@ class Command(BaseCommand):
         luck = random.Random(f"{student.roll_number} {session.subject.subject_code} {session.session_date}").random()
         came = luck < self.chances[student.roll_number]
         return Attendance.Mark.PRESENT if came else Attendance.Mark.ABSENT
+
+    def seed_fees(self):
+        """Goes through the same services as the pages, so the demo follows every fee rule."""
+        admin = self.first_admin()
+        if not admin:
+            self.stdout.write("Fees: skipped, because a payment needs an Admin. Run createsuperuser, then this again.")
+            return
+        payments = []
+        for entry, tuition in zip(COURSES, TUITION):
+            course = Course.objects.get(
+                department__department_name=entry["department"][0], course_name=entry["course"][0]
+            )
+            for semester in sorted({semester for semester, *_ in CLASSES}):
+                for fee_type, amount, plans in (
+                    ("Tuition fee", tuition, TUITION_PLANS), ("Examination fee", EXAM_FEE, EXAM_PLANS)
+                ):
+                    structure, _ = FeeStructure.objects.get_or_create(
+                        course=course, academic_year=ACADEMIC_YEAR, semester=semester, fee_type=fee_type,
+                        defaults={"amount": amount},
+                    )
+                    students = Student.objects.filter(
+                        roll_number__in=self.chances, status=Status.ACTIVE, course=course, semester=semester
+                    )
+                    for fee in assign_fee(structure, students, due_date=COMING, by=admin):  # only the new ones
+                        plan = plans[int(fee.student.roll_number[-3:]) % len(plans)]
+                        payments += self.set_demo_plan(fee, plan, admin)
+        # In the order of the dates, so the receipt numbers follow them.
+        for number, (day, roll_number, fee, amount) in enumerate(sorted(payments, key=lambda row: row[:2])):
+            mode = ("Cash", "UPI", "Bank")[number % 3]
+            record_payment(
+                fee, amount=amount, mode=mode, payment_date=day, by=admin,
+                reference="" if mode == "Cash" else f"DEMO-{mode.upper()}-{number:04}",
+            )
+        self.stdout.write(f"Student fees: {StudentFee.objects.count()}, {len(payments)} new payments")
+
+    def set_demo_plan(self, fee, plan, admin):
+        """Sets the concession and dates, and returns the payments that are still to be recorded."""
+        concession = self.percent_of(fee.total_amount, plan.get("concession", 0))
+        net = fee.total_amount - concession
+        parts = [(self.percent_of(net, percent), day) for percent, day in plan.get("parts", [])]
+        set_terms(
+            fee, concession=concession, due_date=plan.get("due"), installments=parts, reason=plan.get("reason", ""),
+            by=admin,
+        )
+        return [(day, fee.student.roll_number, fee, self.percent_of(net, percent)) for percent, day in plan["payments"]]
+
+    def percent_of(self, amount, percent):
+        return (amount * percent / 100).quantize(PAISA)

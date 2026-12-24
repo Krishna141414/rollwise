@@ -1,5 +1,7 @@
 import datetime
 import re
+from collections import Counter
+from decimal import Decimal
 
 import pytest
 from django.core.management import CommandError, call_command
@@ -8,6 +10,8 @@ from django.db.models import Count
 from academics.models import Course, Department, Subject
 from attendance.models import Attendance, AttendanceSession, FaceConsent, StudentFace
 from attendance.summaries import low_attendance, overall_tally
+from fees.models import FeeInstallment, FeePayment, FeeStructure, StudentFee
+from fees.services import describe_fee, fees_with_details, record_payment, with_accounts
 from results.models import GradeRule
 from students.models import Student
 from students.services import create_student
@@ -152,3 +156,59 @@ def test_without_an_admin_the_sessions_wait(settings, capsys):
     call_command("seed_demo")
     assert "createsuperuser" in capsys.readouterr().out
     assert Student.objects.count() == 60 and not AttendanceSession.objects.exists()
+
+
+# ---------- Fees ----------
+
+
+def test_fees_come_in_every_state(seeded):
+    today = datetime.date(2026, 12, 24)
+    fees = with_accounts(fees_with_details())
+    assert len(fees) == 120 and {fee.student.status for fee in fees} == {"Active"}
+    accounts = {fee.pk: describe_fee(fee, today) for fee in fees}
+    kinds = Counter(
+        (fee.status, accounts[fee.pk].is_overdue, fee.concession > 0, accounts[fee.pk].has_installments) for fee in fees
+    )
+    for kind in (
+        ("Paid", False, False, False), ("Paid", False, True, False), ("Paid", False, False, True),
+        ("Partial", True, False, False), ("Partial", False, False, True), ("Partial", True, True, True),
+        ("Pending", True, False, False), ("Pending", False, False, False),
+    ):
+        assert kinds[kind] >= 3, kind
+    for fee in fees:
+        assert fee.status == accounts[fee.pk].status and fee.net_amount == fee.total_amount - fee.concession
+        assert fee.account.pending >= 0
+        planned = [part.amount for part in fee.installments.all()]
+        assert not planned or sum(planned) == fee.net_amount
+
+
+def test_demo_payments_look_like_recorded_ones(seeded):
+    payments = list(FeePayment.objects.order_by("pk"))
+    assert {payment.payment_mode for payment in payments} == {"Cash", "UPI", "Bank"}
+    assert [payment.payment_date for payment in payments] == sorted(payment.payment_date for payment in payments)
+    assert max(payment.payment_date for payment in payments) <= datetime.date(2026, 12, 20)
+    for payment in payments:
+        payment.full_clean()
+
+
+def test_running_again_adds_no_fee_and_keeps_payments(seeded):
+    def everything():
+        return [list(model.objects.order_by("pk").values_list()) for model in (FeeStructure, StudentFee, FeeInstallment, FeePayment)]
+
+    fee = StudentFee.objects.filter(status="Pending").first()
+    record_payment(fee, amount=Decimal("1.00"), mode="Cash", payment_date=datetime.date(2026, 12, 20), by=seeded)
+    before = everything()
+    call_command("seed_demo")
+    assert everything() == before
+
+
+def test_a_student_who_is_not_demo_data_gets_no_fee(settings, admin):
+    settings.DEMO_MODE = True
+    call_command("seed_demo")
+    student, _ = create_student(
+        roll_number="REAL1", name="Ravi Rao", email="ravi@example.com",
+        course=Course.objects.get(course_name="B.Tech Computer Science"), semester=3, section="A",
+        academic_year="2026-27", admission_year=2025,
+    )
+    call_command("seed_demo")
+    assert not student.fees.exists()

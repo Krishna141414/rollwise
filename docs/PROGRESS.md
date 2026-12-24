@@ -1,6 +1,6 @@
 # Progress
 
-**Phases 0 to 9 are built and checked. Phase 10 is next.**
+**Phases 0 to 9 are done. Phase 10 is checked and fixed, except for the independent check (Reality Checker): not finished.**
 
 Phase 4 had two parts. Both are tested with a real camera and two people, see the camera tests in its log.
 
@@ -11,9 +11,14 @@ Phase 4 had two parts. Both are tested with a real camera and two people, see th
 
 ## Next step
 
-Phase 9 was checked and no bugs were found. Phase 10 in `BUILD_PROMPT.md`, from step 1.
+Phase 10, step 5, the last part. Everything before it is done and committed.
 
-Ponytail: off in Phase 10. Check it after every context reset, because it goes back to full.
+1. Finish the Reality Checker (see "Independent check" in the Phase 10 log) on a separate test database. Try each problem it reports before believing it. Fix the real ones, with a failing test first. No new features.
+2. Run all tests once more. The last full run was 892 passed, on commit `33994b1`. Only this file changed after that.
+3. Update this file, commit, push, and stop any test servers on ports 8100 to 8109.
+4. Give Krishna the STOP 3 report: what was found and fixed, what is open, the slowest pages, the links to look at, the skills table. Then wait for an okay. Phase 11 has not started.
+
+Ponytail stays off for all of this.
 
 ## Decisions
 
@@ -38,7 +43,11 @@ Ponytail: off in Phase 10. Check it after every context reset, because it goes b
 - **Templates:** Django calls a class that it is given. Set `do_not_call_in_templates = True` on it, as `Report` does.
 - **How it works:** the steps are in `core/how_it_works.py`, each with its real file and function. A test looks each one up, so renaming a function there fails the test until the step is changed too. `static/js/walk.js` plays the steps, `walk-face.js` and `walk-paper.js` have the movement for each one, and the names must match the keys in Python.
 - **Guided tour:** the stops are in `core/tour.py`, and `static/js/tour.js` plays them. It exists only with `DEMO_MODE=True` and for the Admin. Never add a page with the camera (`session_live`, `face_register`). A stop whose part isn't on the page is skipped, with a line in the console.
-- **Phase 10:** `runserver` doesn't serve static files with `DEBUG=False`, so checking that mode needs a way to serve them.
+- **DEBUG=False:** `runserver` then serves no static files. `runserver --insecure` does, and is enough for checking on this computer.
+- **New computer:** `setup.bat` does everything once and never overwrites an existing `.env` or database. `run.bat` starts the app and says when setup is missing. Both files need CRLF line ends.
+- **Pages after logging out:** `NothingToGoBackToMiddleware` in `accounts/middleware.py` sends `no-store` for every page of a logged-in user. New views need nothing extra.
+- **A new address** is checked by `core/tests/test_doors.py` by itself: login needed, 403 for a student, GET refused where data changes. It fails until the new address is in one of its lists.
+- **A required list with nothing in it:** `ADD_FIRST` in `core/templatetags/ui.py` says what has to be added first, with a link.
 - **Forms:** Django's own "This field is required." still shows unless a form sets its own text. Add the `PlainErrors` mixin from `core/forms.py` to a new form for short wording.
 - **Phase 4:** `CSRF_COOKIE_HTTPONLY` is on, so `camera.js` can't read the CSRF cookie. It must read the token from the page.
 - **Phase 4:** a student marked Absent when a session closes is stored as Manual, with no confidence score.
@@ -72,6 +81,51 @@ Ponytail: off in Phase 10. Check it after every context reset, because it goes b
 - **Papers, limits:** there is no "answer any five" choice and no PDF of a draft. The requirements don't ask for them.
 
 ## Phase log
+
+### Phase 10: check everything (independent check not finished)
+
+All of it on separate test databases with made-up data. Camera results are the ones from the camera test below.
+
+**First start on another computer**
+
+- `setup.bat` was run in a new clone in a folder with a space in its path: 97 seconds, then `run.bat` opened the login page. A second run kept `.env`, the data and the password. Without Python 3.12, without internet, or with registered faces but no `.env`, it stops with a clear message.
+
+**Every requirement**
+
+- All 165 IDs were tried in a browser, by a script that clicks and reads the pages, with the results looked at. The original document was read again line by line: nothing is missing. Its 16 tables and their columns are all in the database (`password_hash`, `created_date` and `status` of Users have Django's own names).
+
+**Security**
+
+- As a student with other people's ids, and logged out, on every address in the URL config: 403, 404 or the login page each time. Every action that changes data refuses GET and a missing CSRF token. Three deliberate mistakes in copies of the code were caught by the tests.
+- 13 hostile files on each of the 3 uploads: all refused with a message. A very wide Excel file took too long before, and is refused now (at most 100 columns).
+- 16,278 requests with odd values: no crash.
+- Git history (85 commits at that time): no keys, databases, face data, real names or photos.
+- **Fixed:** the Back button showed private pages after logging out. The style guide was open without the Admin login.
+- `pip-audit`: one finding, CVE-2026-137940 in Pillow 13.0.0 (`ImageMath`). There is no fixed version yet, and the app never uses that part.
+- `check --deploy` with `DEBUG=False`: W005, W008 and W021, all about HTTPS, which localhost doesn't have. The 403, 404 and 500 pages look right.
+
+**Every screen**
+
+- 68 pages at 1440 and 390 px, light and dark, all looked at. Also measured at 320, 360, 800, 1024, 1200, 1280 and 1366 px, with an empty database, and with 18 dialogs and 20 forms with errors open.
+- **Fixed:** wide tables were cut off between 992 and 1199 px. Rows of the same student looked the same on phones and tablets. Long titles were cut after one line. On My fees the arrow that opens a row was cut off. In the dark theme the camera had no visible edge. An empty list in a form now says what to add first. The GSAP warning on the Question paper animation is gone.
+- 52 cancels changed nothing in the database. Logging in, recording a payment and approving a paper work with the keyboard only.
+- **2,000 students, slowest pages:** exam results PDF 2.7 s and Excel 1.4 s, pending fees PDF 1.1 s, fee collection PDF 1.0 s. On screen: exam results report 0.32 s, dashboard 0.27 s, grade rules 0.23 s. The live attendance page used one query for each student (341 for a class of 333) and now uses one for all.
+
+**Design and code**
+
+- Impeccable, Design Auditor and the Vercel guidelines, on the real pages in both themes. No contrast, label, id or focus problem on any page. **Fixed:** small links on the dashboard cards are easier to hit, long lines are shorter, a hidden heading on phones is back for screen readers, table headers have a scope, and two clumsy messages have clear words.
+- **Removed:** `fonttools`, two unused imports, one unused style. Every template, script, address and style that is left is in use.
+
+**Independent check (Reality Checker): not finished**
+
+- It was started on its own test copy and has not reported yet. Nothing in this log comes from it.
+
+**Not fixed, with the reason**
+
+- HTTPS, HSTS and a Content-Security-Policy: they belong to a real server, and this runs on localhost.
+- Very long names are cut after two lines in the title at 320 to 390 px. The full name is on the page.
+- Impeccable says the title sizes on phones are close together (18 and 22 px). `DESIGN_SYSTEM.md` sets them.
+- The Vercel guidelines want Title Case on buttons and a warning before leaving a changed form. We use sentence case, and the warning would be a new feature.
 
 ### Phase 9: How it works and the guided tour
 
@@ -473,14 +527,14 @@ Tick an ID only after seeing it work. The number in brackets is the phase.
 
 ### Access and Security Rules
 
-- [ ] **R-SEC-1** Admin can manage academic, fee, attendance and examination records. (1, 4, 10)
-- [ ] **R-SEC-2** Students can view only their own records. (1, 4, 10)
-- [ ] **R-SEC-3** Students cannot modify attendance, fee payments or examination marks. (1, 4, 10)
-- [ ] **R-SEC-4** Only authorized Admin users can start recognition sessions or generate question papers. (1, 4, 10)
-- [ ] **R-SEC-5** Protect facial embeddings and restrict biometric access. (1, 4, 10)
-- [ ] **R-SEC-6** Obtain consent for facial enrollment and provide a non-biometric attendance alternative. (1, 4, 10)
-- [ ] **R-SEC-7** Use secure password hashing, input validation and role-based permissions. (1, 4, 10)
-- [ ] **R-SEC-8** Maintain basic audit records for manual attendance corrections and important administrative changes. (1, 4, 10)
+- [x] **R-SEC-1** Admin can manage academic, fee, attendance and examination records. (1, 4, 10)
+- [x] **R-SEC-2** Students can view only their own records. (1, 4, 10)
+- [x] **R-SEC-3** Students cannot modify attendance, fee payments or examination marks. (1, 4, 10)
+- [x] **R-SEC-4** Only authorized Admin users can start recognition sessions or generate question papers. (1, 4, 10)
+- [x] **R-SEC-5** Protect facial embeddings and restrict biometric access. (1, 4, 10)
+- [x] **R-SEC-6** Obtain consent for facial enrollment and provide a non-biometric attendance alternative. (1, 4, 10)
+- [x] **R-SEC-7** Use secure password hashing, input validation and role-based permissions. (1, 4, 10)
+- [x] **R-SEC-8** Maintain basic audit records for manual attendance corrections and important administrative changes. (1, 4, 10)
 - [x] **X-1** Create the Admin with `createsuperuser`. No hardcoded password (1)
 - [x] **X-2** Record Cash, UPI and Bank payments by hand. No payment gateway (5)
 - [x] **X-3** Use a rule-based random algorithm for papers, not a trained model (6)

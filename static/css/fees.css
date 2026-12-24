@@ -130,9 +130,12 @@
   .part-row { grid-template-columns: 1rem minmax(0, 1fr) minmax(0, 1.3fr) 2.75rem; column-gap: var(--space-2); }
 }
 
-@media (max-width: 359.98px) {
+@media (max-width: 479.98px) {
   .receipt-link, .table .day { white-space: normal; } /* a receipt number breaks at its hyphen */
   .receipt-link .bi { display: none; }
+}
+
+@media (max-width: 359.98px) {
   .part-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 2.75rem; }
   .part-number { display: none; }
   .part-row .form-control { padding-inline: var(--space-2); }

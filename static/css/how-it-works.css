@@ -227,6 +227,7 @@
 .line-key-wrong { border-color: var(--bad); border-block-start-style: dashed; }
 .accuracy-chart { position: relative; height: 20rem; }
 .accuracy .table-frame { font-size: var(--size-label); }
+.accuracy .table-frame .table > :not(caption) > * > * { padding-inline: var(--space-2); }
 .accuracy .is-ours > * { background: var(--brand-tint); font-weight: 600; }
 .accuracy-source { color: var(--muted); font-size: var(--size-label); }
 .accuracy .figures strong { font-size: 1.75rem; }

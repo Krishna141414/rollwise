@@ -29,6 +29,7 @@
   aspect-ratio: var(--picture-shape, 16 / 9); /* the script sets the shape of the real picture */
   width: 100%;
   max-height: max(20rem, calc(100dvh - 22.5rem));
+  border: 1px solid var(--line); /* in the dark theme the camera has the colour of the page */
   border-radius: var(--radius-card);
   background: var(--camera);
   overflow: hidden;

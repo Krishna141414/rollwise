@@ -1,6 +1,6 @@
 # Progress
 
-**Phases 0 to 5 are built. The rest of the Phase 4 camera test is still open, see below.**
+**Phases 0 to 6 are built. The rest of the Phase 4 camera test is still open, see below.**
 
 Phase 4 had two parts. Part A passed a first test with a real camera, with one person.
 
@@ -11,11 +11,11 @@ Phase 4 had two parts. Part A passed a first test with a real camera, with one p
 
 ## Next step
 
-Krishna checks Phase 5 (fees). After that, Phase 6 (question bank and paper generator) in `BUILD_PROMPT.md`, from step 1.
+Krishna checks Phase 6 (question bank and question papers). After that, Phase 7 in `BUILD_PROMPT.md`, from step 1.
 
 **Still open before submission, by camera:** a second person, the photo trick with a real person, group mode, and an unregistered person.
 
-Ponytail in Phase 6: full for backend, off for screens. Check it again after every context reset, because it goes back to full.
+Ponytail in Phase 7: full for backend, off for screens. Check it again after every context reset, because it goes back to full.
 
 ## Decisions
 
@@ -52,7 +52,7 @@ Ponytail in Phase 6: full for backend, off for screens. Check it again after eve
 
 - **Attendance percentages:** `attendance/summaries.py` has them all. Only closed sessions count, and only for students with a mark in them. The percentage is cut to one decimal and never rounded up, so 74.96 can't look like 75. Phase 8 should use these functions for its charts and reports.
 - **Demo sessions:** they have fixed dates, 9 November to 18 December 2026. `seed_demo` needs an Admin first, otherwise it skips them and says so.
-- **Backups:** `private/backups/` has the database before the demo sessions (`db-2026-12-24-before-demo-sessions.sqlite3`) and before the demo fees (`db-2026-12-24-before-demo-fees.sqlite3`). They are not in git.
+- **Backups:** `private/backups/` has the database before the demo sessions (`db-2026-12-24-before-demo-sessions.sqlite3`) before the demo fees (`db-2026-12-24-before-demo-fees.sqlite3`) and before the demo questions (`db-2026-12-24-before-demo-questions.sqlite3`). They are not in git.
 - **Money:** `core/money.py` has `rupees()` (Indian grouping, refuses a float) and the template filter is `rupees`. Add amounts up in Python, because SQLite adds decimals as floats.
 - **Fees:** every rule is in `fees/services.py`. Pages, reports and `seed_demo` must go through it. `describe_fee` gives paid, pending, status, instalments and overdue for one fee. Phase 8 (FEE-11) should use it.
 - **Fees:** Paid, Partial and Pending are stored. Overdue is not, because it changes with the date, so it is shown beside the status.
@@ -60,7 +60,22 @@ Ponytail in Phase 6: full for backend, off for screens. Check it again after eve
 - **PDF:** `core/pdf.py` has the fonts, colours and mark for Phases 6 to 8. `fees/receipt.py` is the example. The font has the ₹ sign but no Indian-script letters.
 - **Demo fees:** fixed dates, 12 November 2026 to 28 February 2027. A fee that is pending now becomes overdue after its date.
 
+- **Forms:** `{% button %}` stops with an error when it gets an empty `href`, so a Cancel link can't turn into a submit button. A variable from `{% url … as x %}` exists only inside its own block. `core/tests/test_cancel.py` opens every page with a form. A new page with an id in its address must be added to its `records`.
+- **Rows that can be added and removed:** `static/js/rows.js`, used for instalments and paper sections.
+- **Papers:** every rule is in `papers/services.py`, and the random choice is in `papers/paper_generator.py`. An approved paper is shown and printed from its own copy (`approved_copy`), never from the question bank.
+- **Papers, limits:** the PDF font can't print some signs, for example ⋈ ≤ ≥ ≠ ∈ √. The question form refuses them and says which one. A maths font would solve it. There is no "answer any five" choice, no PDF of a draft and no way to delete a draft. The requirements don't ask for them.
+
 ## Phase log
+
+### Phase 6: question bank and question papers
+
+- **First, a bug:** Cancel sent the form on the pay, terms, assign, structure, student and session pages. The tests failed first. In the browser, Cancel is now a link on all of them and sends nothing.
+- **Built:** question bank with filters, coverage map, paper form in four steps with live totals, generator from `ARCHITECTURE.md` section 5, preview, regenerate, approval, PDF and the list of past papers. Extras E-7, E-8 and E-9.
+- **Locked after approval:** the wording of a question was changed after approval, and the page and the PDF stayed the same (same SHA-256). Thirteen deliberate mistakes in the rules were each caught by a test.
+- **PDFs opened and looked at:** 36 questions on 3 pages with CO and BL, and one without tags that has a question over 3 pages. This found two faults, both fixed with a test: the column names were printed twice when a section started a page, and a section heading could stay alone at the foot of a page.
+- **Browser, on a separate database:** 9 pages at 1440, 1024, 820, 390 and 320 px, light and dark at 1440 and 390. No sideways scrolling and no console errors. Also without scripts, with reduced motion and with the keyboard. A student gets 403 on all of them. Lowest contrast on the coverage map 5.94:1.
+- **Demo data:** 126 questions for CS301 and CS302, with one gap (CS301, unit 5, Hard). In a comparison before and after, only the questions and the migration record were new.
+- **Tests:** 596 passed (attendance 241, students, academics and accounts 115, core 69, fees and papers 171).
 
 ### Phase 5: fees
 
@@ -260,31 +275,31 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 
 ### Question Bank Management
 
-- [ ] **QB-1** Add Questions for Subjects. (6)
-- [ ] **QB-2** Specify Unit Number. (6)
-- [ ] **QB-3** Specify Question Type (Short / Long). (6)
-- [ ] **QB-4** Specify Difficulty (Easy / Medium / Hard). (6)
-- [ ] **QB-5** Specify Marks. (6)
-- [ ] **QB-6** View / Search Questions. (6)
-- [ ] **QB-7** Update / Delete Questions. (6)
-- [ ] **QB-8** Activate / Deactivate Questions. (6)
+- [x] **QB-1** Add Questions for Subjects. (6)
+- [x] **QB-2** Specify Unit Number. (6)
+- [x] **QB-3** Specify Question Type (Short / Long). (6)
+- [x] **QB-4** Specify Difficulty (Easy / Medium / Hard). (6)
+- [x] **QB-5** Specify Marks. (6)
+- [x] **QB-6** View / Search Questions. (6)
+- [x] **QB-7** Update / Delete Questions. (6)
+- [x] **QB-8** Activate / Deactivate Questions. (6)
 
 ### Dynamic Question Paper Generation
 
-- [ ] **QP-1** Select Course, Semester and Subject. (6)
-- [ ] **QP-2** Enter Examination Name and Duration. (6)
-- [ ] **QP-3** Configure Total Marks. (6)
-- [ ] **QP-4** Configure Number of Questions and Marks per Section. (6)
-- [ ] **QP-5** Select Required Syllabus Units. (6)
-- [ ] **QP-6** Configure Difficulty Distribution. (6)
-- [ ] **QP-7** Generate Questions Randomly from Question Bank. (6)
-- [ ] **QP-8** Prevent Duplicate Questions in the Same Paper. (6)
-- [ ] **QP-9** Validate Total Marks and Question Availability. (6)
-- [ ] **QP-10** Preview Generated Question Paper. (6)
-- [ ] **QP-11** Regenerate Question Paper if Required. (6)
-- [ ] **QP-12** Approve Generated Question Paper. (6)
-- [ ] **QP-13** Download Question Paper as PDF. (6)
-- [ ] **QP-14** View Previously Generated Papers. (6)
+- [x] **QP-1** Select Course, Semester and Subject. (6)
+- [x] **QP-2** Enter Examination Name and Duration. (6)
+- [x] **QP-3** Configure Total Marks. (6)
+- [x] **QP-4** Configure Number of Questions and Marks per Section. (6)
+- [x] **QP-5** Select Required Syllabus Units. (6)
+- [x] **QP-6** Configure Difficulty Distribution. (6)
+- [x] **QP-7** Generate Questions Randomly from Question Bank. (6)
+- [x] **QP-8** Prevent Duplicate Questions in the Same Paper. (6)
+- [x] **QP-9** Validate Total Marks and Question Availability. (6)
+- [x] **QP-10** Preview Generated Question Paper. (6)
+- [x] **QP-11** Regenerate Question Paper if Required. (6)
+- [x] **QP-12** Approve Generated Question Paper. (6)
+- [x] **QP-13** Download Question Paper as PDF. (6)
+- [x] **QP-14** View Previously Generated Papers. (6)
 
 ### Examination Result Management
 
@@ -382,13 +397,13 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 
 ### Dynamic Question Paper Generation
 
-- [ ] **R-QP-1** Admin selects the subject and examination pattern. (6)
-- [ ] **R-QP-2** System retrieves eligible questions from the question bank. (6)
-- [ ] **R-QP-3** Questions are filtered by unit, type, difficulty and marks. (6)
-- [ ] **R-QP-4** The randomized algorithm selects questions without duplication. (6)
-- [ ] **R-QP-5** System validates question count, marks and configured distribution. (6)
-- [ ] **R-QP-6** Admin previews and approves the paper. (6)
-- [ ] **R-QP-7** Approved paper is exported as PDF. (6)
+- [x] **R-QP-1** Admin selects the subject and examination pattern. (6)
+- [x] **R-QP-2** System retrieves eligible questions from the question bank. (6)
+- [x] **R-QP-3** Questions are filtered by unit, type, difficulty and marks. (6)
+- [x] **R-QP-4** The randomized algorithm selects questions without duplication. (6)
+- [x] **R-QP-5** System validates question count, marks and configured distribution. (6)
+- [x] **R-QP-6** Admin previews and approves the paper. (6)
+- [x] **R-QP-7** Approved paper is exported as PDF. (6)
 
 ### Examination Grade Calculation
 
@@ -410,8 +425,8 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 - [ ] **R-SEC-8** Maintain basic audit records for manual attendance corrections and important administrative changes. (1, 4, 10)
 - [x] **X-1** Create the Admin with `createsuperuser`. No hardcoded password (1)
 - [x] **X-2** Record Cash, UPI and Bank payments by hand. No payment gateway (5)
-- [ ] **X-3** Use a rule-based random algorithm for papers, not a trained model (6)
-- [ ] **X-4** Show an error message when the question bank has too few matching questions (6)
+- [x] **X-3** Use a rule-based random algorithm for papers, not a trained model (6)
+- [x] **X-4** Show an error message when the question bank has too few matching questions (6)
 - [ ] **X-5** Basic charts with Chart.js (8)
 
 ### Excel uploads
@@ -429,6 +444,6 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 - [x] **E-4** Dark mode (2)
 - [x] **E-5** Face accuracy report: wrong matches against missed matches on a public dataset, and why our threshold was chosen (4)
 - [x] **E-6** "Classes needed" calculator: how many classes in a row bring a student back to the limit (4)
-- [ ] **E-7** Course outcome (CO) and Bloom's level on each question, printed on the paper (6)
-- [ ] **E-8** Skip questions used in recent approved papers (6)
-- [ ] **E-9** Question bank coverage map: unit by difficulty (6)
+- [x] **E-7** Course outcome (CO) and Bloom's level on each question, printed on the paper (6)
+- [x] **E-8** Skip questions used in recent approved papers (6)
+- [x] **E-9** Question bank coverage map: unit by difficulty (6)

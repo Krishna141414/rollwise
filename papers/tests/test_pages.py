@@ -339,3 +339,8 @@ def test_an_approved_paper_is_never_deleted(office, bank, make_draft, approve):
     assert delete not in office.get(reverse("paper_detail", args=[paper.pk])).content.decode()
     assert "already approved" in text_of(office.post(delete, follow=True))
     assert QuestionPaper.objects.get().items.count() == 6
+
+
+def test_the_map_opens_in_a_new_college_without_subjects(client, admin):
+    client.force_login(admin)
+    assert client.get(reverse("question_map")).status_code == 200

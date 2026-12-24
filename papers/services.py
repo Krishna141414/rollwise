@@ -38,13 +38,19 @@ def recent_papers(subject: Subject, count: int) -> list[int]:
     return list(papers.values_list("pk", flat=True)[:count])
 
 
-def pick_questions(paper: QuestionPaper, rng: random.Random | None = None) -> list[tuple[str, Question]]:
+def questions_to_pick_from(paper: QuestionPaper) -> tuple[list[Question], set[int]]:
+    """The active questions of the chosen units, and the ids of those that recent papers used."""
     pattern = paper.pattern_json
     recent = QuestionPaperItem.objects.filter(
         question_paper__in=recent_papers(paper.subject, pattern["skip_recent_papers"])
     )
     fitting = Question.objects.filter(subject=paper.subject, status=Status.ACTIVE, unit_number__in=pattern["units"])
-    questions, used = list(fitting), set(recent.values_list("question_id", flat=True))
+    return list(fitting), set(recent.values_list("question_id", flat=True))
+
+
+def pick_questions(paper: QuestionPaper, rng: random.Random | None = None) -> list[tuple[str, Question]]:
+    pattern = paper.pattern_json
+    questions, used = questions_to_pick_from(paper)
 
     def pick(questions: Iterable[Question]):
         return generate_balanced(

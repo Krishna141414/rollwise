@@ -67,7 +67,7 @@ class CoverageMapView(AdminRequiredMixin, TemplateView):
             ).first()
         subject = chosen["subject"]
         if not subject:
-            return super().get_context_data(**kwargs)
+            return super().get_context_data(subject_query="", **kwargs)
         filters = MapFilterForm(chosen | {"subject": subject.pk})
         fill_in = {"subject": subject.pk, **{name: chosen[name] for name in ("question_type", "marks") if name in chosen}}
         rows = coverage_map(Question.objects.filter(**chosen))

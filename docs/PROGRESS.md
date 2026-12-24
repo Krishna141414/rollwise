@@ -1,6 +1,6 @@
 # Progress
 
-**Phases 0 to 7 are built. The rest of the Phase 4 camera test is still open, see below.**
+**Phases 0 to 8 are built. The rest of the Phase 4 camera test is still open, see below.**
 
 Phase 4 had two parts. Part A passed a first test with a real camera, with one person.
 
@@ -11,11 +11,11 @@ Phase 4 had two parts. Part A passed a first test with a real camera, with one p
 
 ## Next step
 
-Krishna checks Phase 7 (results and feedback). After that, Phase 8 in `BUILD_PROMPT.md` (dashboards, charts and reports), from step 1.
+Krishna checks Phase 8 (dashboards, reports and the audit log). After that, Phase 9 in `BUILD_PROMPT.md` (showcase), from step 1.
 
 **Still open before submission, by camera:** a second person, the photo trick with a real person, group mode, and an unregistered person.
 
-Ponytail in Phase 8: full for backend, off for screens and charts. Check it again after every context reset, because it goes back to full.
+Ponytail in Phase 9: off for screens and animations, full for backend. Check it again after every context reset, because it goes back to full.
 
 ## Decisions
 
@@ -34,7 +34,10 @@ Ponytail in Phase 8: full for backend, off for screens and charts. Check it agai
 - **All screens:** the sidebar shows a page without a link until its URL name exists. The names are in `core/navigation.py`: `student_list`, `academics`, `attendance`, `fees`, `question_bank`, `paper_list`, `results`, `feedback`, `reports`, `how_it_works`, `my_attendance`, `my_fees`, `my_results`, `my_feedback`, `profile`. Remove the `NoReverseMatch` fallback after Phase 9.
 - **Tables:** give a column the class `col-more` to move it behind a button on phones.
 - **Forms:** `ui.js` blocks a second click on every POST form until the next page loads. A POST that answers with a file download never loads a page, so its button would stay busy. Use a link for downloads, or handle that case.
-- **Phase 8:** the count-up effect for dashboard numbers is not built yet. The two dashboards only have an empty state.
+- **Reports:** a new report is one `Report` class (`core/reports.py`) with its filters, columns and `load()`, plus one line in `core/urls.py`. The screen, Excel and PDF come from that.
+- **Audit log:** a new detail in `record_audit` needs a label in `core/audit_log.py`. Without one it stays hidden, and a test fails.
+- **Large numbers of rows:** SQLite takes 32,766 values in one query, so lists for the whole college use a subquery and never a list of ids (`every_account` in `fees/services.py`).
+- **Templates:** Django calls a class that it is given. Set `do_not_call_in_templates = True` on it, as `Report` does.
 - **Phase 9:** the face accuracy page must show the class test beside the LFW numbers, because LFW alone makes 0.45 look safe. Its numbers are only in this file so far, not in `docs/evaluation/face_accuracy.json`, so the page needs either a command that repeats the test or a line that says where the numbers come from.
 - **Phase 10:** `runserver` doesn't serve static files with `DEBUG=False`, so checking that mode needs a way to serve them.
 - **Forms:** Django's own "This field is required." still shows unless a form sets its own text. Add the `PlainErrors` mixin from `core/forms.py` to a new form for short wording.
@@ -57,7 +60,7 @@ Ponytail in Phase 8: full for backend, off for screens and charts. Check it agai
 - **Demo sessions:** they have fixed dates, 9 November to 18 December 2026. `seed_demo` needs an Admin first, otherwise it skips them and says so.
 - **Backups:** `private/backups/` has the database before the demo sessions (`db-2026-12-24-before-demo-sessions.sqlite3`), before the demo fees (`db-2026-12-24-before-demo-fees.sqlite3`), before the demo questions (`db-2026-12-24-before-demo-questions.sqlite3`) and before the demo results (`db-2026-12-24-before-demo-results.sqlite3`). They are not in git.
 - **Money:** `core/money.py` has `rupees()` (Indian grouping, refuses a float) and the template filter is `rupees`. Add amounts up in Python, because SQLite adds decimals as floats.
-- **Fees:** every rule is in `fees/services.py`. Pages, reports and `seed_demo` must go through it. `describe_fee` gives paid, pending, status, instalments and overdue for one fee. Phase 8 (FEE-11) should use it.
+- **Fees:** every rule is in `fees/services.py`. Pages, reports and `seed_demo` must go through it. `describe_fee` gives paid, pending, status, instalments and overdue for one fee. `every_account` does the same for many fees, and `add_up` adds them.
 - **Fees:** Paid, Partial and Pending are stored. Overdue is not, because it changes with the date, so it is shown beside the status.
 - **Fees:** a recorded payment can't be changed or cancelled in the app. The requirements don't ask for it.
 - **PDF:** `core/pdf.py` has the fonts, colours and mark for Phases 6 to 8. `fees/receipt.py` is the example. The font has the ₹ sign but no Indian-script letters.
@@ -70,6 +73,20 @@ Ponytail in Phase 8: full for backend, off for screens and charts. Check it agai
 - **Papers, limits:** there is no "answer any five" choice and no PDF of a draft. The requirements don't ask for them.
 
 ## Phase log
+
+### Phase 8: dashboards and reports
+
+- Both dashboards, four reports (attendance, fee collection, pending fees, exam results) on screen, as Excel and as PDF, and a read-only audit log under Reports.
+- The tests for the numbers came first. Every dashboard and report figure is compared with a direct SQL query. 14 deliberate mistakes were put into copies of the code. 11 were caught at once. The other 3 (the overdue filter, a payment on the last day of a period, one query for each audit row) got new tests and are caught now.
+- 807 tests pass.
+- "Today" is the date in India. Without a session today, the card says so and shows the last day that had one.
+- What is counted: attendance counts one mark for each student in each session, pass and fail count subject results. Both cards say so.
+- Pass and fail: our green and red are too close for people who are colour-blind (the `dataviz` check gives 6.1 in light and 3.0 in dark, and 8 is the target). So Fail is striped, has its number beside it, and there is a table under each chart.
+- The attendance report leaves out students without a class in the chosen period, and inactive students. The two fee reports include inactive students, because their money still counts.
+- A wrong filter shows no report at all, and a download without rows leads back to the page with the reason.
+- The audit log hides the match score and who a new face looked like, because both come from comparing faces.
+- Speed with 2,000 students, 240,000 attendance marks and 4,000 fees in a separate database: dashboard 0.9 s, attendance report 0.7 s, the other reports 0.1 to 0.3 s, audit log under 0.1 s. Downloads of all rows take 0.5 to 2.6 s. The number of queries is the same as with 60 students.
+- Checked in a browser at 1440, 820, 390 and 320 px, light and dark, by keyboard, without JavaScript and with reduced motion. Every report was opened as a PDF and as an Excel file.
 
 ### Phase 7: results and feedback
 
@@ -243,7 +260,7 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 ### Authentication
 
 - [x] **AUTH-1** Admin Login (username, password). (1)
-- [ ] **AUTH-2** Admin Dashboard. (8)
+- [x] **AUTH-2** Admin Dashboard. (8)
 - [x] **AUTH-3** Change Password. (1)
 - [x] **AUTH-4** Logout. (1)
 
@@ -280,7 +297,7 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 - [x] **FACE-12** View Daily and Subject-wise Attendance. (4)
 - [x] **FACE-13** Calculate Attendance Percentage. (4)
 - [x] **FACE-14** View Students with Low Attendance. (4)
-- [ ] **FACE-15** Generate Attendance Reports. (8)
+- [x] **FACE-15** Generate Attendance Reports. (8)
 
 ### Fee Management
 
@@ -294,7 +311,7 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 - [x] **FEE-8** Automatically Calculate Pending Fees. (5)
 - [x] **FEE-9** Generate Payment Receipt (PDF). (5)
 - [x] **FEE-10** View Paid / Partially Paid / Pending Fees. (5)
-- [ ] **FEE-11** Generate Fee Collection and Pending Fee Reports. (8)
+- [x] **FEE-11** Generate Fee Collection and Pending Fee Reports. (8)
 
 ### Question Bank Management
 
@@ -335,7 +352,7 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 - [x] **RES-7** Calculate Earned Academic Credits. (7)
 - [x] **RES-8** Determine Pass / Fail Status. (7)
 - [x] **RES-9** View Student-wise and Semester-wise Results. (7)
-- [ ] **RES-10** Generate Examination Reports. (8)
+- [x] **RES-10** Generate Examination Reports. (8)
 
 ### Feedback Management
 
@@ -345,20 +362,20 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 
 ### Dashboard and Reports
 
-- [ ] **DASH-1** Total Students. (8)
-- [ ] **DASH-2** Total Departments and Courses. (8)
-- [ ] **DASH-3** Daily Attendance Summary. (8)
-- [ ] **DASH-4** Low Attendance Students. (8)
-- [ ] **DASH-5** Total Fee Collection. (8)
-- [ ] **DASH-6** Pending Fee Amount. (8)
-- [ ] **DASH-7** Pass / Fail Statistics. (8)
-- [ ] **DASH-8** Generated Question Paper Count. (8)
-- [ ] **DASH-9** Average College Rating. (8)
+- [x] **DASH-1** Total Students. (8)
+- [x] **DASH-2** Total Departments and Courses. (8)
+- [x] **DASH-3** Daily Attendance Summary. (8)
+- [x] **DASH-4** Low Attendance Students. (8)
+- [x] **DASH-5** Total Fee Collection. (8)
+- [x] **DASH-6** Pending Fee Amount. (8)
+- [x] **DASH-7** Pass / Fail Statistics. (8)
+- [x] **DASH-8** Generated Question Paper Count. (8)
+- [x] **DASH-9** Average College Rating. (8)
 
 ### Authentication and Profile
 
 - [x] **S-PRO-1** Login using Credentials Created by Admin. (1)
-- [ ] **S-PRO-2** View Student Dashboard. (8)
+- [x] **S-PRO-2** View Student Dashboard. (8)
 - [x] **S-PRO-3** View Personal and Academic Profile. (3)
 - [x] **S-PRO-4** Update Permitted Contact Details. (3)
 - [x] **S-PRO-5** Change Password. (1)
@@ -450,7 +467,7 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 - [x] **X-2** Record Cash, UPI and Bank payments by hand. No payment gateway (5)
 - [x] **X-3** Use a rule-based random algorithm for papers, not a trained model (6)
 - [x] **X-4** Show an error message when the question bank has too few matching questions (6)
-- [ ] **X-5** Basic charts with Chart.js (8)
+- [x] **X-5** Basic charts with Chart.js (8)
 
 ### Excel uploads
 

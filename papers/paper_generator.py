@@ -1,8 +1,10 @@
 import random
-from collections import defaultdict
+from collections import Counter, defaultdict
 from functools import lru_cache
 
 LEVELS = ("Easy", "Medium", "Hard")
+# How many valid papers are compared to find one that shares the marks well over the units.
+TRIES = 200
 
 
 class PatternError(ValueError):
@@ -19,6 +21,26 @@ def difficulty_targets(total, percent):
     for l in by_remainder[: total - sum(out.values())]:
         out[l] += 1
     return out
+
+
+def splits(need, easy, medium, hard):
+    """Every way to fill one pool with e/m/h questions."""
+    return [
+        (e, m, need - e - m)
+        for e in range(min(need, easy) + 1)
+        for m in range(min(need - e, medium) + 1)
+        if need - e - m <= hard
+    ]
+
+
+@lru_cache(maxsize=10_000)
+def ways(sizes, e, m, h):
+    """How many valid ways exist to fill these pools with exactly e/m/h questions."""
+    if min(e, m, h) < 0:
+        return 0
+    if not sizes:
+        return int((e, m, h) == (0, 0, 0))
+    return sum(ways(sizes[1:], e - a, m - b, h - c) for a, b, c in splits(*sizes[0]))
 
 
 def generate(questions, sections, percent, total_marks, rng=None):
@@ -48,25 +70,11 @@ def generate(questions, sections, percent, total_marks, rng=None):
     target = difficulty_targets(sum(need.values()), percent)
     keys = list(need)
 
-    def splits(key):
-        cap = {l: len(pools[key][l]) for l in LEVELS}
-        for e in range(min(need[key], cap["Easy"]) + 1):
-            for m in range(min(need[key] - e, cap["Medium"]) + 1):
-                h = need[key] - e - m
-                if h <= cap["Hard"]:
-                    yield e, m, h
-
-    @lru_cache(maxsize=None)
-    def ways(i, e, m, h):
-        """How many valid ways exist to fill pools i.. with exactly e/m/h left."""
-        if min(e, m, h) < 0:
-            return 0
-        if i == len(keys):
-            return int((e, m, h) == (0, 0, 0))
-        return sum(ways(i + 1, e - a, m - b, h - c) for a, b, c in splits(keys[i]))
+    # What each pool needs and has. The counting only depends on this, so its answers can be kept.
+    sizes = tuple((need[key], *(len(pools[key][l]) for l in LEVELS)) for key in keys)
 
     left = tuple(target[l] for l in LEVELS)
-    if not ways(0, *left):
+    if not ways(sizes, *left):
         raise PatternError(
             "The question bank cannot match this difficulty mix "
             f"({target['Easy']} Easy, {target['Medium']} Medium, {target['Hard']} Hard). "
@@ -74,8 +82,8 @@ def generate(questions, sections, percent, total_marks, rng=None):
 
     picked = {}
     for i, key in enumerate(keys):
-        options = list(splits(key))
-        weights = [ways(i + 1, *(x - y for x, y in zip(left, o))) for o in options]
+        options = splits(*sizes[i])
+        weights = [ways(sizes[i + 1:], *(x - y for x, y in zip(left, o))) for o in options]
         choice = rng.choices(options, weights=weights)[0]
         left = tuple(x - y for x, y in zip(left, choice))
         chosen = []
@@ -86,3 +94,18 @@ def generate(questions, sections, percent, total_marks, rng=None):
 
     return [(s["name"], picked[(s["type"], s["marks_each"])].pop())
             for s in sections for _ in range(s["count"])]
+
+
+def generate_balanced(questions, sections, percent, total_marks, units, rng=None):
+    """The best of many papers from generate(). It chooses only among valid ones, so every rule there still holds."""
+    questions, rng = list(questions), rng or random.SystemRandom()
+    papers = (generate(questions, sections, percent, total_marks, rng) for _ in range(TRIES))
+    return min(papers, key=lambda paper: balance(paper, units))
+
+
+def balance(paper, units):
+    """Lower is better: first the fewest chosen units left out, then the most equal marks."""
+    marks = Counter()
+    for _, question in paper:
+        marks[question.unit_number] += question.marks
+    return len(set(units) - set(marks)), sum(total ** 2 for total in marks.values())

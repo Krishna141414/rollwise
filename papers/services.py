@@ -18,10 +18,11 @@ from core.models import AuditLog, Status
 from core.services import record_audit
 
 from .models import Question, QuestionPaper, QuestionPaperItem
-from .paper_generator import LEVELS, PatternError, difficulty_targets, generate
+from .paper_generator import LEVELS, PatternError, difficulty_targets, generate_balanced
 from .paper_pdf import build_paper
 
 APPROVED = QuestionPaper.State.APPROVED
+ALREADY_APPROVED = "This paper is already approved, so it can't be changed or deleted."
 
 
 class PaperError(Exception):
@@ -46,7 +47,9 @@ def pick_questions(paper: QuestionPaper, rng: random.Random | None = None) -> li
     questions, used = list(fitting), set(recent.values_list("question_id", flat=True))
 
     def pick(questions: Iterable[Question]):
-        return generate(questions, pattern["sections"], pattern["difficulty"], paper.total_marks, rng)
+        return generate_balanced(
+            questions, pattern["sections"], pattern["difficulty"], paper.total_marks, pattern["units"], rng
+        )
 
     try:
         return pick(question for question in questions if question.pk not in used)

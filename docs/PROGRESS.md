@@ -1,6 +1,6 @@
 # Progress
 
-**Phases 0 to 6 are built. The rest of the Phase 4 camera test is still open, see below.**
+**Phases 0 to 7 are built. The rest of the Phase 4 camera test is still open, see below.**
 
 Phase 4 had two parts. Part A passed a first test with a real camera, with one person.
 
@@ -11,11 +11,11 @@ Phase 4 had two parts. Part A passed a first test with a real camera, with one p
 
 ## Next step
 
-Krishna checks Phase 6 (question bank and question papers). After that, Phase 7 in `BUILD_PROMPT.md`, from step 1.
+Krishna checks Phase 7 (results and feedback). After that, Phase 8 in `BUILD_PROMPT.md` (dashboards, charts and reports), from step 1.
 
 **Still open before submission, by camera:** a second person, the photo trick with a real person, group mode, and an unregistered person.
 
-Ponytail in Phase 7: full for backend, off for screens. Check it again after every context reset, because it goes back to full.
+Ponytail in Phase 8: full for backend, off for screens and charts. Check it again after every context reset, because it goes back to full.
 
 ## Decisions
 
@@ -46,13 +46,16 @@ Ponytail in Phase 7: full for backend, off for screens. Check it again after eve
 - **Camera pages:** `static/js/camera.js` opens the camera and sends the pictures, `face-scan.js` draws the brackets, and `live.js` and `register.js` are one page each. Playwright's own small browser has no camera, so tests need a pretend one or an installed Chrome with a fake device.
 - **Phases 4 and 7, Excel:** subclass `ExcelImport` (`core/excel.py`) for the columns and row checks, and `ExcelImportView` and `TemplateDownloadView` (`core/import_views.py`) for the pages. `students/excel_import.py` is the example. `unique` names the columns that must be unique together, with the message for each, for example roll number, subject and semester for results. `attendance/excel_import.py` is the example for several columns. List Roll Number and Subject Code in `code_columns`.
 - **Phases 4 to 7:** `AcademicYearField`, `current_academic_year`, `grouped_courses` and `semester_choices` are in `academics/forms.py`.
-- **Phase 7:** the subject form lets the Admin lower the maximum marks. Once results exist, it must refuse a value below marks already given.
+- **Results:** every rule is in `results/services.py`. Pages, the Excel upload, `seed_demo` and the Phase 8 reports must go through it. `summarise` gives passed, credits and failed codes. A percentage is cut to two decimals and never rounded up.
+- **Results:** the subject form refuses maximum marks below marks already given. After a change of maximum marks, pass marks or credits, saved results keep the old values until the Admin saves the grade rules page, which shows first what changes. The form says so.
+- **Results, not built:** adding one result by hand (only by upload), and a grade point average. The requirements don't ask for them.
+- **Feedback:** use `rating_summary()` in `feedback/services.py` for the average on the Phase 8 dashboard. It counts only the latest rating of each student.
 - **Phase 8:** audit rows are written but have no page yet. It belongs to Reports.
 - **Passwords:** temporary passwords use a lighter hash (20,000 rounds), because the full one takes 0.3 seconds each and an import can have 2,000 students. Django stores the student's own password with the full strength.
 
 - **Attendance percentages:** `attendance/summaries.py` has them all. Only closed sessions count, and only for students with a mark in them. The percentage is cut to one decimal and never rounded up, so 74.96 can't look like 75. Phase 8 should use these functions for its charts and reports.
 - **Demo sessions:** they have fixed dates, 9 November to 18 December 2026. `seed_demo` needs an Admin first, otherwise it skips them and says so.
-- **Backups:** `private/backups/` has the database before the demo sessions (`db-2026-12-24-before-demo-sessions.sqlite3`) before the demo fees (`db-2026-12-24-before-demo-fees.sqlite3`) and before the demo questions (`db-2026-12-24-before-demo-questions.sqlite3`). They are not in git.
+- **Backups:** `private/backups/` has the database before the demo sessions (`db-2026-12-24-before-demo-sessions.sqlite3`), before the demo fees (`db-2026-12-24-before-demo-fees.sqlite3`), before the demo questions (`db-2026-12-24-before-demo-questions.sqlite3`) and before the demo results (`db-2026-12-24-before-demo-results.sqlite3`). They are not in git.
 - **Money:** `core/money.py` has `rupees()` (Indian grouping, refuses a float) and the template filter is `rupees`. Add amounts up in Python, because SQLite adds decimals as floats.
 - **Fees:** every rule is in `fees/services.py`. Pages, reports and `seed_demo` must go through it. `describe_fee` gives paid, pending, status, instalments and overdue for one fee. Phase 8 (FEE-11) should use it.
 - **Fees:** Paid, Partial and Pending are stored. Overdue is not, because it changes with the date, so it is shown beside the status.
@@ -63,9 +66,29 @@ Ponytail in Phase 7: full for backend, off for screens. Check it again after eve
 - **Forms:** `{% button %}` stops with an error when it gets an empty `href`, so a Cancel link can't turn into a submit button. A variable from `{% url … as x %}` exists only inside its own block. `core/tests/test_cancel.py` opens every page with a form. A new page with an id in its address must be added to its `records`.
 - **Rows that can be added and removed:** `static/js/rows.js`, used for instalments and paper sections.
 - **Papers:** every rule is in `papers/services.py`, and the random choice is in `papers/paper_generator.py`. An approved paper is shown and printed from its own copy (`approved_copy`), never from the question bank.
-- **Papers, limits:** the PDF font can't print some signs, for example ⋈ ≤ ≥ ≠ ∈ √. The question form refuses them and says which one. A maths font would solve it. There is no "answer any five" choice, no PDF of a draft and no way to delete a draft. The requirements don't ask for them.
+- **Papers, fonts:** signs that Noto Sans lacks, such as ⋈ ≤ ≥ ≠ ∈ √, are printed with Noto Sans Math (OFL, the licence is beside the font). The question form still refuses a sign that neither font has, and says which one. Noto Sans has Devanagari letters, but ReportLab doesn't join them correctly, so Hindi questions would look wrong.
+- **Papers, limits:** there is no "answer any five" choice and no PDF of a draft. The requirements don't ask for them.
 
 ## Phase log
+
+### Phase 7: results and feedback
+
+- **Built:** Excel upload with a preview of old and new marks, mark sheets by course and semester, a page for each student, changing marks with a reason, grade rules, the student's own results, and feedback with 1 to 5 stars.
+- **Grades, tests first:** each boundary is tested exactly on it, 0.01 below and 0.01 above, with maximum marks of 100, 75 and 150. A pass that would land on the fail grade, or a percentage without a rule, stops with a message.
+- **Deliberate mistakes:** 22 in the result, upload and feedback rules. Each was caught by a test.
+- **Changing the grade rules** shows which saved results change, asks, works them out again and writes one audit record. If results change while the confirm page is open, it asks again.
+- **Upload, tried in the browser:** a file with a new mark, a changed mark, a mark that was the same, NaN, an unknown roll number and 120 of 100 gave "3 results saved: 2 new, 1 changed, 1 already had these marks", with 3 rows refused and the reason for each. A row that already has a result is refused with the old marks, unless "Update existing marks" is ticked.
+- **Feedback:** 50 posts from one student count once. A comment with HTML in it is shown as text.
+- **Browser, on a separate database:** all new pages at 1440, 820, 390 and 320 px, light and dark. No sideways scrolling, no console errors, no text below 4.5:1. Cancel on every new form changes nothing. A student gets 403 on the Admin pages, also by POST, and 405 for a POST to their own results.
+- **Found by looking, and fixed:** yellow cells in the mark sheet (a class name that Bootstrap uses too), empty stars that looked chosen, and tables too wide at 320 px.
+- **Demo data:** 336 results for semesters 1 and 2, 21 of them fails, and 35 feedback entries from 30 students (average 3.7). A comparison of every table before and after: only results, feedback and the migration record changed. The second run changed nothing.
+- **Tests:** 732 passed (attendance 241, students, academics and accounts 115, core 74, fees 93, papers 97, results 97, feedback 15).
+
+### Phase 6, three fixes
+
+- **Units are balanced:** the generator makes up to 200 valid papers and keeps the one that leaves out the fewest chosen units and shares the marks most evenly. Over 200 papers, chosen units left out went from 49 to 0, and the biggest share of one unit from 74% to 30%.
+- **Maths signs:** printed with a second font. The page was opened and looked at.
+- **Delete a draft:** with a confirm step and an audit record. Its questions are free again. An approved paper can't be deleted, also not by a direct POST.
 
 ### Phase 6: question bank and question papers
 
@@ -303,22 +326,22 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 
 ### Examination Result Management
 
-- [ ] **RES-1** Upload Student Marks through Excel. (7)
-- [ ] **RES-2** Validate Student Roll Numbers and Subjects. (7)
-- [ ] **RES-3** View / Update Examination Marks. (7)
-- [ ] **RES-4** Calculate Internal + External Marks. (7)
-- [ ] **RES-5** Calculate Total Marks. (7)
-- [ ] **RES-6** Assign Grades Based on Configured Rules. (7)
-- [ ] **RES-7** Calculate Earned Academic Credits. (7)
-- [ ] **RES-8** Determine Pass / Fail Status. (7)
-- [ ] **RES-9** View Student-wise and Semester-wise Results. (7)
+- [x] **RES-1** Upload Student Marks through Excel. (7)
+- [x] **RES-2** Validate Student Roll Numbers and Subjects. (7)
+- [x] **RES-3** View / Update Examination Marks. (7)
+- [x] **RES-4** Calculate Internal + External Marks. (7)
+- [x] **RES-5** Calculate Total Marks. (7)
+- [x] **RES-6** Assign Grades Based on Configured Rules. (7)
+- [x] **RES-7** Calculate Earned Academic Credits. (7)
+- [x] **RES-8** Determine Pass / Fail Status. (7)
+- [x] **RES-9** View Student-wise and Semester-wise Results. (7)
 - [ ] **RES-10** Generate Examination Reports. (8)
 
 ### Feedback Management
 
-- [ ] **FB-1** View Student Ratings. (7)
-- [ ] **FB-2** View Feedback Comments. (7)
-- [ ] **FB-3** View Average College Rating. (7)
+- [x] **FB-1** View Student Ratings. (7)
+- [x] **FB-2** View Feedback Comments. (7)
+- [x] **FB-3** View Average College Rating. (7)
 
 ### Dashboard and Reports
 
@@ -361,19 +384,19 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 
 ### Examination Results
 
-- [ ] **S-RES-1** View Internal Marks. (7)
-- [ ] **S-RES-2** View External Marks. (7)
-- [ ] **S-RES-3** View Total Marks. (7)
-- [ ] **S-RES-4** View Subject-wise Grades. (7)
-- [ ] **S-RES-5** View Earned Credits. (7)
-- [ ] **S-RES-6** View Pass / Fail Status. (7)
-- [ ] **S-RES-7** View Semester-wise Results. (7)
+- [x] **S-RES-1** View Internal Marks. (7)
+- [x] **S-RES-2** View External Marks. (7)
+- [x] **S-RES-3** View Total Marks. (7)
+- [x] **S-RES-4** View Subject-wise Grades. (7)
+- [x] **S-RES-5** View Earned Credits. (7)
+- [x] **S-RES-6** View Pass / Fail Status. (7)
+- [x] **S-RES-7** View Semester-wise Results. (7)
 
 ### College Ratings and Feedback
 
-- [ ] **S-FB-1** Submit College Rating (1–5 Stars). (7)
-- [ ] **S-FB-2** Submit Feedback Comments. (7)
-- [ ] **S-FB-3** View Own Submitted Feedback. (7)
+- [x] **S-FB-1** Submit College Rating (1–5 Stars). (7)
+- [x] **S-FB-2** Submit Feedback Comments. (7)
+- [x] **S-FB-3** View Own Submitted Feedback. (7)
 
 ### Face Recognition Attendance
 
@@ -407,11 +430,11 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 
 ### Examination Grade Calculation
 
-- [ ] **R-GRD-1** Calculate Total Marks = Internal Marks + External Marks. (7)
-- [ ] **R-GRD-2** Determine Pass / Fail using configured pass criteria. (7)
-- [ ] **R-GRD-3** Assign grades based on the institution's grading rules. (7)
-- [ ] **R-GRD-4** Award academic credits for successfully passed subjects. (7)
-- [ ] **R-GRD-5** Show subject-wise results in the Student Dashboard. (7)
+- [x] **R-GRD-1** Calculate Total Marks = Internal Marks + External Marks. (7)
+- [x] **R-GRD-2** Determine Pass / Fail using configured pass criteria. (7)
+- [x] **R-GRD-3** Assign grades based on the institution's grading rules. (7)
+- [x] **R-GRD-4** Award academic credits for successfully passed subjects. (7)
+- [x] **R-GRD-5** Show subject-wise results in the Student Dashboard. (7)
 
 ### Access and Security Rules
 
@@ -433,8 +456,8 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 
 - [x] **XL-1** Student details: Roll Number, Name, Email, Department, Course, Semester, Section (3)
 - [x] **XL-2** Attendance: Roll Number, Subject Code, Date, Attendance Status (4)
-- [ ] **XL-3** Examination results: Roll Number, Subject Code, Semester, Internal Marks, External Marks (7)
-- [ ] **XL-4** All types: Check required columns, student identifiers, duplicate records, and valid marks or attendance values before importing (3, 4, 7)
+- [x] **XL-3** Examination results: Roll Number, Subject Code, Semester, Internal Marks, External Marks (7)
+- [x] **XL-4** All types: Check required columns, student identifiers, duplicate records, and valid marks or attendance values before importing (3, 4, 7)
 
 ### Extras
 

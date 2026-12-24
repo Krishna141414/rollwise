@@ -245,3 +245,23 @@ def coverage_map(questions) -> list[dict]:
 
 # A syllabus usually has five units, so a missing one shows up in the map.
 USUAL_UNITS = 5
+# The most recent papers an Admin can choose to skip.
+MOST_SKIPPED = 5
+
+
+def question_stock(subject: Subject) -> list[dict]:
+    """The active questions in groups, so the paper form can count matches while someone types.
+
+    `recent` says in which of the last approved papers a question was: 1 for the newest, 0 for none.
+    """
+    papers = recent_papers(subject, MOST_SKIPPED)
+    used = {}
+    for paper, question in QuestionPaperItem.objects.filter(question_paper__in=papers).values_list("question_paper", "question"):
+        used[question] = min(used.get(question, MOST_SKIPPED), papers.index(paper) + 1)
+    questions = Question.objects.filter(subject=subject, status=Status.ACTIVE).order_by("unit_number", "marks", "pk")
+    groups = Counter(
+        (question.unit_number, question.question_type, question.marks, question.difficulty, used.get(question.pk, 0))
+        for question in questions
+    )
+    names = ("unit", "type", "marks", "difficulty", "recent")
+    return [dict(zip(names, group), count=count) for group, count in groups.items()]

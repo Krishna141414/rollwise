@@ -1,6 +1,8 @@
 // Help while typing on the fee forms. The server checks everything again and works without any of this.
 // Amounts are counted in paise, because 0.1 + 0.2 is not 0.3 in JavaScript.
 
+import { formRows } from "./rows.js";
+
 const inRupees = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR" });
 const show = (paise) => inRupees.format(paise / 100);
 
@@ -50,37 +52,14 @@ if (assign) showWhile(assign.querySelector("[data-roll-number]"), assign, "who",
 
 const terms = document.querySelector("[data-terms]");
 if (terms) {
-  const rows = terms.querySelector("[data-rows]");
-  const tools = terms.querySelector(".part-tools");
-  const addButton = terms.querySelector("[data-add-row]");
   const sum = terms.querySelector("[data-sum]");
-  const count = terms.elements["form-TOTAL_FORMS"];
-  const most = Number(terms.elements["form-MAX_NUM_FORMS"].value);
-  const amounts = () => [...rows.querySelectorAll('input[name$="-amount"]')];
+  const amounts = () => [...terms.querySelector("[data-rows]").querySelectorAll('input[name$="-amount"]')];
   const net = () => {
     const concession = toPaise(terms.elements.concession.value || "0");
     return concession === null ? null : toPaise(terms.dataset.total) - concession;
   };
 
   for (const part of terms.querySelectorAll("[data-plan]")) showWhile(part, terms, "plan", [part.dataset.plan]);
-
-  // The server numbers the rows, so they are numbered again after one is removed.
-  const renumber = () => {
-    [...rows.children].forEach((row, index) => {
-      for (const element of row.querySelectorAll("[name], [id], [for], [aria-describedby]")) {
-        for (const name of ["name", "id", "for", "aria-describedby"]) {
-          const value = element.getAttribute(name);
-          if (value) element.setAttribute(name, value.replace(/form-(\d+|__prefix__)-/g, `form-${index}-`));
-        }
-      }
-      row.setAttribute("aria-label", `Instalment ${index + 1}`);
-      const remove = row.querySelector("[data-remove-row]");
-      remove.hidden = rows.children.length < 2;
-      remove.setAttribute("aria-label", `Remove instalment ${index + 1}`);
-    });
-    count.value = rows.children.length;
-    addButton.disabled = rows.children.length >= most;
-  };
 
   const update = () => {
     const wanted = net();
@@ -93,21 +72,7 @@ if (terms) {
     else sum.textContent = `Adds up to ${show(total)}, ${show(Math.abs(gap))} too ${gap > 0 ? "little" : "much"}.`;
   };
 
-  addButton.addEventListener("click", () => {
-    rows.append(terms.querySelector("[data-empty-row]").content.cloneNode(true));
-    renumber();
-    amounts().at(-1).focus();
-  });
-  rows.addEventListener("click", ({ target }) => {
-    const button = target.closest("[data-remove-row]");
-    if (!button) return;
-    const row = button.closest(".part-row");
-    const next = row.nextElementSibling ?? row.previousElementSibling;
-    row.remove();
-    renumber();
-    update();
-    next.querySelector("input").focus(); // or the keyboard would start again at the top of the page
-  });
+  formRows({ form: terms, noun: "Instalment", changed: update });
   terms.querySelector("[data-split]").addEventListener("click", () => {
     const wanted = net();
     if (!(wanted > 0)) return;
@@ -120,11 +85,6 @@ if (terms) {
   });
   terms.addEventListener("input", update);
 
-  // Without scripts there are two empty rows to fill in. With them, "Add instalment" does that.
-  while (rows.children.length > 2 && ![...rows.lastElementChild.querySelectorAll("input")].some((input) => input.value)) {
-    rows.lastElementChild.remove();
-  }
-  tools.hidden = false;
-  renumber();
+  terms.querySelector(".part-tools").hidden = false;
   update();
 }

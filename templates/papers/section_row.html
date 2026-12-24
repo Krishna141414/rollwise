@@ -1,0 +1,8 @@
+<div class="section-row" role="group" aria-label="Section">
+  <span class="section-letter" aria-hidden="true"></span>
+  {{ row.type.as_field_group }}
+  {{ row.count.as_field_group }}
+  {{ row.marks_each.as_field_group }}
+  <button class="btn btn-quiet btn-icon" type="button" data-remove-row aria-label="Remove section" hidden><i class="bi bi-trash3" aria-hidden="true"></i></button>
+  <p class="section-hint" data-hint aria-live="polite"></p>
+</div>

@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}{% if view.paper.pk %}Change settings{% else %}New question paper{% endif %}{% endblock %}
+{% block heading %}{% if view.paper.pk %}Change settings{% else %}New question paper{% endif %}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/papers.css' %}">{% endblock %}
+{% block page_header %}{% if view.paper.pk %}{% include "components/back_link.html" with url=cancel_url text="Back to the paper" %}{% else %}{% url "paper_new" as back_url %}{% include "components/back_link.html" with url=back_url text="Choose another subject" %}{% endif %}{% endblock %}
+{% block content %}
+<div class="stepper-frame" data-stepper>{% stepper steps 2 %}</div>
+<div class="paper-form">
+  <form method="post" novalidate data-paper-form>
+    {% csrf_token %}
+    {% for error in form.non_field_errors %}{% notice error tone="bad" %}{% endfor %}
+    {% if not question_count %}{% notice "This subject has no active questions yet, so no paper can be made. Add questions first." tone="wait" %}{% endif %}
+    <section class="paper-step" data-step aria-labelledby="exam-title">
+      <h2 id="exam-title" tabindex="-1">Exam details</h2>
+      <p class="step-text">{{ subject }}. {{ subject.course }}, semester {{ subject.semester }}.</p>
+      <div class="form-grid">
+        <div class="field-wide">{{ form.exam_name.as_field_group }}</div>
+        {{ form.exam_date.as_field_group }}
+        {{ form.duration.as_field_group }}
+        {{ form.total_marks.as_field_group }}
+      </div>
+    </section>
+    <section class="paper-step" data-step aria-labelledby="sections-title">
+      <h2 id="sections-title" tabindex="-1">Sections</h2>
+      <p class="step-text">Each section has questions of one type with the same marks. Together they have to reach the total marks.</p>
+      {% for error in rows.non_form_errors %}<p class="field-error"><i class="bi bi-exclamation-circle" aria-hidden="true"></i><span>{{ error }}</span></p>{% endfor %}
+      {{ rows.management_form }}
+      <div class="section-rows" data-rows>{% for row in rows %}{% include "papers/section_row.html" %}{% endfor %}</div>
+      <template data-empty-row>{% include "papers/section_row.html" with row=rows.empty_form %}</template>
+      <div class="section-tools" hidden data-tools>
+        <button class="btn btn-secondary" type="button" data-add-row><i class="bi bi-plus-lg" aria-hidden="true"></i>Add section</button>
+        <p data-sum aria-live="polite"></p>
+      </div>
+    </section>
+    <section class="paper-step" data-step aria-labelledby="units-title">
+      <h2 id="units-title" tabindex="-1">Units and difficulty</h2>
+      <p class="step-text">Questions come only from the units you choose.</p>
+      <div class="unit-choices">{{ form.units.as_field_group }}</div>
+      <fieldset class="mix">
+        <legend>Difficulty mix</legend>
+        <p class="field-help">Whole percentages that add up to 100. They count for all questions of the paper together.</p>
+        <div class="mix-fields">
+          <div data-level="Easy">{{ form.easy.as_field_group }}<p class="level-count" data-level-count></p></div>
+          <div data-level="Medium">{{ form.medium.as_field_group }}<p class="level-count" data-level-count></p></div>
+          <div data-level="Hard">{{ form.hard.as_field_group }}<p class="level-count" data-level-count></p></div>
+        </div>
+        <p class="mix-sum" data-mix-sum aria-live="polite"></p>
+      </fieldset>
+      <div class="skip-field">{{ form.skip_recent_papers.as_field_group }}</div>
+    </section>
+    <div class="form-actions">
+      <button class="btn btn-primary" type="button" data-next hidden>Continue</button>
+      <span data-generate>{% button "Generate paper" %}</span>
+      <button class="btn btn-secondary" type="button" data-back hidden>Back</button>
+      {% button "Cancel" variant="quiet" href=cancel_url %}
+    </div>
+  </form>
+  <aside class="bento-card pattern-now" data-summary hidden aria-labelledby="pattern-title">
+    <h2 id="pattern-title">This paper</h2>
+    <p class="marks-now"><strong data-marks>0</strong> <span data-of></span></p>
+    <ol class="pattern-sections" data-section-list></ol>
+    <dl class="pattern-levels">
+      <div><dt>Easy</dt><dd data-target="Easy">0</dd></div>
+      <div><dt>Medium</dt><dd data-target="Medium">0</dd></div>
+      <div><dt>Hard</dt><dd data-target="Hard">0</dd></div>
+    </dl>
+    <p class="pattern-bank" data-bank></p>
+  </aside>
+</div>
+{{ stock|json_script:"stock" }}
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/paper-form.js' %}" type="module"></script>{% endblock %}

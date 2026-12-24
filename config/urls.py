@@ -7,6 +7,7 @@ urlpatterns = [
     path("", include("students.urls")),
     path("", include("attendance.urls")),
     path("", include("fees.urls")),
+    path("", include("papers.urls")),
 ]
 
 handler500 = "core.views.server_error"

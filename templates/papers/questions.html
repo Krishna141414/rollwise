@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Question bank{% endblock %}
+{% block heading %}Question bank{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/papers.css' %}">{% endblock %}
+{% block content %}
+{% include "papers/tabs.html" with tab="questions" %}
+{% if page_obj or is_filtered %}
+{% filter_bar filters %}
+{% endif %}
+{% if page_obj %}
+{% data_table caption="Questions" %}
+<thead>
+  <tr>
+    <th scope="col">Question</th>
+    <th scope="col" class="num">Marks</th>
+    <th scope="col" class="col-more">Type</th>
+    <th scope="col" class="col-more">Difficulty</th>
+    <th scope="col" class="col-more"><abbr title="Course outcome">CO</abbr></th>
+    <th scope="col" class="col-more"><abbr title="Bloom's level">BL</abbr></th>
+    <th scope="col" class="col-more">Status</th>
+  </tr>
+</thead>
+<tbody>
+  {% for question in page_obj %}
+  <tr>
+    <th scope="row" class="question-cell"><a href="{% url 'question_edit' question.pk %}">{{ question.question_text }}</a><span class="cell-note">{{ question.subject }}, unit {{ question.unit_number }}</span></th>
+    <td class="num">{{ question.marks }}</td>
+    <td class="col-more">{{ question.question_type }}</td>
+    <td class="col-more">{{ question.difficulty }}</td>
+    <td class="col-more">{{ question.course_outcome|default:"–" }}</td>
+    <td class="col-more">{% if question.bloom_level %}<abbr title="{{ question.get_bloom_level_display }}">L{{ question.bloom_level }}</abbr>{% else %}–{% endif %}</td>
+    <td class="col-more">{% pill question.status %}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% elif is_filtered %}
+{% empty_state "No questions match" "Check the spelling, or clear the filters to see all questions." icon="search" action_text="Clear filters" action_url="?" %}
+{% else %}
+{% url "question_add" as add_url %}
+{% empty_state "No questions yet" "Question papers are picked from here. Add questions for each unit of a subject, in every difficulty." icon="patch-question" action_text="Add question" action_url=add_url %}
+{% endif %}
+{% endblock %}

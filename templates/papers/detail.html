@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}{{ content.exam_name }}, {{ content.subject_code }}{% endblock %}
+{% block heading %}Question paper{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/papers.css' %}">{% endblock %}
+{% block page_header %}{% url "paper_list" as back_url %}{% include "components/back_link.html" with url=back_url text="All question papers" %}{% endblock %}
+{% block content %}
+<div class="paper-bar">
+  <p>{% pill paper.status %} <span>{% if is_draft %}Created {{ paper.created_date|date:"j F Y" }} by {{ paper.created_by.name }}{% else %}Approved {{ paper.approved_date|date:"j F Y, g:i A" }}. It can&#x27;t change any more{% endif %}.</span></p>
+  <div class="page-actions">
+    {% if is_draft %}
+    {% if not problem %}{% button "Approve paper" icon="check-lg" modal="approve" %}{% endif %}
+    <form method="post" action="{% url 'paper_regenerate' paper.pk %}">{% csrf_token %}{% button "Regenerate" variant="secondary" icon="shuffle" %}</form>
+    {% url "paper_edit" paper.pk as edit_url %}{% button "Change settings" variant="secondary" href=edit_url %}
+    {% else %}
+    {% url "paper_pdf" paper.pk as pdf_url %}{% with download_url=pdf_url|add:"?download" %}{% button "Download PDF" icon="download" href=download_url %}{% endwith %}
+    {% button "Open PDF" variant="secondary" href=pdf_url %}
+    {% endif %}
+  </div>
+</div>
+{% if problem %}{% notice problem tone="bad" %}{% endif %}
+{% if empty_units %}{% with text="No question comes from "|add:empty_units|add:". Regenerate for another mix, or check that the question bank has questions there that fit." %}{% notice text tone="wait" %}{% endwith %}{% endif %}
+<div class="paper-desk">
+  {% include "papers/sheet.html" with is_drawn=request.GET.drawn %}
+  <aside aria-labelledby="mix-title">
+    <h2 id="mix-title">What is in it</h2>
+    <p>{{ question_count }} question{{ question_count|pluralize }}, {{ content.total_marks }} marks. Not printed.</p>
+    {% include "papers/shares.html" with title="Questions by difficulty" entries=summary.difficulty total=question_count %}
+    {% include "papers/shares.html" with title="Questions by unit" entries=summary.units total=question_count %}
+    {% include "papers/shares.html" with title="Marks by course outcome" entries=summary.outcomes total=content.total_marks %}
+    {% include "papers/shares.html" with title="Marks by Bloom's level" entries=summary.levels total=content.total_marks %}
+    {% if not content.has_tags %}<p>CO and Bloom&#x27;s level are printed only when every question has both.</p>{% endif %}
+  </aside>
+</div>
+{% if is_draft and not problem %}
+{% modal id="approve" title="Approve this paper?" %}
+<div class="modal-body"><p>Its questions and settings are locked and the PDF is made. This can&#x27;t be undone. Editing a question later won&#x27;t change this paper.</p></div>
+<form class="modal-footer" method="post" action="{% url 'paper_approve' paper.pk %}">
+  {% csrf_token %}
+  <input type="hidden" name="seen" value="{{ seen }}">
+  <button class="btn btn-quiet" type="button" data-bs-dismiss="modal">Cancel</button>
+  {% button "Approve paper" %}
+</form>
+{% endmodal %}
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if request.GET.drawn %}<script src="{% static 'vendor/gsap/gsap.min.js' %}" defer></script><script src="{% static 'js/paper-preview.js' %}" type="module"></script>{% endif %}{% endblock %}

@@ -1,0 +1,39 @@
+{# The paper itself. It looks like the PDF from papers/paper_pdf.py, so a change here belongs there too. #}
+<article class="sheet{% if is_drawn %} is-drawn{% endif %}" data-bs-theme="light" aria-label="Question paper">
+  <header>
+    <p class="sheet-college">{{ content.college }}</p>
+    <h2>{{ content.exam_name }}</h2>
+    <p>{{ content.course }}, semester {{ content.semester }}</p>
+    <dl>
+      <div class="sheet-subject"><dt class="visually-hidden">Subject</dt><dd>{{ content.subject_code }} {{ content.subject_name }}</dd></div>
+      <div><dt>Date:</dt> <dd>{{ content.exam_date }}</dd></div>
+      <div><dt>Time:</dt> <dd>{{ content.duration }}</dd></div>
+      <div><dt>Maximum marks:</dt> <dd>{{ content.total_marks }}</dd></div>
+    </dl>
+    <p>Answer all questions.</p>
+  </header>
+  {% for section in content.sections %}
+  <table>
+    <caption><strong>Section {{ section.name }}</strong> <span>{% if section.type == "Short" %}Short{% else %}Long{% endif %} answer questions, {{ section.count }} × {{ section.marks_each }} = {{ section.marks }} marks</span></caption>
+    <thead>
+      <tr>
+        <th scope="col"><span class="visually-hidden">Number</span></th>
+        <th scope="col"><span class="visually-hidden">Question</span></th>
+        {% if content.has_tags %}<th scope="col">CO</th><th scope="col">BL</th>{% endif %}
+        <th scope="col" class="sheet-marks">Marks</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for question in section.questions %}
+      <tr>
+        <td class="sheet-number">{{ question.number }}.</td>
+        <td class="sheet-text">{{ question.text }}</td>
+        {% if content.has_tags %}<td class="sheet-tag">{{ question.outcome }}</td><td class="sheet-tag">L{{ question.level }}</td>{% endif %}
+        <td class="sheet-marks">{{ question.marks }}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% endfor %}
+  {% if content.has_tags %}<p class="sheet-legend">CO: course outcome. BL: Bloom&#x27;s level.</p>{% endif %}
+</article>

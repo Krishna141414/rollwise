@@ -1,0 +1,12 @@
+<section class="shares">
+  <h3>{{ title }}</h3>
+  <dl>
+    {% for entry in entries %}{% firstof entry.marks entry.count "0" as amount %}
+    <div>
+      <dt>{{ entry.name }}</dt>
+      <dd{% if amount == "0" %} class="none"{% endif %}>{% if amount == "0" %}None{% else %}{{ amount }}{% endif %}</dd>
+      <svg class="share-bar" aria-hidden="true"><rect class="share-track" width="100%" height="100%" rx="2"/><rect class="share-part" width="{% widthratio amount total 100 %}%" height="100%" rx="2"/></svg>
+    </div>
+    {% endfor %}
+  </dl>
+</section>

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}New question paper{% endblock %}
+{% block heading %}New question paper{% endblock %}
+{% block page_header %}{% url "paper_list" as back_url %}{% include "components/back_link.html" with url=back_url text="All question papers" %}{% endblock %}
+{% block content %}
+{% stepper steps 1 %}
+{% if page_obj or is_filtered %}
+{% filter_bar filters %}
+{% endif %}
+{% if page_obj %}
+{% data_table caption="Choose a subject" %}
+<thead>
+  <tr>
+    <th scope="col">Subject</th>
+    <th scope="col" class="num">Active questions</th>
+    <th scope="col" class="col-more">Course</th>
+    <th scope="col" class="num col-more">Semester</th>
+  </tr>
+</thead>
+<tbody>
+  {% for subject in page_obj %}
+  <tr>
+    <th scope="row">{% if subject.question_count %}<a href="{% url 'paper_set' subject.pk %}">{{ subject.subject_name }}</a>{% else %}{{ subject.subject_name }}{% endif %}<span class="cell-note">{{ subject.subject_code }}</span></th>
+    <td class="num">{% if subject.question_count %}{{ subject.question_count }}{% else %}<a href="{% url 'question_add' %}?subject={{ subject.pk }}">Add questions<span class="visually-hidden"> for {{ subject.subject_name }}</span></a>{% endif %}</td>
+    <td class="col-more">{{ subject.course }}</td>
+    <td class="num col-more">{{ subject.semester }}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% elif is_filtered %}
+{% empty_state "No subjects match" "Try another code or name, or clear the filters." icon="search" action_text="Clear filters" action_url="?" %}
+{% else %}
+{% url "subject_add" as add_url %}
+{% empty_state "No active subjects" "A question paper belongs to a subject. Add one first, then its questions." icon="journal-text" action_text="Add subject" action_url=add_url %}
+{% endif %}
+{% endblock %}

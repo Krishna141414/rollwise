@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Coverage map{% endblock %}
+{% block heading %}Question bank{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/papers.css' %}">{% endblock %}
+{% block content %}
+{% if subject %}
+{% include "papers/tabs.html" with tab="map" %}
+<form class="filter-bar map-filters" method="get">
+  {% for field in filters %}{{ field.as_field_group }}{% endfor %}
+  {% button "Show" variant="secondary" %}
+</form>
+<div class="map-head">
+  <h2>{% if not total %}No active questions{% elif gaps %}{{ gaps }} of {{ cell_count }} combinations {{ gaps|pluralize:"has,have" }} no question{% else %}Every unit has questions of every difficulty{% endif %}</h2>
+  <p>{{ total }} active question{{ total|pluralize }} in {{ subject }}{% if filters.cleaned_data.question_type %}, {{ filters.cleaned_data.question_type|lower }} only{% endif %}{% if filters.cleaned_data.marks %}, {{ filters.cleaned_data.marks }} mark{{ filters.cleaned_data.marks|pluralize }} only{% endif %}. Select a cell to add a question there.</p>
+</div>
+<table class="coverage">
+  <caption class="visually-hidden">Active questions by unit and difficulty</caption>
+  <thead>
+    <tr>
+      <th scope="col">Unit</th>
+      {% for level in levels %}<th scope="col">{{ level }}</th>{% endfor %}
+      <th scope="col">Total</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for row in rows %}
+    <tr>
+      <th scope="row"><span class="unit-word">Unit </span>{{ row.unit }}</th>
+      {% for cell in row.cells %}
+      <td><a class="cell" href="{{ cell.url }}" data-fill="{% if not cell.count %}0{% elif cell.count < 3 %}1{% elif cell.count < 6 %}2{% else %}3{% endif %}">{% if cell.count %}{{ cell.count }}{% else %}None{% endif %}<span class="visually-hidden">. Add {{ cell.difficulty|lower }} question to unit {{ row.unit }}</span><i class="bi bi-plus-lg" aria-hidden="true"></i></a></td>
+      {% endfor %}
+      <td class="row-total">{{ row.total }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% else %}
+{% include "papers/tabs.html" with tab="map" %}
+{% url "subject_add" as add_url %}
+{% empty_state "No subjects yet" "The map shows how many questions each unit of a subject has. Add a subject first." icon="grid-3x3" action_text="Add subject" action_url=add_url %}
+{% endif %}
+{% endblock %}

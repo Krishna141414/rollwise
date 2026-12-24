@@ -1,0 +1,10 @@
+{% load ui %}
+<div class="tab-row">
+  <nav aria-label="Question bank">
+    <ul class="tabs">
+      <li><a href="{% url 'question_bank' %}{{ subject_query }}"{% if tab == "questions" %} aria-current="page"{% endif %}>Questions</a></li>
+      <li><a href="{% url 'question_map' %}{{ subject_query }}"{% if tab == "map" %} aria-current="page"{% endif %}>Coverage map</a></li>
+    </ul>
+  </nav>
+  <div class="page-actions">{% url "question_add" as add_page %}{% with add_url=add_page|add:subject_query %}{% button "Add question" icon="plus-lg" href=add_url %}{% endwith %}</div>
+</div>

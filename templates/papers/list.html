@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Question papers{% endblock %}
+{% block heading %}Question papers{% endblock %}
+{% block content %}
+{% url "paper_new" as new_url %}
+{% if page_obj or is_filtered %}
+<div class="page-header">
+  <p>Drafts can still change. An approved paper is locked and has a PDF.</p>
+  <div class="page-actions">{% button "New question paper" icon="plus-lg" href=new_url %}</div>
+</div>
+{% filter_bar filters %}
+{% endif %}
+{% if page_obj %}
+{% data_table caption="Question papers" %}
+<thead>
+  <tr>
+    <th scope="col">Exam</th>
+    <th scope="col">Status</th>
+    <th scope="col" class="col-more">Exam date</th>
+    <th scope="col" class="num col-more">Marks</th>
+    <th scope="col" class="col-more">Created</th>
+    <th scope="col" class="col-more">PDF</th>
+  </tr>
+</thead>
+<tbody>
+  {% for paper in page_obj %}
+  <tr>
+    <th scope="row"><a href="{% url 'paper_detail' paper.pk %}">{{ paper.exam_name }}</a><span class="cell-note">{{ paper.subject }}, semester {{ paper.subject.semester }}</span></th>
+    <td>{% pill paper.status %}</td>
+    <td class="day col-more">{{ paper.exam_date|date:"j M Y" }}</td>
+    <td class="num col-more">{{ paper.total_marks }}</td>
+    <td class="day col-more">{{ paper.created_date|date:"j M Y" }}</td>
+    <td class="col-more">{% if paper.status == "Approved" %}<a href="{% url 'paper_pdf' paper.pk %}?download">Download<span class="visually-hidden"> {{ paper.exam_name }}, {{ paper.subject }}</span></a>{% else %}<span class="muted">After approval</span>{% endif %}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% elif is_filtered %}
+{% empty_state "No question papers match" "Check the spelling, or clear the filters to see all papers." icon="search" action_text="Clear filters" action_url="?" %}
+{% else %}
+{% empty_state "No question papers yet" "Choose a subject and a pattern. The questions are picked at random from the question bank." icon="file-earmark-text" action_text="New question paper" action_url=new_url %}
+{% endif %}
+{% endblock %}

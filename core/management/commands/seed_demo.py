@@ -11,11 +11,14 @@ from accounts.models import User
 from attendance.models import Attendance, AttendanceSession
 from core.models import Status
 from core.money import PAISA
+from feedback.demo_feedback import DEMO_FEEDBACK, EARLIER_FEEDBACK
+from feedback.models import CollegeFeedback
 from fees.models import FeeStructure, StudentFee
 from fees.services import assign_fee, record_payment, set_terms
 from papers.demo_questions import DEMO_QUESTIONS
 from papers.models import Question
-from results.models import GradeRule
+from results.models import ExamResult, GradeRule
+from results.services import ResultError, save_results
 from students.models import Student
 from students.services import create_student
 
@@ -108,6 +111,11 @@ EXAM_PLANS = [
     {"due": COMING, "payments": []},
 ]
 
+# The usual share of the marks for each student. They take turns, so every class has good marks and some fails.
+MARK_LEVELS = [0.92, 0.68, 0.79, 0.41, 0.61, 0.85, 0.73]
+INTERNAL_SHARE = Decimal("0.4")
+LAST_FEEDBACK = datetime.datetime(2026, 12, 22, 16, 0, tzinfo=datetime.UTC)
+
 
 class Command(BaseCommand):
     help = "Add made-up demo data. Safe to run again: records that exist are left as they are."
@@ -122,6 +130,8 @@ class Command(BaseCommand):
         self.seed_attendance()
         self.seed_fees()
         self.seed_questions()
+        self.seed_results()
+        self.seed_feedback()
         self.stdout.write(self.style.SUCCESS("Demo data is ready."))
 
     def seed_grade_rules(self):
@@ -312,3 +322,56 @@ class Command(BaseCommand):
                     )
                     new += created
         self.stdout.write(f"Questions: {Question.objects.count()}, {new} of them new")
+
+    def seed_results(self):
+        """The semesters each demo student has finished. Marks that exist are left as they are."""
+        admin = self.first_admin()
+        if not admin:
+            self.stdout.write("Results: skipped, because they need an Admin. Run createsuperuser, then this again.")
+            return
+        subjects = {}
+        for entry in COURSES:
+            codes = [code for rows in entry["subjects"].values() for code, *_ in rows]
+            for subject in Subject.objects.filter(course__course_name=entry["course"][0], subject_code__in=codes):
+                subjects.setdefault(subject.course_id, []).append(subject)
+        existing = set(ExamResult.objects.values_list("student", "subject"))
+        entries = [
+            (student, subject, *self.demo_marks(student, subject))
+            for student in Student.objects.filter(roll_number__in=self.chances).order_by("roll_number")
+            for subject in subjects.get(student.course_id, [])
+            if subject.semester < student.semester and (student.pk, subject.pk) not in existing
+        ]
+        try:
+            saved = save_results(entries, by=admin)
+        except ResultError as error:  # the grade rules or pass marks were changed
+            self.stdout.write(f"Results: skipped. {error}")
+            return
+        self.stdout.write(f"Results: {ExamResult.objects.count()}, {saved.added} of them new")
+
+    def demo_marks(self, student, subject):
+        """Random whole marks, but always the same for one student and subject."""
+        luck = random.Random(f"{student.roll_number} {subject.subject_code}")
+        level = MARK_LEVELS[int(student.roll_number[-3:]) % len(MARK_LEVELS)]
+        internal_most = int(subject.maximum_marks * INTERNAL_SHARE)
+        return [
+            Decimal(round(most * min(max(luck.gauss(level, 0.08), 0), 1)))
+            for most in (internal_most, subject.maximum_marks - internal_most)
+        ]
+
+    def seed_feedback(self):
+        """Every second demo student. One who already gave feedback gets nothing more."""
+        rows = [(position, *row) for position, row in enumerate(DEMO_FEEDBACK)] + EARLIER_FEEDBACK
+        roll_numbers = sorted(self.chances)[::2]
+        students = {
+            student.roll_number: student
+            for student in Student.objects.filter(roll_number__in=roll_numbers, feedback__isnull=True)
+        }
+        new = 0
+        for position, rating, days, text in rows:
+            if student := students.get(roll_numbers[position]):
+                entry = CollegeFeedback.objects.create(student=student, rating=rating, feedback_text=text)
+                # The date is set by itself when an entry is added, so it is moved afterwards.
+                sent = LAST_FEEDBACK - datetime.timedelta(days=days, minutes=37 * position)
+                CollegeFeedback.objects.filter(pk=entry.pk).update(submitted_date=sent)
+                new += 1
+        self.stdout.write(f"Feedback: {CollegeFeedback.objects.count()}, {new} of them new")

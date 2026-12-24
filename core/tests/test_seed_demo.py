@@ -10,13 +10,17 @@ from django.db.models import Count
 from academics.models import Course, Department, Subject
 from attendance.models import Attendance, AttendanceSession, FaceConsent, StudentFace
 from attendance.summaries import low_attendance, overall_tally
+from core.models import AuditLog
 from core.pdf import unprintable
+from feedback.models import CollegeFeedback
+from feedback.services import rating_summary
 from fees.models import FeeInstallment, FeePayment, FeeStructure, StudentFee
 from fees.services import describe_fee, fees_with_details, record_payment, with_accounts
 from papers.forms import same_words
 from papers.models import Question, QuestionPaper
 from papers.services import paper_content, save_draft
-from results.models import GradeRule
+from results.models import ExamResult, GradeRule
+from results.services import active_rules, changes_from
 from students.models import Student
 from students.services import create_student
 
@@ -268,3 +272,60 @@ def test_running_again_adds_no_question_and_keeps_changes(seeded, admin):
     call_command("seed_demo")
     first.refresh_from_db()
     assert Question.objects.count() == count and (first.status, first.marks) == ("Inactive", 3)
+
+
+# ---------- Results and feedback ----------
+
+
+def test_results_cover_two_semesters_with_some_fails(seeded):
+    results = ExamResult.objects.select_related("student", "subject")
+    assert {result.semester for result in results} == {1, 2} and len(results) == 42 * 8
+    failed = [result for result in results if result.result == "Fail"]
+    assert 0.05 < len(failed) / len(results) < 0.2 and {result.semester for result in failed} == {1, 2}
+    assert len({result.student for result in failed}) < 21  # most students pass everything
+    assert {result.grade for result in results} == {rule.grade for rule in active_rules()}
+    assert changes_from(active_rules()) == []
+    for result in results:
+        result.full_clean()
+        assert result.semester < result.student.semester and result.subject.course_id == result.student.course_id
+
+
+def test_about_half_the_students_gave_feedback(seeded):
+    entries = list(CollegeFeedback.objects.order_by("submitted_date"))
+    summary = rating_summary()
+    assert summary.students == 30 and len(entries) > 30 and 3 < summary.average < 4.5
+    assert all(summary.counts.values())
+    assert entries[-1].submitted_date.date() <= datetime.date(2026, 12, 23)
+    assert any(entry.feedback_text for entry in entries) and not all(entry.feedback_text for entry in entries)
+    comments = [entry.feedback_text for entry in entries if entry.feedback_text]
+    assert len(set(comments)) == len(comments)
+
+
+def test_running_again_adds_no_result_or_feedback_and_keeps_changes(seeded):
+    def everything():
+        return [list(model.objects.order_by("pk").values_list()) for model in (ExamResult, CollegeFeedback, AuditLog)]
+
+    ExamResult.objects.filter(pk=ExamResult.objects.first().pk).update(internal_marks=1, total_marks=2)
+    CollegeFeedback.objects.create(student=Student.objects.get(roll_number="CS25001"), rating=1)
+    before = everything()
+    call_command("seed_demo")
+    assert everything() == before
+
+
+def test_a_student_who_is_not_demo_data_gets_no_result_or_feedback(seeded):
+    student, _ = create_student(
+        roll_number="REAL1", name="Ravi Rao", email="ravi@example.com",
+        course=Course.objects.get(course_name="B.Tech Computer Science"), semester=3, section="A",
+        academic_year="2026-27", admission_year=2025,
+    )
+    call_command("seed_demo")
+    assert not student.results.exists() and not student.feedback.exists()
+
+
+def test_rules_that_cannot_grade_the_demo_marks_stop_only_the_results(settings, admin, capsys):
+    settings.DEMO_MODE = True
+    for grade, percent, points in (("A+", 90, 10), ("A", 80, 9), ("B+", 70, 8), ("B", 60, 7), ("C", 50, 6), ("D", 45, 5), ("F", 0, 0)):
+        GradeRule.objects.create(grade=grade, min_percent=percent, grade_points=points)
+    call_command("seed_demo")
+    assert "Results: skipped." in capsys.readouterr().out
+    assert not ExamResult.objects.exists() and CollegeFeedback.objects.exists()

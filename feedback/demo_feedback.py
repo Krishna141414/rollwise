@@ -1,0 +1,42 @@
+"""Made-up feedback for seed_demo: stars, days before the newest one, comment. Each student gets one entry."""
+
+DEMO_FEEDBACK = [
+    (4, 21, "The labs are well equipped and the teachers explain things twice when needed."),
+    (5, 20, "Attendance and fees in one place saves a trip to the office."),
+    (3, 20, "Classes are good. The library closes too early on weekdays."),
+    (4, 19, ""),
+    (2, 19, "The computers in the second lab are slow, and three of them don't start."),
+    (4, 18, "Good teachers. More practice papers before the exams would help."),
+    (5, 17, "The seminar on databases was the best one this year."),
+    (3, 17, "The timetable changes too often and we hear about it late."),
+    (4, 16, ""),
+    (1, 16, "The drinking water machine on the first floor has not worked for weeks."),
+    (4, 15, "Clean campus and helpful office staff."),
+    (4, 14, "I like that marks come with the grade and the credits."),
+    (5, 13, ""),
+    (3, 13, "The canteen is crowded at noon. A second counter would help."),
+    (4, 12, "The sports ground is nice. Please add lights for the evening."),
+    (2, 11, "Wi-Fi drops every afternoon in the main building."),
+    (4, 10, "Project guidance is good and the feedback comes quickly."),
+    (5, 9, "Friendly teachers who answer questions after class."),
+    (3, 9, ""),
+    (4, 8, "Please keep the reading room open on Saturdays."),
+    (4, 7, "The coding club is great. More seats please."),
+    (5, 6, "The new projectors make the classes much easier to follow."),
+    (3, 6, "Some subjects need more time for examples."),
+    (4, 5, ""),
+    (4, 4, "The bus from the station is on time now, thank you."),
+    (2, 4, "Two classes in a row in different buildings is hard to manage."),
+    (5, 3, "Clear notes and fair tests."),
+    (4, 2, "The placement talks are useful. Start them in the second year."),
+    (3, 1, "Good teaching, but the classrooms get hot."),
+    (4, 0, "Everything works well for me."),
+]
+# An earlier rating of some of these students: position above, stars, days, comment. Only the newer one counts.
+EARLIER_FEEDBACK = [
+    (1, 3, 38, "The website was hard to use on my phone."),
+    (6, 4, 36, ""),
+    (14, 2, 33, "The sports ground was closed for a month."),
+    (23, 3, 31, "The bus from the station is always late."),
+    (27, 4, 30, "Would like more information about placements."),
+]

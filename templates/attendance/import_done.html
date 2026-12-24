@@ -1,0 +1,3 @@
+{% extends "core/import_done.html" %}
+{% load ui %}
+{% block next %}{% url "attendance" as list_url %}{% button "Go to sessions" variant="secondary" href=list_url %}{% endblock %}

@@ -11,10 +11,12 @@ from django.views.decorators.cache import never_cache
 from django.views.generic import DetailView, FormView, ListView
 
 from accounts.mixins import AdminRequiredMixin
+from core.import_views import ExcelImportView, TemplateDownloadView
 from core.models import Status
 from students.models import Student
 
 from . import camera, enrolment, live
+from .excel_import import AttendanceImport
 from .face_engine import FaceModelsMissing
 from .forms import FaceFilterForm, SessionForm
 from .gallery import class_gallery
@@ -216,6 +218,19 @@ class SessionCloseView(AdminRequiredMixin, View):
             students = "1 student" if absent == 1 else f"{absent or 'No'} students"
             messages.success(request, f"Session closed. {students} marked absent.")
         return redirect("session_detail", pk=pk)
+
+
+# ---------- Excel ----------
+
+
+class AttendanceImportView(ExcelImportView):
+    definition = AttendanceImport
+    upload_template = "attendance/import_upload.html"
+    done_template = "attendance/import_done.html"
+
+
+class AttendanceTemplateView(TemplateDownloadView):
+    definition = AttendanceImport
 
 
 # ---------- Registered faces ----------

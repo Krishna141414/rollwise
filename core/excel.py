@@ -43,7 +43,8 @@ class ExcelImport:
     row_name: str  # one row, as in "Add 12 students"
     columns: tuple[str, ...]
     name_columns: tuple[str, ...]  # enough to recognise a row in the list of mistakes
-    unique_fields: dict[str, str]  # key in the clean data, and the column it came from
+    # Keys in the clean data that may appear only once together, and the message up to the other row's number.
+    unique: dict[tuple[str, ...], str]
     code_columns: tuple[str, ...]  # where 0046 and 46 are not the same
 
     def prepare(self, rows: list[ImportRow]) -> None:
@@ -65,7 +66,7 @@ def check_file(file: BinaryIO, definition: ExcelImport) -> ImportResult:
         row.reasons = [f"{column} is empty." for column in definition.columns if not row.values[column]]
         row.data, reasons = definition.check_row(row.values)
         row.reasons += [*lost_zeros.get(row.number, []), *reasons]
-    refuse_duplicates(rows, definition.unique_fields)
+    refuse_duplicates(rows, definition.unique)
     return ImportResult([row for row in rows if not row.reasons], [row for row in rows if row.reasons])
 
 
@@ -149,17 +150,17 @@ def find_columns(headings: list[str], columns: tuple[str, ...]) -> dict[str, int
     return {column: found.index(column.casefold()) for column in columns}
 
 
-def refuse_duplicates(rows: list[ImportRow], unique_fields: dict[str, str]) -> None:
+def refuse_duplicates(rows: list[ImportRow], unique: dict[tuple[str, ...], str]) -> None:
     """Refuses every copy, because the file doesn't say which one is right."""
-    for key, column in unique_fields.items():
+    for keys, message in unique.items():
         copies = defaultdict(list)
         for row in rows:
-            if row.data.get(key):
-                copies[row.data[key]].append(row)
-        for value, same in copies.items():
+            if all(row.data.get(key) for key in keys):
+                copies[tuple(row.data[key] for key in keys)].append(row)
+        for same in copies.values():
             for row in same if len(same) > 1 else []:
                 others = [other.number for other in same if other is not row]
-                row.reasons.append(f"{column} {value} is also in {describe_rows(others)}.")
+                row.reasons.append(f"{message.format(**row.data)} {describe_rows(others)}.")
 
 
 def describe_rows(numbers: list[int]) -> str:

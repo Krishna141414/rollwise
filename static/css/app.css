@@ -818,6 +818,7 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
   .stepper li:not([aria-current]) span:not(.visually-hidden) { display: none; }
 
   .table-frame .reasons { min-width: 0; }
+  .table-frame tr:has(> .reasons) .sheet-row + td { min-width: 6.5rem; } /* a whole date fits on one line */
   .reasons ul { padding-inline-start: 1rem; }
 
   /* Scripts add a button per row that opens the hidden columns. */

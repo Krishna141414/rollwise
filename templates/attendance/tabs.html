@@ -7,5 +7,8 @@
       <li><a href="{% url 'face_list' %}"{% if tab == "faces" %} aria-current="page"{% endif %}>Registered faces</a></li>
     </ul>
   </nav>
-  {% button "Start session" icon="camera-video" href=start_url %}
+  <div class="page-actions">
+    {% url "attendance_import" as import_url %}{% button "Upload Excel" icon="file-earmark-spreadsheet" variant="secondary" href=import_url %}
+    {% button "Start session" icon="camera-video" href=start_url %}
+  </div>
 </div>

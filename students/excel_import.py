@@ -15,7 +15,7 @@ class StudentImport(ExcelImport):
     row_name = "student"
     columns = ("Roll Number", "Name", "Email", "Department", "Course", "Semester", "Section")
     name_columns = ("Roll Number", "Name")
-    unique_fields = {"roll_number": "Roll Number", "email": "Email"}
+    unique = {("roll_number",): "Roll Number {roll_number} is also in", ("email",): "Email {email} is also in"}
     code_columns = ("Roll Number",)
 
     def __init__(self, academic_year: str, admission_year: int):

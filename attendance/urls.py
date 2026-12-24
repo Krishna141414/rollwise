@@ -5,6 +5,8 @@ from . import views
 urlpatterns = [
     path("manage/attendance/", views.SessionListView.as_view(), name="attendance"),
     path("manage/attendance/start/", views.SessionStartView.as_view(), name="session_start"),
+    path("manage/attendance/import/", views.AttendanceImportView.as_view(), name="attendance_import"),
+    path("manage/attendance/import/template/", views.AttendanceTemplateView.as_view(), name="attendance_template"),
     path("manage/attendance/sessions/<int:pk>/", views.SessionDetailView.as_view(), name="session_detail"),
     path("manage/attendance/sessions/<int:pk>/live/", views.SessionLiveView.as_view(), name="session_live"),
     path("manage/attendance/sessions/<int:pk>/picture/", views.SessionPictureView.as_view(), name="session_picture"),

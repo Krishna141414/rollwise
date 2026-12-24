@@ -12,7 +12,7 @@ from core.excel import ExcelImport, ImportFileError, build_workbook, check_file
 class BookImport(ExcelImport):
     name = "Books"
     columns = ("Shelf Mark", "Title")
-    unique_fields = {"mark": "Shelf Mark"}
+    unique = {("mark",): "Shelf Mark {mark} is also in"}
     code_columns = ("Shelf Mark",)
 
     def check_row(self, values):
@@ -32,6 +32,21 @@ def workbook(*rows):
 
 def reasons(result):
     return {row.number: row.reasons for row in result.bad}
+
+
+def test_a_code_may_repeat_when_only_the_combination_has_to_be_unique():
+    class CopyImport(BookImport):
+        unique = {("mark", "title"): "{title} with the mark {mark} is also in"}
+
+    rows = [["Shelf Mark", "Title"], ["A1", "Atlas"], ["A1", "Poems"], ["a1", "Atlas"], ["A2", "Atlas"], ["A3", None], ["A3", None]]
+    result = check_file(workbook(*rows), CopyImport())
+    assert [row.number for row in result.good] == [3, 5]
+    assert reasons(result) == {
+        2: ["Atlas with the mark A1 is also in row 4."],
+        4: ["Atlas with the mark A1 is also in row 2."],
+        6: ["Title is empty."],
+        7: ["Title is empty."],
+    }
 
 
 def test_reads_text_and_ignores_header_case_and_spaces():

@@ -1,0 +1,71 @@
+/* The guided tour of demo mode. Loaded only when there is a tour. */
+
+.tour {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text);
+  overflow: clip;
+}
+
+/* Room below the last part of a page, so it can scroll clear of the caption. */
+:root:has(.tour[open]) main { padding-block-end: 24rem; }
+
+.tour::backdrop { background: transparent; }
+.tour-shade { position: absolute; inset: 0; background: var(--backdrop); opacity: 0.62; }
+[data-bs-theme="dark"] .tour-shade { opacity: 0.78; }
+
+/* The same corners as in the logo, the sidebar and the face scan. */
+.tour-corners i {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 26px;
+  height: 26px;
+  border: 3px solid var(--accent);
+  border-width: 3px 0 0 3px;
+  border-start-start-radius: var(--radius-card);
+  transform-origin: 0 0;
+}
+
+.tour-card {
+  position: absolute;
+  inset: auto 0 var(--space-5);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-2);
+  width: min(38rem, 100% - 2 * var(--space-4));
+  margin-inline: auto;
+  padding: var(--space-3) var(--space-5) var(--space-5);
+  border-radius: var(--radius-card);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: clip;
+}
+
+.tour-time { position: absolute; inset: 0 0 auto; height: 4px; background: var(--line); }
+.tour-time i { display: block; height: 100%; background: var(--brand); transform: scaleX(0); transform-origin: 0 50%; }
+.tour-card header { display: flex; align-items: center; justify-content: space-between; }
+.tour-card header .btn { margin-inline-end: calc(-1 * var(--space-3)); }
+.tour-card p { margin: 0; }
+.tour-count { color: var(--muted); font-size: var(--size-label); font-variant-numeric: tabular-nums; font-weight: 500; }
+.tour-card .player-controls { margin-block-start: var(--space-3); }
+
+@media (max-width: 767.98px) {
+  .tour-card { inset-block-end: max(var(--space-3), env(safe-area-inset-bottom)); width: calc(100% - 2 * var(--space-3)); padding: var(--space-2) var(--space-4) var(--space-4); }
+  .tour-card .player-controls { gap: var(--space-2); }
+  .tour-start span { display: none; }
+  .tour-start { width: var(--control-height); padding: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tour[open] .tour-shade { animation: tour-in 200ms var(--ease-out); }
+}
+
+@keyframes tour-in { from { opacity: 0; } }

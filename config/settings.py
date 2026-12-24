@@ -96,6 +96,7 @@ TEMPLATES = [
                 "django.contrib.messages.context_processors.messages",
                 "core.context_processors.brand",
                 "core.navigation.navigation",
+                "core.tour.tour",
             ],
         },
     },

@@ -1,0 +1,20 @@
+{# Only on Admin pages in demo mode. The dialog makes the page behind it unusable, so the tour can't press anything there. #}
+{% load static %}
+<dialog class="tour" aria-labelledby="tour-title" aria-describedby="tour-text">
+  <div class="tour-shade"></div>
+  <div class="tour-corners" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+  <section class="tour-card">
+    <div class="tour-time" aria-hidden="true"><i></i></div>
+    <header>
+      <p class="tour-count"></p>
+      <button class="btn btn-quiet btn-icon" type="button" data-close aria-label="Close the tour"><i class="bi bi-x-lg" aria-hidden="true"></i></button>
+    </header>
+    <h2 id="tour-title"></h2>
+    <p id="tour-text"></p>
+    {% include "core/player_controls.html" %}
+    <p class="visually-hidden" role="status"></p>
+  </section>
+</dialog>
+{{ tour_steps|json_script:"tour-steps" }}
+<script src="{% static 'vendor/gsap/gsap.min.js' %}" defer></script>
+<script src="{% static 'js/tour.js' %}" type="module"></script>

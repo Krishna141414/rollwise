@@ -3,13 +3,15 @@ import datetime
 
 import pytest
 from django.core.exceptions import ImproperlyConfigured
+from django.db.models import Q
 from django.urls import reverse
 
 from academics.models import Subject
 from attendance.models import Attendance, AttendanceSession
 from attendance.services import classes_needed
-from attendance.summaries import Tally, low_attendance, overall_tally, subject_tallies
+from attendance.summaries import Tally, low_attendance, overall_tally, recent_days, subject_tallies, with_tallies
 from config.settings import whole_percent
+from students.models import Student
 from students.services import set_student_status, update_student
 
 pytestmark = pytest.mark.django_db
@@ -282,4 +284,25 @@ def test_a_student_sees_each_day_newest_first(me, student, subject, databases, h
     response = me.get(reverse("my_attendance_days"))
     assert [(mark.session.session_date.day, mark.attendance_status) for mark in response.context["page_obj"]] == [
         (15, A), (14, P),
+    ]
+
+
+# ---------- Days, for the dashboard ----------
+
+
+def test_the_days_count_closed_classes_oldest_first(student, subject, databases, hold):
+    hold(subject, {student: "PAP"})
+    hold(databases, {student: "PP"})
+    hold(databases, {student: "P"}, status="Open", first_day=MONDAY + datetime.timedelta(days=7))
+    days = recent_days(MONDAY + datetime.timedelta(days=30), limit=2)
+    assert [(day.date.day, day.tally) for day in days] == [(15, Tally(1, 2)), (16, Tally(1, 1))]
+
+
+def test_a_report_can_ask_for_a_part_of_the_classes(student, subject, databases, hold, add_student):
+    add_student("CS2")
+    hold(subject, {student: "PAP"})
+    hold(databases, {student: "PP"})
+    first_two = with_tallies(Student.objects.all(), Q(attendance__session__session_date__lte=datetime.date(2026, 12, 15)))
+    assert [(row.roll_number, row.attended, row.conducted) for row in first_two.order_by("roll_number")] == [
+        ("0012", 3, 4), ("CS2", 0, 0),
     ]

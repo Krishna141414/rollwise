@@ -29,8 +29,8 @@ from .services import (
     students_of_class, withdraw_consent,
 )
 from .summaries import (
-    CLOSED, Tally, classes_of_subjects, describe_classes, low_attendance, overall_tally, sessions_on,
-    students_in_class, subject_tallies,
+    CLOSED, classes_of_subjects, describe_classes, low_attendance, overall_tally, students_in_class, subject_tallies,
+    summarise_day,
 )
 
 logger = logging.getLogger(__name__)
@@ -236,12 +236,10 @@ class DailyView(AdminRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         form = DayForm(self.request.GET)
         day = form.cleaned_data["date"] if form.is_valid() else timezone.localdate()
-        sessions = sessions_on(day)
-        closed = [session.tally for session in sessions if session.status == AttendanceSession.State.CLOSED]
+        found = summarise_day(day)
         days = AttendanceSession.objects.values_list("session_date", flat=True)
         return super().get_context_data(
-            form=DayForm(initial={"date": day}), day=day, sessions=sessions, closed=len(closed),
-            total=Tally(sum(tally.attended for tally in closed), sum(tally.conducted for tally in closed)),
+            form=DayForm(initial={"date": day}), day=day, sessions=found.sessions, closed=found.closed, total=found.total,
             previous_day=days.filter(session_date__lt=day).order_by("-session_date").first(),
             next_day=days.filter(session_date__gt=day).order_by("session_date").first(),
             **kwargs,

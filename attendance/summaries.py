@@ -1,10 +1,12 @@
 """Percentages for the attendance pages. A class counts once its session is closed, and only for
 students who have a mark in it, so nobody is marked down for classes before they joined."""
+import datetime
 from collections.abc import Iterable
 from dataclasses import dataclass
 
 from django.conf import settings
 from django.db.models import Count, F, Q
+from django.utils import timezone
 
 from academics.models import Subject
 from core.models import Status
@@ -78,18 +80,22 @@ def subject_tallies(student: Student) -> list[tuple[Subject, Tally]]:
 # ---------- Lists for the office ----------
 
 
+def with_tallies(students, classes: Q = Q()):
+    """Active students with the counts of their current semester. `classes` narrows the classes down, such as by date."""
+    counts = classes & HAS_CLOSED & Q(
+        attendance__session__semester=F("semester"), attendance__session__subject__course=F("course")
+    )
+    return students.filter(status=Status.ACTIVE).annotate(
+        attended=Count("attendance", filter=counts & HAS_PRESENT),
+        conducted=Count("attendance", filter=counts),
+    )
+
+
 def low_attendance(students=None) -> list[Student]:
     """Active students below the limit in their current semester, the lowest first."""
     students = Student.objects.all() if students is None else students
-    counts = HAS_CLOSED & Q(
-        attendance__session__semester=F("semester"), attendance__session__subject__course=F("course")
-    )
     return add_tallies(
-        students.filter(status=Status.ACTIVE)
-        .annotate(
-            attended=Count("attendance", filter=counts & HAS_PRESENT),
-            conducted=Count("attendance", filter=counts),
-        )
+        with_tallies(students)
         .alias(distance=100 * F("attended") - settings.LOW_ATTENDANCE_PERCENT * F("conducted"))
         .filter(conducted__gt=0, distance__lt=0)
         .select_related("user", "course")
@@ -104,6 +110,61 @@ def sessions_on(day) -> list[AttendanceSession]:
         .annotate(attended=Count("attendance", filter=HAS_PRESENT), conducted=Count("attendance"))
         .order_by("subject__course__course_name", "semester", "section", "start_time", "subject__subject_code", "pk")
     )
+
+
+@dataclass(frozen=True)
+class Day:
+    """One day with its sessions. Only the closed ones are in the total."""
+
+    date: datetime.date
+    sessions: list[AttendanceSession]
+    closed: int
+    total: Tally
+
+    @property
+    def open(self) -> int:
+        return len(self.sessions) - self.closed
+
+    @property
+    def absent(self) -> int:
+        return self.total.conducted - self.total.attended
+
+    @property
+    def is_today(self) -> bool:
+        return self.date == timezone.localdate()
+
+
+def summarise_day(day: datetime.date) -> Day:
+    sessions = sessions_on(day)
+    closed = [session.tally for session in sessions if session.status == AttendanceSession.State.CLOSED]
+    total = Tally(sum(tally.attended for tally in closed), sum(tally.conducted for tally in closed))
+    return Day(day, sessions, len(closed), total)
+
+
+def last_day_with_sessions(until: datetime.date) -> datetime.date | None:
+    days = AttendanceSession.objects.filter(session_date__lte=until).order_by("-session_date")
+    return days.values_list("session_date", flat=True).first()
+
+
+@dataclass(frozen=True)
+class DayTally:
+    date: datetime.date
+    tally: Tally
+
+
+def recent_days(until: datetime.date, limit: int) -> list[DayTally]:
+    """The last days that had a closed session, the oldest first."""
+    closed = AttendanceSession.objects.filter(status=AttendanceSession.State.CLOSED, session_date__lte=until)
+    dates = list(closed.values_list("session_date", flat=True).distinct().order_by("-session_date")[:limit])
+    if not dates:
+        return []
+    rows = (
+        Attendance.objects.filter(CLOSED, session__session_date__range=(dates[-1], dates[0]))
+        .values("session__session_date")
+        .annotate(attended=Count("pk", filter=PRESENT), conducted=Count("pk"))
+        .order_by("session__session_date")
+    )
+    return [DayTally(row["session__session_date"], Tally(row["attended"], row["conducted"])) for row in rows]
 
 
 def class_marks():

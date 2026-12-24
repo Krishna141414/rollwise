@@ -10,8 +10,12 @@ from django.db.models import Count
 from academics.models import Course, Department, Subject
 from attendance.models import Attendance, AttendanceSession, FaceConsent, StudentFace
 from attendance.summaries import low_attendance, overall_tally
+from core.pdf import unprintable
 from fees.models import FeeInstallment, FeePayment, FeeStructure, StudentFee
 from fees.services import describe_fee, fees_with_details, record_payment, with_accounts
+from papers.forms import same_words
+from papers.models import Question, QuestionPaper
+from papers.services import paper_content, save_draft
 from results.models import GradeRule
 from students.models import Student
 from students.services import create_student
@@ -212,3 +216,55 @@ def test_a_student_who_is_not_demo_data_gets_no_fee(settings, admin):
     )
     call_command("seed_demo")
     assert not student.fees.exists()
+
+
+# ---------- Questions ----------
+
+
+def test_questions_cover_every_unit_type_and_level_but_one(seeded):
+    assert Question.objects.count() >= 120
+    subjects = Subject.objects.filter(questions__isnull=False).distinct().order_by("subject_code")
+    assert [subject.subject_code for subject in subjects] == ["CS301", "CS302"]
+    kinds = {(question.question_type, question.marks) for question in Question.objects.all()}
+    assert kinds == {("Short", 2), ("Long", 5), ("Long", 10)}
+    empty = [
+        (subject.subject_code, unit, level, kind)
+        for subject in subjects for unit in range(1, 6) for level in ("Easy", "Medium", "Hard") for kind in kinds
+        if not subject.questions.filter(
+            unit_number=unit, difficulty=level, question_type=kind[0], marks=kind[1]
+        ).exists()
+    ]
+    assert {(code, unit, level) for code, unit, level, _ in empty} == {("CS301", 5, "Hard")}
+
+
+def test_every_demo_question_is_one_the_form_would_accept(seeded):
+    questions = list(Question.objects.all())
+    assert len({same_words(question.question_text) for question in questions}) == len(questions)
+    for question in questions:
+        assert not unprintable(question.question_text), question.question_text
+        assert question.course_outcome and question.bloom_level
+        assert question.question_text == question.question_text.strip() and question.question_text[-1] in ".?;}", question
+
+
+def test_a_paper_can_be_made_from_the_demo_questions(seeded, admin):
+    for subject in Subject.objects.filter(questions__isnull=False).distinct():
+        paper = save_draft(QuestionPaper(
+            subject=subject, exam_name="Model exam", exam_date=datetime.date(2027, 1, 18), duration=180, total_marks=70,
+            created_by=admin, pattern_json={
+                "sections": [
+                    {"name": "A", "type": "Short", "count": 10, "marks_each": 2},
+                    {"name": "B", "type": "Long", "count": 4, "marks_each": 5},
+                    {"name": "C", "type": "Long", "count": 3, "marks_each": 10},
+                ],
+                "units": [1, 2, 3, 4, 5], "difficulty": {"Easy": 40, "Medium": 40, "Hard": 20}, "skip_recent_papers": 2,
+            },
+        ))
+        assert paper.items.count() == 17 and paper_content(paper)["has_tags"]
+
+
+def test_running_again_adds_no_question_and_keeps_changes(seeded, admin):
+    count, first = Question.objects.count(), Question.objects.first()
+    Question.objects.filter(pk=first.pk).update(status="Inactive", marks=3)
+    call_command("seed_demo")
+    first.refresh_from_db()
+    assert Question.objects.count() == count and (first.status, first.marks) == ("Inactive", 3)

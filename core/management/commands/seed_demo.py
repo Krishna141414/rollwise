@@ -13,6 +13,8 @@ from core.models import Status
 from core.money import PAISA
 from fees.models import FeeStructure, StudentFee
 from fees.services import assign_fee, record_payment, set_terms
+from papers.demo_questions import DEMO_QUESTIONS
+from papers.models import Question
 from results.models import GradeRule
 from students.models import Student
 from students.services import create_student
@@ -119,6 +121,7 @@ class Command(BaseCommand):
         self.seed_students()
         self.seed_attendance()
         self.seed_fees()
+        self.seed_questions()
         self.stdout.write(self.style.SUCCESS("Demo data is ready."))
 
     def seed_grade_rules(self):
@@ -290,3 +293,22 @@ class Command(BaseCommand):
 
     def percent_of(self, amount, percent):
         return (amount * percent / 100).quantize(PAISA)
+
+    def seed_questions(self):
+        course = Course.objects.get(
+            department__department_name=COURSES[0]["department"][0], course_name=COURSES[0]["course"][0]
+        )
+        new = 0
+        for code, units in DEMO_QUESTIONS.items():
+            subject = Subject.objects.get(course=course, subject_code=code)
+            for unit, questions in units.items():
+                for question_type, marks, difficulty, bloom_level, text in questions:
+                    _, created = Question.objects.get_or_create(
+                        subject=subject, question_text=text,
+                        defaults={
+                            "unit_number": unit, "question_type": question_type, "marks": marks,
+                            "difficulty": difficulty, "bloom_level": bloom_level, "course_outcome": f"CO{unit}",
+                        },
+                    )
+                    new += created
+        self.stdout.write(f"Questions: {Question.objects.count()}, {new} of them new")

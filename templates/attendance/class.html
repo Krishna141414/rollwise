@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}{{ subject.subject_name }}, section {{ section }}{% endblock %}
+{% block heading %}{{ subject.subject_name }}{% endblock %}
+{% block page_header %}{% url "attendance_subjects" as back_url %}{% include "components/back_link.html" with url=back_url text="All subjects" %}{% endblock %}
+{% block content %}
+<section class="check-summary">
+  <div>
+    <h2>{% if low %}{{ low }} of {{ paginator.count }} student{{ paginator.count|pluralize }} below {{ limit }}%{% else %}Nobody is below {{ limit }}%{% endif %}</h2>
+    <p>{{ subject.subject_code }}. {{ subject.course }}, semester {{ subject.semester }}, section {{ section }}.</p>
+  </div>
+</section>
+{% data_table caption="Attendance of each student" %}
+<thead>
+  <tr>
+    <th scope="col">Student</th>
+    <th scope="col">Attendance</th>
+    <th scope="col" class="col-more">Roll number</th>
+    <th scope="col" class="num col-more">Present</th>
+  </tr>
+</thead>
+<tbody>
+  {% for student in page_obj %}
+  <tr>
+    <th scope="row"><a href="{% url 'student_detail' student.pk %}">{{ student.user.name }}</a></th>
+    <td>{% share student.tally %}</td>
+    <td class="col-more">{{ student.roll_number }}</td>
+    <td class="num col-more">{{ student.tally.attended }} of {{ student.tally.conducted }}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% endblock %}

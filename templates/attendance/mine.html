@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Attendance{% endblock %}
+{% block heading %}Attendance{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/attendance.css' %}">{% endblock %}
+{% block content %}
+{% include "attendance/my_tabs.html" with tab="overview" %}
+<div class="bento">
+  <section class="bento-card span-8" aria-labelledby="overall-title">
+    <h2 id="overall-title">Semester {{ student.semester }} so far</h2>
+    {% if overall.conducted %}
+    <p class="overall"><strong>{{ overall.percent|floatformat:1 }}%</strong><span>Present in {{ overall.attended }} of {{ overall.conducted }} classes</span>{% if overall.is_low %}{% pill "Low attendance" %}{% endif %}</p>
+    {% meter overall %}
+    <p class="overall-text">{% if overall.is_low %}You are below the {{ limit }}% limit, the line on the bar.{% else %}You are at or above the {{ limit }}% limit, the line on the bar.{% endif %}</p>
+    {% else %}
+    <p class="overall-text muted">No classes yet. Your percentage appears here after the first one.</p>
+    {% endif %}
+  </section>
+  <section class="bento-card span-4" aria-labelledby="face-title">
+    <h2 id="face-title">Face attendance</h2>
+    <div>{% if face %}{% pill "Registered" %}{% else %}{% pill "Not registered" %}{% endif %}</div>
+    <p class="card-note">{% if face %}Since {{ face.registered_date|date:"j F Y" }}. The camera can mark you present in class. To stop, tell the college office and your face data is deleted.{% else %}Your attendance is marked by hand, which counts the same. To use the camera, ask the college office.{% endif %}</p>
+  </section>
+</div>
+{% if subjects %}
+<section class="page-part" aria-labelledby="subjects-title">
+  <header><h2 id="subjects-title">By subject</h2></header>
+  {% include "attendance/subject_table.html" %}
+</section>
+{% endif %}
+{% endblock %}

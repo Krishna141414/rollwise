@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Low attendance{% endblock %}
+{% block heading %}Attendance{% endblock %}
+{% block content %}
+{% include "attendance/tabs.html" with tab="low" %}
+{% if page_obj or is_filtered %}
+{% filter_bar filters %}
+{% endif %}
+{% if page_obj %}
+<p class="list-note">{{ paginator.count }} student{{ paginator.count|pluralize }} below {{ limit }}% in the current semester, the lowest first.</p>
+{% data_table caption="Students with low attendance" %}
+<thead>
+  <tr>
+    <th scope="col">Student</th>
+    <th scope="col">Attendance</th>
+    <th scope="col" class="col-more">Roll number</th>
+    <th scope="col" class="col-more">Course</th>
+    <th scope="col" class="num col-more">Present</th>
+  </tr>
+</thead>
+<tbody>
+  {% for student in page_obj %}
+  <tr>
+    <th scope="row"><a href="{% url 'student_detail' student.pk %}">{{ student.user.name }}</a></th>
+    <td>{% share student.tally %}</td>
+    <td class="col-more">{{ student.roll_number }}</td>
+    <td class="col-more">{{ student.course }}, semester {{ student.semester }}, {{ student.section }}</td>
+    <td class="num col-more">{{ student.tally.attended }} of {{ student.tally.conducted }}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% elif is_filtered %}
+{% empty_state "No low attendance here" "No student with these filters is below the limit." icon="search" action_text="Clear filters" action_url="?" %}
+{% else %}
+{% empty_state "Nobody has low attendance" "Students appear here when they fall below the limit in their current semester. Only closed sessions count." icon="calendar-check" %}
+{% endif %}
+{% endblock %}

@@ -1,0 +1,1 @@
+<svg class="meter{% if tally.is_low %} is-low{% endif %}" aria-hidden="true" focusable="false"><rect class="meter-track" y="4" width="100%" height="8" rx="4"/>{% if tally.percent %}<rect class="meter-fill" y="4" width="{{ tally.percent }}%" height="8" rx="4"/>{% endif %}<rect class="meter-limit" x="{{ limit }}%" width="2" height="16" transform="translate(-1)"/></svg>

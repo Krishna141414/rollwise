@@ -36,17 +36,24 @@ def grouped_subjects(subjects) -> list:
     return list(groups.items())
 
 
-class FaceFilterForm(forms.Form):
+class ClassFilterForm(forms.Form):
     q = forms.CharField(
         label="Name or roll number", required=False, widget=forms.TextInput(attrs={"type": "search"})
     )
     course = forms.ModelChoiceField(Course.objects.all(), required=False)
     semester = forms.TypedChoiceField(coerce=int, empty_value=None, required=False)
-    status = forms.ChoiceField(
-        label="Face", choices=[("", "All"), ("yes", "Registered"), ("no", "Not registered")], required=False
-    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields["course"].choices = [("", "All courses"), *grouped_courses(Course.objects.all())]
         self.fields["semester"].choices = semester_choices()
+
+
+class FaceFilterForm(ClassFilterForm):
+    status = forms.ChoiceField(
+        label="Face", choices=[("", "All"), ("yes", "Registered"), ("no", "Not registered")], required=False
+    )
+
+
+class DayForm(forms.Form):
+    date = forms.DateField(widget=forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}))

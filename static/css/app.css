@@ -577,6 +577,12 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
 .table-frame .reasons { min-width: 12rem; color: var(--bad); font-weight: 500; }
 .reasons ul { margin: 0; padding-inline-start: 1.125rem; }
 
+/* A second line in the first cell, for what tells two rows apart. */
+.cell-note { display: block; color: var(--muted); font-size: var(--size-label); font-weight: 500; }
+
+.table-frame .day { white-space: nowrap; }
+.list-note { margin: 0 0 var(--space-4); color: var(--muted); }
+
 .table-foot {
   display: flex;
   flex-wrap: wrap;
@@ -698,6 +704,22 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
 .check-part { margin-block-end: var(--space-6); }
 .check-part > header { margin-block-end: var(--space-4); }
 
+.page-part { margin-block-start: var(--space-6); }
+.page-part > header { margin-block-end: var(--space-4); }
+.page-part > header p { margin: var(--space-1) 0 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ---------- Attendance: a number, a bar and a line at the limit ---------- */
+
+.meter { display: block; width: 100%; height: 1rem; overflow: visible; }
+.meter-track { fill: var(--line); }
+.meter-fill { fill: var(--brand); }
+.meter.is-low .meter-fill { fill: var(--wait); }
+.meter-limit { fill: var(--text); }
+
+.share { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-1) var(--space-3); }
+.share strong { min-width: 3.25rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.share .meter { width: 7rem; }
+
 /* ---------- Empty state ---------- */
 
 .empty-state {
@@ -785,6 +807,7 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
 @media (max-width: 1199.98px) {
   .table-frame:has(.sheet-row) .table > :not(caption) > * > * { padding-inline: var(--space-2); }
   .table-frame:has(.sheet-row) td { overflow-wrap: anywhere; }
+  .table-frame:has(.sheet-row) thead th { white-space: normal; }
 }
 
 /* ---------- Phones and tablets ---------- */
@@ -809,6 +832,9 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
   .plain-main { align-content: start; padding-inline: var(--space-4); }
   .user-name { display: none; }
   .page-actions { width: 100%; }
+  .tabs { flex-wrap: wrap; column-gap: var(--space-4); }
+  .tab-row > nav { flex: 1 1 100%; }
+  .share .meter { display: none; } /* the number and the word say the same */
   .page-actions .btn { flex: 1; }
   .filter-bar .field { flex: 1 1 calc(100% - 9rem); max-width: none; } /* leaves room for the Filters button only */
   .filter-more { display: grid; flex-basis: 100%; gap: var(--space-3); }
@@ -830,6 +856,10 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
   .row-details dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-2) var(--space-4); margin: 0; }
   .row-details dt { color: var(--muted); font-size: var(--size-label); font-weight: 500; }
   .row-details dd { margin: 0; }
+}
+
+@media (max-width: 399.98px) {
+  .table-frame .table > :not(caption) > * > * { padding-inline: var(--space-2); }
 }
 
 @media (prefers-reduced-motion: reduce) {

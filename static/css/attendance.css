@@ -194,6 +194,30 @@
   .consent dl > div { display: grid; grid-template-columns: 12rem minmax(0, 1fr); gap: var(--space-4); }
 }
 
+/* ---------- Daily view ---------- */
+
+.day-bar { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: var(--space-3); margin-block-end: var(--space-5); }
+.day-bar form { display: flex; align-items: end; gap: var(--space-3); }
+.day-bar .field { margin: 0; }
+.day-bar .field > label { font-size: var(--size-label); font-weight: 500; }
+.day-steps { display: flex; gap: var(--space-3); }
+
+/* ---------- The student's own page ---------- */
+
+.overall { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2) var(--space-4); margin: 0; }
+
+.overall strong {
+  font-family: var(--font-heading);
+  font-size: var(--size-stat);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.overall-text { max-width: 60ch; margin: 0; }
+.overall-text + .muted { margin: 0; }
+
 .change-name { margin-block-end: var(--space-4); font-weight: 600; }
 
 @media (max-width: 991.98px) {
@@ -202,6 +226,10 @@
 
 @media (max-width: 575.98px) {
   .by-hand { flex: 1 1 100%; margin: 0; }
+  .day-bar form, .day-bar .field, .day-steps { flex: 1 1 100%; }
+  .day-bar form { flex-wrap: nowrap; }
+  .day-bar .field { flex-basis: auto; }
+  .day-steps .btn { flex: 1; }
 }
 
 @media (hover: hover) {

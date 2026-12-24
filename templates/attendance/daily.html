@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Attendance on {{ day|date:"j F Y" }}{% endblock %}
+{% block heading %}Attendance{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/attendance.css' %}">{% endblock %}
+{% block content %}
+{% include "attendance/tabs.html" with tab="daily" %}
+<div class="day-bar">
+  <form method="get">
+    {{ form.date.as_field_group }}
+    {% button "Show day" variant="secondary" %}
+  </form>
+  {% if previous_day or next_day %}
+  <nav class="day-steps" aria-label="Days with classes">
+    {% if previous_day %}<a class="btn btn-secondary" href="?date={{ previous_day|date:'Y-m-d' }}"><i class="bi bi-chevron-left" aria-hidden="true"></i><span class="visually-hidden">Earlier: </span>{{ previous_day|date:"j M" }}</a>{% endif %}
+    {% if next_day %}<a class="btn btn-secondary" href="?date={{ next_day|date:'Y-m-d' }}"><span class="visually-hidden">Later: </span>{{ next_day|date:"j M" }}<i class="bi bi-chevron-right" aria-hidden="true"></i></a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
+{% if sessions %}
+<section class="check-summary">
+  <div>
+    <h2>{% if closed %}{{ total.attended }} of {{ total.conducted }} present{% else %}Nothing closed yet{% endif %}</h2>
+    <p>{{ day|date:"l, j F Y" }}. {{ sessions|length }} class{{ sessions|length|pluralize:"es" }}{% if closed < sessions|length %}. Open ones count once you close them{% endif %}.</p>
+  </div>
+  {% if closed %}{% share total %}{% endif %}
+</section>
+{% data_table caption="Classes of the day" %}
+<thead>
+  <tr>
+    <th scope="col">Class</th>
+    <th scope="col">Attendance</th>
+    <th scope="col" class="col-more">Course</th>
+    <th scope="col" class="num col-more">Present</th>
+    <th scope="col" class="col-more">Started</th>
+    <th scope="col" class="col-more">Status</th>
+  </tr>
+</thead>
+<tbody>
+  {% for session in sessions %}
+  <tr>
+    <th scope="row"><a href="{% url 'session_detail' session.pk %}">{{ session.subject.subject_name }}</a><span class="cell-note">Semester {{ session.semester }}, section&nbsp;{{ session.section }}</span></th>
+    <td>{% if session.status == "Open" %}<span class="muted">Still open</span>{% else %}{% share session.tally %}{% endif %}</td>
+    <td class="col-more">{{ session.subject.course }}</td>
+    <td class="num col-more">{{ session.attended }}{% if session.status == "Open" %} so far{% else %} of {{ session.conducted }}{% endif %}</td>
+    <td class="col-more">{{ session.start_time|date:"g:i A"|default:"–" }}</td>
+    <td class="col-more">{% pill session.status %}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% else %}
+{% with day_text=day|date:"j F Y" %}
+{% if previous_day %}
+{% with title="No classes on "|add:day_text link=previous_day|date:"Y-m-d" last=previous_day|date:"j F" %}
+{% with url="?date="|add:link action="Show "|add:last %}
+{% empty_state title "Choose another date, or go to the last day that had classes." icon="calendar-check" action_text=action action_url=url %}
+{% endwith %}{% endwith %}
+{% else %}
+{% url "session_start" as start_url %}
+{% with title="No classes on "|add:day_text %}{% empty_state title "Start a session, or upload the attendance from Excel." icon="calendar-check" action_text="Start session" action_url=start_url %}{% endwith %}
+{% endif %}
+{% endwith %}
+{% endif %}
+{% endblock %}

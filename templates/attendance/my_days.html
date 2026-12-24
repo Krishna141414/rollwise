@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Attendance, day by day{% endblock %}
+{% block heading %}Attendance{% endblock %}
+{% block content %}
+{% include "attendance/my_tabs.html" with tab="days" %}
+{% if page_obj %}
+{% data_table caption="Attendance, day by day" %}
+<thead>
+  <tr>
+    <th scope="col">Date</th>
+    <th scope="col">Subject</th>
+    <th scope="col">Status</th>
+  </tr>
+</thead>
+<tbody>
+  {% for mark in page_obj %}
+  <tr>
+    <th scope="row" class="day">{{ mark.session.session_date|date:"j M" }}<span class="cell-note">{{ mark.session.session_date|date:"D, Y" }}</span></th>
+    <td>{{ mark.session.subject.subject_name }}<span class="cell-note">{{ mark.session.subject.subject_code }}{% if mark.session.start_time %}, {{ mark.session.start_time|date:"g:i A" }}{% endif %}</span></td>
+    <td>{% pill mark.attendance_status %}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% else %}
+{% empty_state "No classes yet" "Each class appears here with your mark once the college closes it." icon="calendar-check" %}
+{% endif %}
+{% endblock %}

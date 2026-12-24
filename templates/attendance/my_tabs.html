@@ -1,0 +1,8 @@
+<div class="tab-row">
+  <nav aria-label="Attendance">
+    <ul class="tabs">
+      <li><a href="{% url 'my_attendance' %}"{% if tab == "overview" %} aria-current="page"{% endif %}>Overview</a></li>
+      <li><a href="{% url 'my_attendance_days' %}"{% if tab == "days" %} aria-current="page"{% endif %}>Day by day</a></li>
+    </ul>
+  </nav>
+</div>

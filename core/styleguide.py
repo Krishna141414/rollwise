@@ -4,6 +4,8 @@ from django.contrib import messages
 from django.contrib.messages.storage.base import Message
 from django.core.paginator import Paginator
 
+from attendance.summaries import Tally
+
 from .forms import ExcelUploadForm
 
 SWATCHES = [
@@ -54,6 +56,7 @@ def sample_for(theme: str) -> dict:
         ),
         "upload": ExcelUploadForm(prefix=theme),
         "filters": FilterForm(prefix=f"{theme}-filter"),
+        "tallies": [Tally(29, 32), Tally(20, 32), Tally(0, 0)],
         "steps": ["Subject", "Exam details", "Sections", "Units and difficulty", "Generate"],
         "messages": [
             Message(messages.SUCCESS, "Student added."),

@@ -1,0 +1,1 @@
+{% load ui %}{% if tally.conducted %}<div class="share"><strong>{{ tally.percent|floatformat:1 }}%</strong>{% meter tally %}{% if tally.is_low %}{% pill "Low attendance" %}{% endif %}</div>{% else %}<span class="muted">No classes yet</span>{% endif %}

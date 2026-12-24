@@ -95,6 +95,11 @@
   </section>
 
   <section>
+    <h3>Attendance</h3>
+    {% for tally in sample.tallies %}{% share tally %}{% endfor %}
+  </section>
+
+  <section>
     <h3>Stepper</h3>
     {% stepper sample.steps 3 %}
   </section>

@@ -52,6 +52,13 @@
     </div>
   </section>
 </div>
+<section class="page-part" aria-labelledby="attendance-title">
+  <header>
+    <h2 id="attendance-title">Attendance in semester {{ student.semester }}</h2>
+    <p>{% if overall.conducted %}{{ overall.percent|floatformat:1 }}% overall, present in {{ overall.attended }} of {{ overall.conducted }} classes.{% else %}No classes yet.{% endif %}</p>
+  </header>
+  {% if subjects %}{% include "attendance/subject_table.html" %}{% endif %}
+</section>
 {% if student.status == "Active" %}
 {% with title="Reset the password of "|add:student.user.name|add:"?" %}
 {% modal id="reset-password" title=title %}

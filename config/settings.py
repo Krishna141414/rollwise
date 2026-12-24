@@ -29,9 +29,17 @@ def number(name: str) -> float:
         raise ImproperlyConfigured(f"{name} has to be a number, such as the one in .env.example.") from None
 
 
+def whole_percent(name: str) -> int:
+    value = number(name)
+    if not value.is_integer() or not 1 <= value <= 100:
+        raise ImproperlyConfigured(f"{name} has to be a whole number from 1 to 100.")
+    return int(value)
+
+
 SECRET_KEY = required("SECRET_KEY")
 FACE_KEY = required("FACE_KEY")
 BRAND_NAME = required("BRAND_NAME")
+LOW_ATTENDANCE_PERCENT = whole_percent("LOW_ATTENDANCE_PERCENT")
 FACE_MATCH_THRESHOLD = number("FACE_MATCH_THRESHOLD")
 FACE_MATCH_MARGIN = number("FACE_MATCH_MARGIN")
 FACE_TURN_THRESHOLD = number("FACE_TURN_THRESHOLD")

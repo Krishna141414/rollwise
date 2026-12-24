@@ -1,0 +1,42 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Attendance by subject{% endblock %}
+{% block heading %}Attendance{% endblock %}
+{% block content %}
+{% include "attendance/tabs.html" with tab="subjects" %}
+{% if page_obj or is_filtered %}
+{% filter_bar filters %}
+{% endif %}
+{% if page_obj %}
+{% data_table caption="Attendance by subject and section" %}
+<thead>
+  <tr>
+    <th scope="col">Subject</th>
+    <th scope="col">Attendance</th>
+    <th scope="col" class="col-more">Course</th>
+    <th scope="col" class="num col-more">Semester</th>
+    <th scope="col" class="num col-more">Classes held</th>
+    <th scope="col" class="num col-more">Students below the limit</th>
+  </tr>
+</thead>
+<tbody>
+  {% for row in page_obj %}
+  <tr>
+    <th scope="row"><a href="{% url 'attendance_class' row.subject.pk row.section %}">{{ row.subject.subject_name }}<span class="visually-hidden">, section {{ row.section }}</span></a><span class="cell-note">{{ row.subject.subject_code }}, section&nbsp;{{ row.section }}</span></th>
+    <td>{% share row.tally %}</td>
+    <td class="col-more">{{ row.subject.course }}</td>
+    <td class="num col-more">{{ row.subject.semester }}</td>
+    <td class="num col-more">{{ row.classes }}</td>
+    <td class="num col-more">{{ row.low }}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% elif is_filtered %}
+{% empty_state "No subjects match" "Only subjects with a closed session are listed. Check the spelling, or clear the filters." icon="search" action_text="Clear filters" action_url="?" %}
+{% else %}
+{% url "session_start" as start_url %}
+{% empty_state "No closed sessions yet" "Each subject appears here once its first session is closed." icon="calendar-check" action_text="Start session" action_url=start_url %}
+{% endif %}
+{% endblock %}

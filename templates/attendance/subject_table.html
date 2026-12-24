@@ -1,0 +1,20 @@
+{% load ui %}
+{# Needs: subjects, a list of (subject, tally). #}
+{% data_table caption="Attendance by subject" %}
+<thead>
+  <tr>
+    <th scope="col">Subject</th>
+    <th scope="col">Attendance</th>
+    <th scope="col" class="num d-none d-md-table-cell">Present</th>
+  </tr>
+</thead>
+<tbody>
+  {% for subject, tally in subjects %}
+  <tr>
+    <th scope="row">{{ subject.subject_name }}<span class="cell-note">{{ subject.subject_code }}{% if tally.conducted %}<span class="d-md-none">, {{ tally.attended }} of {{ tally.conducted }} classes</span>{% endif %}</span></th>
+    <td>{% share tally %}</td>
+    <td class="num d-none d-md-table-cell">{% if tally.conducted %}{{ tally.attended }} of {{ tally.conducted }}{% else %}–{% endif %}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}

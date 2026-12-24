@@ -10,6 +10,7 @@ from django.views.generic import DetailView, FormView, ListView
 
 from accounts.mixins import AdminRequiredMixin, StudentRequiredMixin
 from attendance.services import current_consent, current_face
+from attendance.summaries import overall_tally, subject_tallies
 from core.import_views import ExcelImportView, TemplateDownloadView, workbook_link
 from core.models import Status
 
@@ -75,7 +76,8 @@ class StudentDetailView(AdminRequiredMixin, DetailView):
 
     def get_context_data(self, **kwargs):
         return super().get_context_data(
-            face=current_face(self.object), consent=current_consent(self.object), **kwargs
+            face=current_face(self.object), consent=current_consent(self.object),
+            overall=overall_tally(self.object), subjects=subject_tallies(self.object), **kwargs,
         )
 
 

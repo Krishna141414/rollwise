@@ -5,12 +5,15 @@ from django.contrib import messages
 from django.db.models import Count, Exists, OuterRef, Prefetch, Q
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.utils.decorators import method_decorator
 from django.views import View
 from django.views.decorators.cache import never_cache
-from django.views.generic import DetailView, FormView, ListView
+from django.views.generic import DetailView, FormView, ListView, TemplateView
 
-from accounts.mixins import AdminRequiredMixin
+from academics.forms import SubjectFilterForm
+from academics.models import Subject
+from accounts.mixins import AdminRequiredMixin, StudentRequiredMixin
 from core.import_views import ExcelImportView, TemplateDownloadView
 from core.models import Status
 from students.models import Student
@@ -18,12 +21,16 @@ from students.models import Student
 from . import camera, enrolment, live
 from .excel_import import AttendanceImport
 from .face_engine import FaceModelsMissing
-from .forms import FaceFilterForm, SessionForm
+from .forms import ClassFilterForm, DayForm, FaceFilterForm, SessionForm
 from .gallery import class_gallery
 from .models import Attendance, AttendanceSession, FaceConsent, StudentFace
 from .services import (
     AttendanceError, close_session, current_consent, current_face, give_consent, mark_by_hand, start_session,
     students_of_class, withdraw_consent,
+)
+from .summaries import (
+    CLOSED, Tally, classes_of_subjects, describe_classes, low_attendance, overall_tally, sessions_on,
+    students_in_class, subject_tallies,
 )
 
 logger = logging.getLogger(__name__)
@@ -218,6 +225,113 @@ class SessionCloseView(AdminRequiredMixin, View):
             students = "1 student" if absent == 1 else f"{absent or 'No'} students"
             messages.success(request, f"Session closed. {students} marked absent.")
         return redirect("session_detail", pk=pk)
+
+
+# ---------- Daily, by subject and low attendance ----------
+
+
+class DailyView(AdminRequiredMixin, TemplateView):
+    template_name = "attendance/daily.html"
+
+    def get_context_data(self, **kwargs):
+        form = DayForm(self.request.GET)
+        day = form.cleaned_data["date"] if form.is_valid() else timezone.localdate()
+        sessions = sessions_on(day)
+        closed = [session.tally for session in sessions if session.status == AttendanceSession.State.CLOSED]
+        days = AttendanceSession.objects.values_list("session_date", flat=True)
+        return super().get_context_data(
+            form=DayForm(initial={"date": day}), day=day, sessions=sessions, closed=len(closed),
+            total=Tally(sum(tally.attended for tally in closed), sum(tally.conducted for tally in closed)),
+            previous_day=days.filter(session_date__lt=day).order_by("-session_date").first(),
+            next_day=days.filter(session_date__gt=day).order_by("session_date").first(),
+            **kwargs,
+        )
+
+
+class SubjectListView(AdminRequiredMixin, ListView):
+    template_name = "attendance/subjects.html"
+    paginate_by = 25
+
+    def get_queryset(self):
+        self.filters = SubjectFilterForm(self.request.GET)
+        self.filters.is_valid()  # a filter that makes no sense is left out
+        chosen = {name: value for name, value in self.filters.cleaned_data.items() if value}
+        text = chosen.pop("q", "")
+        subjects = Subject.objects.filter(**chosen)
+        if text:
+            subjects = subjects.filter(Q(subject_name__icontains=text) | Q(subject_code__icontains=text))
+        return classes_of_subjects(subjects)
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(
+            filters=self.filters, is_filtered=any(self.filters.cleaned_data.values()), **kwargs
+        )
+        context["page_obj"].object_list = describe_classes(context["page_obj"].object_list)
+        return context
+
+
+class ClassView(AdminRequiredMixin, ListView):
+    template_name = "attendance/class.html"
+    paginate_by = 25
+
+    def get_queryset(self):
+        self.subject = get_object_or_404(Subject.objects.select_related("course"), pk=self.kwargs["pk"])
+        students = students_in_class(self.subject, self.kwargs["section"])
+        if not students:
+            raise Http404
+        return students
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            subject=self.subject, section=self.kwargs["section"], limit=settings.LOW_ATTENDANCE_PERCENT,
+            low=sum(student.tally.is_low for student in self.object_list), **kwargs,
+        )
+
+
+class LowAttendanceView(AdminRequiredMixin, ListView):
+    template_name = "attendance/low.html"
+    paginate_by = 25
+
+    def get_queryset(self):
+        self.filters = ClassFilterForm(self.request.GET)
+        self.filters.is_valid()  # a filter that makes no sense is left out
+        chosen = {name: value for name, value in self.filters.cleaned_data.items() if value}
+        text = chosen.pop("q", "")
+        students = Student.objects.filter(**chosen)
+        if text:
+            students = students.filter(Q(user__name__icontains=text) | Q(roll_number__icontains=text))
+        return low_attendance(students)
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(
+            filters=self.filters, is_filtered=any(self.filters.cleaned_data.values()),
+            limit=settings.LOW_ATTENDANCE_PERCENT, **kwargs,
+        )
+
+
+# ---------- The student's own pages ----------
+
+
+class MyAttendanceView(StudentRequiredMixin, TemplateView):
+    template_name = "attendance/mine.html"
+
+    def get_context_data(self, **kwargs):
+        student = self.request.user.student
+        return super().get_context_data(
+            student=student, overall=overall_tally(student), subjects=subject_tallies(student),
+            face=current_face(student), limit=settings.LOW_ATTENDANCE_PERCENT, **kwargs,
+        )
+
+
+class MyDaysView(StudentRequiredMixin, ListView):
+    template_name = "attendance/my_days.html"
+    paginate_by = 25
+
+    def get_queryset(self):
+        return (
+            self.request.user.student.attendance.filter(CLOSED).select_related("session__subject")
+            .order_by("-session__session_date", "-session__start_time", "-session")
+        )
 
 
 # ---------- Excel ----------

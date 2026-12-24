@@ -1,5 +1,6 @@
 """Shared interface parts. Each tag only fills in a template from templates/components/."""
 from django import template
+from django.conf import settings
 from django.forms import BoundField
 from django.template.loader import render_to_string
 
@@ -44,6 +45,18 @@ def empty_state(title, text, icon="inbox", action_text="", action_url=""):
 @register.inclusion_tag("components/stat.html")
 def stat(label, value):
     return {"label": label, "value": value}
+
+
+@register.inclusion_tag("components/meter.html")
+def meter(tally):
+    """A bar with a line at the attendance limit. The number has to stand beside it as text."""
+    return {"tally": tally, "limit": settings.LOW_ATTENDANCE_PERCENT}
+
+
+@register.inclusion_tag("components/share.html")
+def share(tally):
+    """The attendance of one table row: number, bar, and the word when it is low."""
+    return {"tally": tally}
 
 
 @register.inclusion_tag("components/stepper.html")

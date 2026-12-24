@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Concession and due dates{% endblock %}
+{% block heading %}Concession and due dates{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/fees.css' %}">{% endblock %}
+{% block page_header %}{% url "fee_detail" fee.pk as back_url %}{% include "components/back_link.html" with url=back_url text=fee.student.user.name %}{% endblock %}
+{% block content %}
+<form method="post" novalidate data-terms data-total="{{ fee.total_amount }}">
+  {% csrf_token %}
+  {% for error in form.non_field_errors %}{% notice error tone="bad" %}{% endfor %}
+  <section class="form-section" aria-labelledby="concession-title">
+    <header>
+      <h2 id="concession-title">Concession</h2>
+      <p>{{ fee.fee_structure.fee_type }}, semester {{ fee.fee_structure.semester }}: {{ fee.total_amount|rupees }}.{% if account.paid %} {{ account.paid|rupees }} is already paid, so the net fee can&#x27;t go below that.{% endif %}</p>
+    </header>
+    <div>
+      <div class="form-grid">
+        {{ form.concession.as_field_group }}
+        {{ form.reason.as_field_group }}
+      </div>
+      <p class="net-line">Net fee <strong data-net>{{ fee.net_amount|rupees }}</strong></p>
+    </div>
+  </section>
+  <section class="form-section" aria-labelledby="dates-title">
+    <header>
+      <h2 id="dates-title">Due dates</h2>
+      <p>A payment always goes to the earliest instalment first.</p>
+    </header>
+    <div>
+      {{ form.plan.as_field_group }}
+      <div class="form-grid" data-plan="one">{{ form.due_date.as_field_group }}</div>
+      <div data-plan="parts">
+        {{ rows.management_form }}
+        <div class="part-rows" data-rows>{% for row in rows %}{% include "fees/installment_row.html" %}{% endfor %}</div>
+        <template data-empty-row>{% include "fees/installment_row.html" with row=rows.empty_form %}</template>
+        <div class="part-tools" hidden>
+          <button class="btn btn-secondary" type="button" data-add-row><i class="bi bi-plus-lg" aria-hidden="true"></i>Add instalment</button>
+          <button class="btn btn-quiet" type="button" data-split>Split equally</button>
+          <p aria-live="polite" data-sum></p>
+        </div>
+      </div>
+    </div>
+  </section>
+  <div class="form-actions">
+    {% button "Save concession and dates" %}
+    {% button "Cancel" variant="quiet" href=back_url %}
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/fees.js' %}" type="module"></script>{% endblock %}

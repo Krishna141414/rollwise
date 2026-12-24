@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Fees{% endblock %}
+{% block heading %}Fees{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/fees.css' %}">{% endblock %}
+{% block content %}
+{% if fees %}
+<div class="bento">
+  <section class="bento-card" aria-labelledby="all-title">
+    <h2 id="all-title">All your fees</h2>
+    <dl class="stats fee-stats">
+      {% stat "Still pending" pending|rupees %}
+      {% stat "Paid" paid|rupees %}
+      {% stat "Concession" concession|rupees %}
+      {% stat "Total fees" total|rupees %}
+    </dl>
+    <p class="fee-text">{% if overdue %}<strong class="late">{{ overdue|rupees }} is overdue.</strong> Pay it at the college office.{% elif next_due %}The next {{ next_due.pending|rupees }} is due by {{ next_due.due_date|date:"j F Y" }}. Pay at the college office.{% else %}Everything is paid.{% endif %}</p>
+  </section>
+  {% for fee in fees %}
+  {% with account=fee.account %}
+  <section class="bento-card my-fee" aria-labelledby="fee-{{ fee.pk }}">
+    <header><h2 id="fee-{{ fee.pk }}">{{ fee.fee_structure.fee_type }}</h2><span class="muted">Semester {{ fee.fee_structure.semester }}, {{ fee.fee_structure.academic_year }}</span></header>
+    <div class="my-fee-parts">
+      <div class="my-fee-summary">{% include "fees/summary.html" %}</div>
+      {% if account.net %}<div><h3>Due dates</h3>{% include "fees/due_list.html" %}</div>{% endif %}
+    </div>
+  </section>
+  {% endwith %}
+  {% endfor %}
+</div>
+<section class="page-part" aria-labelledby="payments-title">
+  <header><h2 id="payments-title">Payment history</h2></header>
+  {% if payments %}{% include "fees/payment_table.html" with receipt_url="my_receipt" with_fee=True %}{% else %}<p class="muted">No payments yet. Each one appears here with its receipt.</p>{% endif %}
+</section>
+{% else %}
+{% empty_state "No fees yet" "Your fees and due dates appear here once the college office assigns them." icon="cash-stack" %}
+{% endif %}
+{% endblock %}

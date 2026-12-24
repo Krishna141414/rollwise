@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Record payment{% endblock %}
+{% block heading %}Record payment{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/fees.css' %}">{% endblock %}
+{% block page_header %}{% url "fee_detail" fee.pk as back_url %}{% include "components/back_link.html" with url=back_url text=fee.student.user.name %}{% endblock %}
+{% block content %}
+<div class="fee-form">
+  <form method="post" novalidate data-payment data-pending="{{ pending_now }}">
+    {% csrf_token %}
+    <input type="hidden" name="pending_seen" value="{{ pending_now }}">
+    {% for error in form.non_field_errors %}{% notice error tone="bad" %}{% endfor %}
+    {% for error in form.pending_seen.errors %}{% notice error tone="bad" %}{% endfor %}
+    <div class="amount-field">
+      {{ form.amount.as_field_group }}
+      <div class="quick-amounts" hidden>
+        {% if account.has_installments and account.next_due.pending != account.pending %}<button class="btn btn-secondary" type="button" data-amount="{{ account.next_due.pending }}">Instalment {{ account.next_due.number }}: {{ account.next_due.pending|rupees }}</button>{% endif %}
+        <button class="btn btn-secondary" type="button" data-amount="{{ account.pending }}">All pending: {{ account.pending|rupees }}</button>
+      </div>
+    </div>
+    {{ form.mode.as_field_group }}
+    <div class="form-grid">
+      <div data-reference>{{ form.reference.as_field_group }}</div>
+      {{ form.payment_date.as_field_group }}
+    </div>
+    <p class="after-payment" aria-live="polite" data-after></p>
+    <div class="form-actions">
+      {% button "Record payment" %}
+      {% button "Cancel" variant="quiet" href=back_url %}
+    </div>
+    <p class="field-help">Check the amount first. A recorded payment can&#x27;t be changed.</p>
+  </form>
+  <aside class="bento-card" aria-labelledby="balance-title">
+    <h2 id="balance-title">{{ fee.fee_structure.fee_type }}</h2>
+    <p class="fee-text">{{ fee.student.user.name }}, {{ fee.student.roll_number }}. Semester {{ fee.fee_structure.semester }}, {{ fee.fee_structure.academic_year }}.</p>
+    {% include "fees/summary.html" %}
+    {% if account.has_installments %}{% include "fees/due_list.html" %}{% endif %}
+  </aside>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/fees.js' %}" type="module"></script>{% endblock %}

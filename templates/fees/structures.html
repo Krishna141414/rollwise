@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load ui %}
+{% block title %}Fee structures{% endblock %}
+{% block heading %}Fees{% endblock %}
+{% block content %}
+{% include "fees/tabs.html" with tab="structures" %}
+{% if page_obj or is_filtered %}
+{% filter_bar filters %}
+{% endif %}
+{% if page_obj %}
+{% data_table caption="Fee structures" %}
+<thead>
+  <tr>
+    <th scope="col">Fee type</th>
+    <th scope="col" class="num">Amount</th>
+    <th scope="col" class="col-more">Course</th>
+    <th scope="col" class="num col-more">Semester</th>
+    <th scope="col" class="col-more">Year</th>
+    <th scope="col" class="num col-more">Students</th>
+    <th scope="col" class="col-more">Assign</th>
+  </tr>
+</thead>
+<tbody>
+  {% for structure in page_obj %}
+  <tr>
+    <th scope="row"><a href="{% url 'fee_structure_edit' structure.pk %}">{{ structure.fee_type }}</a></th>
+    <td class="num">{{ structure.amount|rupees }}</td>
+    <td class="col-more">{{ structure.course }}</td>
+    <td class="num col-more">{{ structure.semester }}</td>
+    <td class="day col-more">{{ structure.academic_year }}</td>
+    <td class="num col-more">{{ structure.student_count }}</td>
+    <td class="col-more"><a class="btn btn-secondary" href="{% url 'fee_assign' %}?structure={{ structure.pk }}">Assign<span class="visually-hidden"> {{ structure.fee_type }}, {{ structure.course }}, semester {{ structure.semester }}</span></a></td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% elif is_filtered %}
+{% empty_state "No fee structures match" "Check the spelling, or clear the filters to see all of them." icon="search" action_text="Clear filters" action_url="?" %}
+{% else %}
+{% url "fee_structure_add" as add_url %}
+{% empty_state "No fee structures yet" "Add what a course costs in one semester, such as a tuition fee. Then assign it to the students." icon="cash-stack" action_text="Add fee structure" action_url=add_url %}
+{% endif %}
+{% endblock %}

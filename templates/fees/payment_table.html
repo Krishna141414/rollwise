@@ -1,0 +1,28 @@
+{# The payments of one student. Needs: payments and receipt_url. with_fee adds which fee each one is for. #}
+{% load ui %}
+{% data_table caption="Payments" %}
+<thead>
+  <tr>
+    <th scope="col">Date</th>
+    <th scope="col" class="num">Amount</th>
+    <th scope="col">Receipt</th>
+    {% if with_fee %}<th scope="col" class="col-more">Fee</th>{% endif %}
+    <th scope="col" class="col-more">Paid by</th>
+    <th scope="col" class="col-more">Reference</th>
+    {% if not with_fee %}<th scope="col" class="col-more">Recorded by</th>{% endif %}
+  </tr>
+</thead>
+<tbody>
+  {% for payment in payments %}
+  <tr>
+    <th scope="row" class="day">{{ payment.payment_date|date:"j M Y" }}</th>
+    <td class="num">{{ payment.amount_paid|rupees }}</td>
+    <td><a class="receipt-link" href="{% url receipt_url payment.pk %}"{% if receipt_url == "fee_receipt" %} target="_blank"{% endif %}>{% if receipt_url == "my_receipt" %}<i class="bi bi-download" aria-hidden="true"></i><span class="visually-hidden">Download receipt </span>{% endif %}{{ payment.receipt_number }}</a></td>
+    {% if with_fee %}<td class="col-more">{{ payment.student_fee.fee_structure.fee_type }}, semester {{ payment.student_fee.fee_structure.semester }}</td>{% endif %}
+    <td class="col-more">{{ payment.payment_mode }}</td>
+    <td class="col-more reference">{{ payment.transaction_reference|default:"–" }}</td>
+    {% if not with_fee %}<td class="col-more">{{ payment.recorded_by.name }}</td>{% endif %}
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}

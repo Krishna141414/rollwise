@@ -1,0 +1,2 @@
+{# The status, and Overdue beside it when a due date has passed. Needs: state, a fee account or one instalment. #}
+{% load ui %}<span class="pills">{% pill state.status %}{% if state.is_overdue %}{% pill "Overdue" %}{% endif %}</span>

@@ -1,0 +1,6 @@
+<div class="part-row" role="group" aria-label="Instalment">
+  <span class="part-number" aria-hidden="true"></span>
+  {{ row.amount.as_field_group }}
+  {{ row.due_date.as_field_group }}
+  <button class="btn btn-quiet btn-icon" type="button" data-remove-row aria-label="Remove instalment" hidden><i class="bi bi-trash3" aria-hidden="true"></i></button>
+</div>

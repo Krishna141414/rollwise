@@ -1,0 +1,14 @@
+{# Needs: account. #}
+{% load ui %}
+<ol class="due-list">
+  {% for part in account.parts %}
+  <li>
+    <div>
+      <strong>{{ part.amount|rupees }}</strong>
+      <span>{% if account.has_installments %}Instalment {{ part.number }}, by {% else %}By {% endif %}<time datetime="{{ part.due_date|date:'Y-m-d' }}">{{ part.due_date|date:"j M Y" }}</time></span>
+      {% if part.covered and part.pending %}<span>{{ part.covered|rupees }} of it is paid</span>{% endif %}
+    </div>
+    {% include "fees/state.html" with state=part %}
+  </li>
+  {% endfor %}
+</ol>

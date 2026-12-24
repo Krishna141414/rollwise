@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}{{ fee.fee_structure.fee_type }} of {{ fee.student.user.name }}{% endblock %}
+{% block heading %}{{ fee.student.user.name }}{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/fees.css' %}">{% endblock %}
+{% block page_header %}
+{% url "fees" as list_url %}{% url "fee_terms" fee.pk as terms_url %}{% url "fee_pay" fee.pk as pay_url %}
+<div class="page-header">
+  {% include "components/back_link.html" with url=list_url text="All fees" %}
+  <div class="page-actions">
+    {% button "Concession and dates" icon="calendar2-week" variant="secondary" href=terms_url %}
+    {% if account.pending %}{% button "Record payment" icon="plus-lg" href=pay_url %}{% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block content %}
+{% if new_payment %}
+<div class="notice notice-good recorded" role="status">
+  <i class="bi bi-check-circle" aria-hidden="true"></i>
+  <p>{{ new_payment.amount_paid|rupees }} recorded, receipt {{ new_payment.receipt_number }}.</p>
+  <a class="btn btn-secondary" href="{% url 'fee_receipt' new_payment.pk %}" target="_blank"><i class="bi bi-printer" aria-hidden="true"></i>Open receipt<span class="visually-hidden"> in a new tab</span></a>
+</div>
+{% endif %}
+<p class="list-note"><a href="{% url 'student_detail' fee.student.pk %}">{{ fee.student.roll_number }}</a>, {{ fee.fee_structure.course }}, semester {{ fee.fee_structure.semester }}, {{ fee.fee_structure.academic_year }}</p>
+<div class="bento">
+  {% card title=fee.fee_structure.fee_type span=8 %}{% include "fees/summary.html" %}{% endcard %}
+  {% if account.net %}{% card title="Due dates" span=4 %}{% include "fees/due_list.html" %}{% endcard %}{% endif %}
+</div>
+<section class="page-part" aria-labelledby="payments-title">
+  <header><h2 id="payments-title">Payment history</h2></header>
+  {% if payments %}{% include "fees/payment_table.html" with receipt_url="fee_receipt" %}{% else %}<p class="muted">No payments yet.</p>{% endif %}
+</section>
+{% endblock %}

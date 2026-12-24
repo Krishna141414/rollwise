@@ -1,0 +1,11 @@
+{# One fee: what is pending, the bar and the amounts. Needs: fee and account. #}
+{% load ui %}
+<p class="fee-pending"><strong>{{ account.pending|rupees }}</strong><span>still pending</span>{% include "fees/state.html" with state=account %}</p>
+{% fee_bar account %}
+<p class="fee-text">{% if account.is_overdue %}{{ account.overdue|rupees }} is past its due date.{% elif account.next_due %}{{ account.next_due.pending|rupees }} is due by {{ account.next_due.due_date|date:"j F Y" }}.{% elif account.net %}Everything is paid.{% else %}The concession covers the whole fee.{% endif %}</p>
+<dl class="details fee-amounts">
+  <div><dt>Total fee</dt><dd>{{ fee.total_amount|rupees }}</dd></div>
+  <div><dt>Concession</dt><dd>{{ fee.concession|rupees }}</dd></div>
+  <div><dt>Net fee</dt><dd>{{ account.net|rupees }}</dd></div>
+  <div><dt>Paid</dt><dd>{{ account.paid|rupees }}</dd></div>
+</dl>

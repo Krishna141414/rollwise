@@ -1,0 +1,26 @@
+{# Needs: fees with their accounts. On the student page of the Admin. #}
+{% load ui %}
+{% data_table caption="Fees" %}
+<thead>
+  <tr>
+    <th scope="col">Fee</th>
+    <th scope="col" class="num">Pending</th>
+    <th scope="col" class="col-more">Status</th>
+    <th scope="col" class="num col-more">Net fee</th>
+    <th scope="col" class="num col-more">Paid</th>
+    <th scope="col" class="col-more">Next due</th>
+  </tr>
+</thead>
+<tbody>
+  {% for fee in fees %}
+  <tr>
+    <th scope="row"><a href="{% url 'fee_detail' fee.pk %}">{{ fee.fee_structure.fee_type }}</a><span class="cell-note">Semester {{ fee.fee_structure.semester }}, {{ fee.fee_structure.academic_year }}</span></th>
+    <td class="num">{{ fee.account.pending|rupees }}</td>
+    <td class="col-more">{% include "fees/state.html" with state=fee.account %}</td>
+    <td class="num col-more">{{ fee.net_amount|rupees }}</td>
+    <td class="num col-more">{{ fee.account.paid|rupees }}</td>
+    <td class="day col-more">{{ fee.account.next_due.due_date|date:"j M Y"|default:"–" }}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}

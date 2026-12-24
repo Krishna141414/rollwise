@@ -1,0 +1,131 @@
+/* ---------- One fee: pending amount, bar and amounts ---------- */
+
+.fee-pending { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-1) var(--space-3); margin: 0; }
+
+.fee-pending strong {
+  font-family: var(--font-heading);
+  font-size: var(--size-stat);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.fee-pending > span:not(.pills) { color: var(--muted); }
+.fee-pending .pills { margin-inline-start: auto; align-self: center; }
+.pills { display: inline-flex; flex-wrap: wrap; gap: var(--space-1); }
+
+.fee-bar { display: block; width: 100%; height: 12px; border-radius: 6px; }
+.fee-bar-open { fill: var(--line); }
+.fee-bar-paid { fill: var(--brand); }
+.fee-bar-late { fill: var(--bad); }
+.fee-bar-gap { fill: var(--surface); }
+
+.fee-text { max-width: 60ch; margin: 0; }
+.fee-amounts { grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); padding-block-start: var(--space-4); border-block-start: 1px solid var(--line); }
+.late { color: var(--bad); }
+
+.due-list { margin: 0; padding: 0; list-style: none; }
+.due-list li { display: flex; align-items: flex-start; justify-content: space-between; gap: var(--space-3); padding-block: var(--space-3); border-block-start: 1px solid var(--line); }
+.due-list li:first-child { padding-block-start: 0; border: 0; }
+.due-list li:last-child { padding-block-end: 0; }
+.due-list strong { display: block; font-weight: 600; font-variant-numeric: tabular-nums; }
+.due-list div > span { display: block; color: var(--muted); font-size: var(--size-label); font-variant-numeric: tabular-nums; }
+.due-list .pills { flex-direction: column; align-items: flex-end; }
+
+.recorded { flex-wrap: wrap; align-items: center; }
+.recorded p { flex: 1 1 12rem; font-weight: 500; }
+
+.reference { overflow-wrap: anywhere; }
+.receipt-link { display: inline-flex; align-items: center; gap: var(--space-2); white-space: nowrap; }
+
+/* ---------- The list: how many have which status ---------- */
+
+.status-links { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: 0 0 var(--space-4); padding: 0; list-style: none; }
+
+.status-links a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 2.25rem;
+  padding-inline: var(--space-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color var(--fast) ease;
+}
+
+.status-links span { color: var(--muted); font-variant-numeric: tabular-nums; }
+.status-links [aria-current] { border-color: var(--brand); background: var(--brand-tint); color: var(--brand); font-weight: 600; }
+.status-links [aria-current] span { color: inherit; }
+
+/* ---------- Recording a payment ---------- */
+
+.fee-form { display: grid; gap: var(--space-6); }
+.fee-form > * { min-width: 0; }
+.fee-form aside { align-self: start; }
+
+@media (min-width: 992px) {
+  .fee-form { grid-template-columns: minmax(0, 34rem) minmax(0, 1fr); gap: var(--space-7); }
+}
+
+.amount-field .money-input { max-width: 16rem; font-size: 1.375rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.quick-amounts:not([hidden]) { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: calc(-1 * var(--space-3)) 0 var(--space-5); }
+.after-payment { min-height: 1.5em; margin: 0 0 var(--space-4); font-weight: 500; }
+.after-payment[data-tone="bad"] { color: var(--bad); }
+.fee-form .form-actions + .field-help { margin-block-start: var(--space-3); }
+
+/* ---------- Concession and instalments ---------- */
+
+.net-line { margin: 0 0 var(--space-4); }
+.net-line strong { margin-inline-start: var(--space-2); font-variant-numeric: tabular-nums; }
+
+.part-row {
+  display: grid;
+  grid-template-columns: 1.25rem minmax(0, 1fr) minmax(0, 1fr) var(--control-height);
+  align-items: start;
+  gap: 0 var(--space-3);
+  counter-increment: part;
+}
+
+.part-rows { counter-reset: part; }
+.part-row .field { margin-block-end: var(--space-3); }
+.part-row .field > label { font-size: var(--size-label); }
+.part-row .field .optional { display: none; } /* an empty row is left out, a half row is not */
+.part-number { grid-row: 1; padding-block-start: 1.875rem; color: var(--muted); line-height: var(--control-height); }
+.part-number::before { content: counter(part); }
+.part-row .btn { margin-block-start: 1.75rem; color: var(--muted); }
+
+/* Only the first row needs its labels on screen, because the rows line up like a table. */
+.part-row:not(:first-child) .field > label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.part-row:not(:first-child) .part-number { padding-block-start: 0; }
+.part-row:not(:first-child) .btn { margin-block-start: 0; }
+
+.part-tools:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-block: var(--space-2) var(--space-5); }
+.part-tools p { flex: 1 1 14rem; margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
+.part-tools [data-tone="good"] { color: var(--good); }
+.part-tools [data-tone="wait"] { color: var(--wait); }
+
+/* ---------- The student's own page ---------- */
+
+.fee-stats .stat:not(:first-child) dd { font-size: 1.5rem; line-height: 1.725; }
+.my-fee-parts { display: grid; gap: var(--space-5) var(--space-7); }
+.my-fee-summary { display: grid; align-content: start; gap: var(--space-4); }
+.my-fee h3 { margin-block-end: var(--space-3); font-family: var(--font-body); font-size: var(--size-body); }
+
+@media (min-width: 992px) {
+  .my-fee-parts { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+}
+
+@media (max-width: 767.98px) {
+  .status-links a { min-height: 2.75rem; }
+  .fee-pending .pills { margin-inline-start: 0; }
+  .recorded .btn { flex: 1 1 100%; }
+}
+
+@media (hover: hover) {
+  .status-links a:not([aria-current]):hover { background: var(--sunken); }
+}

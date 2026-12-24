@@ -1,0 +1,14 @@
+{% load ui %}
+<div class="tab-row">
+  <nav aria-label="Fees">
+    <ul class="tabs">
+      <li><a href="{% url 'fees' %}"{% if tab == "fees" %} aria-current="page"{% endif %}>Student fees</a></li>
+      <li><a href="{% url 'fee_payments' %}"{% if tab == "payments" %} aria-current="page"{% endif %}>Payments</a></li>
+      <li><a href="{% url 'fee_structures' %}"{% if tab == "structures" %} aria-current="page"{% endif %}>Fee structures</a></li>
+    </ul>
+  </nav>
+  <div class="page-actions">
+    {% url "fee_structure_add" as add_url %}{% url "fee_assign" as assign_url %}
+    {% if tab == "structures" %}{% button "Add fee structure" icon="plus-lg" href=add_url %}{% else %}{% button "Assign fee" icon="person-plus" href=assign_url %}{% endif %}
+  </div>
+</div>

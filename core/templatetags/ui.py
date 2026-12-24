@@ -4,6 +4,8 @@ from django.conf import settings
 from django.forms import BoundField
 from django.template.loader import render_to_string
 
+from core import money
+
 register = template.Library()
 
 STATUS_TONES = {
@@ -59,6 +61,19 @@ def share(tally):
     return {"tally": tally}
 
 
+@register.inclusion_tag("components/fee_bar.html")
+def fee_bar(account):
+    """The net fee as one bar, split where one instalment ends. The amounts have to stand beside it as text."""
+    segments, start = [], 0
+    for part in account.parts if account.net else []:
+        width, covered = (100 * amount / account.net for amount in (part.amount, part.covered))
+        segments.append({
+            "start": f"{start:.3f}", "width": f"{width:.3f}", "covered": f"{covered:.3f}", "is_overdue": part.is_overdue,
+        })
+        start += width
+    return {"segments": segments}
+
+
 @register.inclusion_tag("components/stepper.html")
 def stepper(steps, current):
     return {"steps": steps, "current": current}
@@ -84,14 +99,19 @@ def data_table(content, caption):
 @register.inclusion_tag("components/filter_bar.html")
 def filter_bar(form):
     """The search field is called q. On phones the other fields wait behind a button."""
-    others = [field for field in form if field.name != "q"]
+    others = [field for field in form.visible_fields() if field.name != "q"]
     chosen = getattr(form, "cleaned_data", {})
-    return {"search": form["q"], "others": others, "in_use": sum(bool(chosen.get(field.name)) for field in others)}
+    return {"search": form["q"], "hidden": form.hidden_fields(), "others": others, "in_use": sum(bool(chosen.get(field.name)) for field in others)}
 
 
 @register.simple_block_tag
 def modal(content, id, title):
     return render_to_string("components/modal.html", {"content": content, "id": id, "title": title})
+
+
+@register.filter
+def rupees(amount):
+    return money.rupees(amount)
 
 
 @register.filter

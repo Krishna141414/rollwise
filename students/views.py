@@ -13,6 +13,8 @@ from attendance.services import current_consent, current_face
 from attendance.summaries import overall_tally, subject_tallies
 from core.import_views import ExcelImportView, TemplateDownloadView, workbook_link
 from core.models import Status
+from core.money import ZERO
+from fees.services import fees_of_student
 
 from .excel_import import StudentImport
 from .forms import ContactForm, StudentFilterForm, StudentForm, StudentImportForm
@@ -75,9 +77,11 @@ class StudentDetailView(AdminRequiredMixin, DetailView):
     template_name = "students/detail.html"
 
     def get_context_data(self, **kwargs):
+        fees = fees_of_student(self.object)
         return super().get_context_data(
             face=current_face(self.object), consent=current_consent(self.object),
-            overall=overall_tally(self.object), subjects=subject_tallies(self.object), **kwargs,
+            overall=overall_tally(self.object), subjects=subject_tallies(self.object),
+            fees=fees, fees_pending=sum((fee.account.pending for fee in fees), ZERO), **kwargs,
         )
 
 

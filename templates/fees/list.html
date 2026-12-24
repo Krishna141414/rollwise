@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Fees{% endblock %}
+{% block heading %}Fees{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/fees.css' %}">{% endblock %}
+{% block content %}
+{% include "fees/tabs.html" with tab="fees" %}
+{% if page_obj or is_filtered %}
+{% filter_bar filters %}
+<nav aria-label="Fee status">
+  <ul class="status-links">
+    {% for entry in statuses %}
+    <li><a href="{% querystring status=entry.value|default:None page=None %}"{% if entry.value == status %} aria-current="true"{% endif %}>{{ entry.name }} <span>{{ entry.count }}</span></a></li>
+    {% endfor %}
+  </ul>
+</nav>
+{% endif %}
+{% if page_obj %}
+{% data_table caption="Student fees" %}
+<thead>
+  <tr>
+    <th scope="col">Student</th>
+    <th scope="col" class="num">Pending</th>
+    <th scope="col" class="col-more">Status</th>
+    <th scope="col" class="col-more">Fee</th>
+    <th scope="col" class="num col-more">Net fee</th>
+    <th scope="col" class="col-more">Next due</th>
+  </tr>
+</thead>
+<tbody>
+  {% for fee in page_obj %}
+  <tr>
+    <th scope="row"><a href="{% url 'fee_detail' fee.pk %}">{{ fee.student.user.name }}</a><span class="cell-note">{{ fee.student.roll_number }}</span></th>
+    <td class="num">{{ fee.account.pending|rupees }}</td>
+    <td class="col-more">{% include "fees/state.html" with state=fee.account %}</td>
+    <td class="col-more">{{ fee.fee_structure.fee_type }}<span class="cell-note">{{ fee.fee_structure.course }}, semester {{ fee.fee_structure.semester }}, {{ fee.fee_structure.academic_year }}</span></td>
+    <td class="num col-more">{{ fee.net_amount|rupees }}</td>
+    <td class="day col-more">{{ fee.account.next_due.due_date|date:"j M Y"|default:"–" }}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% elif is_filtered %}
+{% empty_state "No fees match" "Check the spelling, or clear the filters to see all fees." icon="search" action_text="Clear filters" action_url="?" %}
+{% else %}
+{% url "fee_structures" as structures_url %}
+{% empty_state "No fees yet" "Add a fee structure for a course and semester first, then assign it to the students." icon="cash-stack" action_text="Go to fee structures" action_url=structures_url %}
+{% endif %}
+{% endblock %}

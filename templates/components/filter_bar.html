@@ -1,4 +1,5 @@
 {% load ui %}<form class="filter-bar" method="get" role="search">
+  {% for field in hidden %}{% if field.value %}{{ field }}{% endif %}{% endfor %}
   {{ search.as_field_group }}
   <button class="btn btn-secondary filter-toggle" type="button" aria-expanded="false" aria-controls="{{ search.auto_id }}_more">
     <i class="bi bi-funnel" aria-hidden="true"></i>Filters{% if in_use %}<span class="filter-count">{{ in_use }}</span><span class="visually-hidden">in use</span>{% endif %}

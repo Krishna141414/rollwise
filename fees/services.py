@@ -9,7 +9,7 @@ from django.db.models import Q
 from django.utils import timezone
 
 from accounts.models import User
-from core.models import AuditLog
+from core.models import AuditLog, Status
 from core.money import PAISA, ZERO, is_whole_paise, rupees
 from core.services import record_audit
 from students.models import Student
@@ -43,6 +43,10 @@ class Part:
     @property
     def pending(self) -> Decimal:
         return self.amount - self.covered
+
+    @property
+    def status(self) -> PaymentStatus:
+        return payment_status(self.amount, self.covered)
 
 
 @dataclass(frozen=True)
@@ -108,6 +112,24 @@ def overdue_fees(fees, today: datetime.date | None = None) -> list[int]:
         .distinct().prefetch_related("payments", "installments")
     )
     return [fee.pk for fee in late if describe_fee(fee, today).is_overdue]
+
+
+def fees_with_details(fees=StudentFee.objects):
+    """Everything describe_fee and the pages read, in the same few queries for any number of fees."""
+    return fees.select_related("student__user", "fee_structure__course").prefetch_related("payments", "installments")
+
+
+def with_accounts(fees) -> list[StudentFee]:
+    fees = list(fees)
+    for fee in fees:
+        fee.account = describe_fee(fee)
+    return fees
+
+
+def fees_of_student(student: Student) -> list[StudentFee]:
+    return with_accounts(fees_with_details().filter(student=student).order_by(
+        "-fee_structure__academic_year", "-fee_structure__semester", "fee_structure__fee_type"
+    ))
 
 
 # ---------- Changes ----------
@@ -292,3 +314,32 @@ def describe_covered(before: Account, amount: Decimal) -> str:
             pieces.append(f"{word}instalment {part.number} of {len(before.installments)}")
     text = ", ".join(pieces)
     return text[:1].upper() + text[1:]
+
+
+# ---------- Fee structures ----------
+
+
+def class_of(structure: FeeStructure):
+    """The active students that a fee for the whole class is meant for."""
+    return Student.objects.filter(
+        course=structure.course, semester=structure.semester, academic_year=structure.academic_year,
+        status=Status.ACTIVE,
+    )
+
+
+@transaction.atomic
+def save_structure(structure: FeeStructure, *, by: User) -> FeeStructure:
+    """Fees that are already assigned keep their own amount, because each one has a copy."""
+    before = FeeStructure.objects.filter(pk=structure.pk).first()
+    structure.save()
+    old, new = before and describe_structure(before), describe_structure(structure)
+    if new != old:
+        record_audit(by, AuditLog.Action.FEE_STRUCTURE_CHANGED, structure, old=old, new=new)
+    return structure
+
+
+def describe_structure(structure: FeeStructure) -> dict:
+    return {
+        "course": str(structure.course), "academic_year": structure.academic_year, "semester": structure.semester,
+        "fee_type": structure.fee_type, "amount": structure.amount.quantize(PAISA),
+    }

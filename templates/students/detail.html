@@ -59,6 +59,13 @@
   </header>
   {% if subjects %}{% include "attendance/subject_table.html" %}{% endif %}
 </section>
+<section class="page-part" aria-labelledby="fees-title">
+  <header>
+    <h2 id="fees-title">Fees</h2>
+    <p>{% if fees %}{{ fees_pending|rupees }} still pending.{% else %}No fees assigned yet.{% endif %}</p>
+  </header>
+  {% if fees %}{% include "fees/fee_table.html" %}{% endif %}
+</section>
 {% if student.status == "Active" %}
 {% with title="Reset the password of "|add:student.user.name|add:"?" %}
 {% modal id="reset-password" title=title %}

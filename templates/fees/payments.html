@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Payments{% endblock %}
+{% block heading %}Fees{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/fees.css' %}">{% endblock %}
+{% block content %}
+{% include "fees/tabs.html" with tab="payments" %}
+{% if page_obj or is_filtered %}
+{% filter_bar filters %}
+{% endif %}
+{% if page_obj %}
+{% data_table caption="Payments, the newest first" %}
+<thead>
+  <tr>
+    <th scope="col">Student</th>
+    <th scope="col" class="num">Amount</th>
+    <th scope="col" class="col-more">Date</th>
+    <th scope="col" class="col-more">Receipt</th>
+    <th scope="col" class="col-more">Paid by</th>
+    <th scope="col" class="col-more">Reference</th>
+    <th scope="col" class="col-more">Fee</th>
+  </tr>
+</thead>
+<tbody>
+  {% for payment in page_obj %}
+  {% with fee=payment.student_fee %}
+  <tr>
+    <th scope="row"><a href="{% url 'fee_detail' fee.pk %}">{{ fee.student.user.name }}</a><span class="cell-note">{{ fee.student.roll_number }}</span></th>
+    <td class="num">{{ payment.amount_paid|rupees }}</td>
+    <td class="day col-more">{{ payment.payment_date|date:"j M Y" }}</td>
+    <td class="col-more"><a class="receipt-link" href="{% url 'fee_receipt' payment.pk %}" target="_blank">{{ payment.receipt_number }}</a></td>
+    <td class="col-more">{{ payment.payment_mode }}</td>
+    <td class="col-more reference">{{ payment.transaction_reference|default:"–" }}</td>
+    <td class="col-more">{{ fee.fee_structure.fee_type }}</td>
+  </tr>
+  {% endwith %}
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% elif is_filtered %}
+{% empty_state "No payments match" "Check the spelling, or clear the filters to see all payments." icon="search" action_text="Clear filters" action_url="?" %}
+{% else %}
+{% url "fees" as fees_url %}
+{% empty_state "No payments yet" "Open the fee of a student and record a payment. It appears here with its receipt." icon="receipt" action_text="Go to student fees" action_url=fees_url %}
+{% endif %}
+{% endblock %}

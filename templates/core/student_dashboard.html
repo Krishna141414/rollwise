@@ -1,8 +1,43 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load static ui %}
 {% block title %}Dashboard{% endblock %}
 {% block heading %}Dashboard{% endblock %}
-{% block page_header %}<div class="page-header"><p>{{ user.name }}, roll number {{ user.student.roll_number }}</p></div>{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/attendance.css' %}">
+  <link rel="stylesheet" href="{% static 'css/results.css' %}">
+  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">{% endblock %}
+{% block page_header %}<div class="page-header"><p>{{ user.name }}, roll number {{ student.roll_number }}. {{ student.course }}, semester {{ student.semester }}.</p></div>{% endblock %}
 {% block content %}
-{% empty_state "Nothing to show yet" "Your attendance, fees and results appear here once the college adds them." icon="grid-1x2" %}
+{% if not overall.conducted and not has_fees and not latest %}
+{% url 'profile' as profile_url %}
+{% empty_state "Nothing here yet" "Your attendance shows here after your first class. Fees and results follow once the college office adds them. Until then, check that your details are right." icon="calendar-check" action_text="Your profile" action_url=profile_url %}
+{% else %}
+<div class="bento">
+  <section class="bento-card span-8" aria-labelledby="attendance-title">
+    <header><h2 id="attendance-title">Attendance this semester</h2><a href="{% url 'my_attendance' %}">By subject</a></header>
+    {% include "attendance/overall.html" %}
+  </section>
+  <section class="bento-card span-4" aria-labelledby="fee-title">
+    <header><h2 id="fee-title">Next fee due</h2><a href="{% url 'my_fees' %}">All fees</a></header>
+    {% if fees.next_fee %}
+    {% with part=fees.next_fee.account.next_due %}
+    <p class="big-line due-line"><strong>{{ part.pending|rupees }}</strong>{% if part.is_overdue %}{% pill "Overdue" %}{% endif %}</p>
+    <p class="card-lead">{{ fees.next_fee.fee_structure.fee_type }}, by {{ part.due_date|date:"j F Y" }}. Pay at the college office.</p>
+    {% if fees.pending != part.pending %}<p class="card-lead">{{ fees.pending|rupees }} is pending in all.</p>{% endif %}
+    {% endwith %}
+    {% elif has_fees %}
+    <p class="card-lead"><strong>Everything is paid.</strong> The receipts are on your Fees page.</p>
+    {% else %}
+    <p class="card-lead"><strong>No fees yet.</strong> They appear here once the college office assigns them.</p>
+    {% endif %}
+  </section>
+</div>
+{% if latest %}
+{% include "results/semester_parts.html" with is_latest=True %}
+{% else %}
+<section class="page-part" aria-labelledby="results-title">
+  <header><h2 id="results-title">Latest results</h2></header>
+  <p class="muted">No results yet. Your marks and grades appear here once the college office publishes them.</p>
+</section>
+{% endif %}
+{% endif %}
 {% endblock %}

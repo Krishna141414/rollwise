@@ -1,7 +1,149 @@
 {% extends "base.html" %}
-{% load ui %}
+{% load static ui %}
 {% block title %}Dashboard{% endblock %}
 {% block heading %}Dashboard{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/dashboard.css' %}">{% endblock %}
 {% block content %}
-{% empty_state "Nothing to show yet" "Attendance, fees and results appear here once students are added." icon="grid-1x2" %}
+<div class="bento">
+  <section class="bento-card span-5" aria-labelledby="attendance-title">
+    <header>
+      <h2 id="attendance-title">{% if day.is_today %}Today&#x27;s attendance{% elif day %}Last day with sessions{% else %}Attendance{% endif %}</h2>
+      {% if day %}<a href="{% url 'attendance_daily' %}?date={{ day.date|date:'Y-m-d' }}">Daily view</a>{% endif %}
+    </header>
+    {% if day %}
+    <p class="card-lead">{% if not day.is_today %}No sessions today. These numbers are from {{ day.date|date:"l, j F Y" }}.{% else %}{{ day.date|date:"l, j F Y" }}.{% endif %}</p>
+    {% if day.closed %}
+    <ul class="figures">
+      <li><strong data-count>{{ day.total.attended|whole }}</strong> Present</li>
+      <li><strong data-count>{{ day.absent|whole }}</strong> Absent</li>
+      <li><strong data-count>{{ day.closed|whole }}</strong> Session{{ day.closed|pluralize }} held</li>
+    </ul>
+    <p class="card-lead">Counts one mark for each student in each session.</p>
+    {% endif %}
+    {% if day.open %}<p class="card-lead">{{ day.open }} session{{ day.open|pluralize:" is,s are" }} still open. The marks count once the session is closed.</p>{% endif %}
+    {% if days|length > 1 %}
+    <figure class="chart">
+      <figcaption>Attendance on the last {{ days|length }} days with sessions, in %</figcaption>
+      <div class="chart-box"><canvas data-chart="days" data-table="days-table" role="img" aria-label="Column chart. The lowest day was {{ lowest_day.date|date:'j F' }} with {{ lowest_day.tally.percent }}%, the highest was {{ highest_day.date|date:'j F' }} with {{ highest_day.tally.percent }}%."></canvas></div>
+      <details>
+        <summary>Show as a table</summary>
+        <table class="table" id="days-table">
+          <thead><tr><th scope="col">Day</th><th scope="col" class="num">Present</th><th scope="col" class="num">Marks</th><th scope="col" class="num">Share</th></tr></thead>
+          <tbody>
+            {% for row in days %}<tr data-label="{{ row.date|date:'j M' }}" data-value="{{ row.tally.percent }}"><th scope="row">{{ row.date|date:"D, j M" }}</th><td class="num">{{ row.tally.attended|whole }}</td><td class="num">{{ row.tally.conducted|whole }}</td><td class="num">{{ row.tally.percent }}%</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </details>
+    </figure>
+    {% endif %}
+    {% else %}
+    <p class="card-lead"><strong>No sessions yet.</strong> Start one to take attendance.</p>
+    <p class="card-lead"><a href="{% url 'session_start' %}">Start a session</a></p>
+    {% endif %}
+  </section>
+
+  <section class="bento-card span-4" aria-labelledby="fees-title">
+    <header><h2 id="fees-title">Fees</h2><a href="{% url 'fees' %}">All fees</a></header>
+    {% if has_fees %}
+    <dl class="money">
+      <div><dt><i class="key key-paid" aria-hidden="true"></i>Collected</dt><dd data-count>{{ fees.paid|rupees }}</dd></div>
+      <div><dt><i class="key key-open" aria-hidden="true"></i>Pending</dt><dd data-count>{{ fees.pending|rupees }}</dd></div>
+      {% if fees.overdue %}<div class="late"><dt>Overdue, a part of the pending amount</dt><dd data-count>{{ fees.overdue|rupees }}</dd></div>{% endif %}
+    </dl>
+    <div>
+      <svg class="money-bar" aria-hidden="true" focusable="false"><rect class="money-open" width="100%" height="100%"/>{% if fees.paid %}<rect class="money-paid" width="{{ fees.paid_percent }}%" height="100%"/>{% if fees.pending %}<rect class="money-gap" x="{{ fees.paid_percent }}%" width="2" height="100%"/>{% endif %}{% endif %}</svg>
+      <p class="card-lead">{{ fees.paid_percent }}% of {{ fees.net|rupees }} is collected.</p>
+    </div>
+    <p class="card-lead card-end">{% if fees.overdue %}<a href="{% url 'report_pending' %}?show=overdue">See who has to pay</a>{% elif fees.pending %}Nothing is overdue.{% else %}Everything is paid.{% endif %}</p>
+    {% else %}
+    <p class="card-lead"><strong>No fees assigned yet.</strong> Add a fee structure and assign it to a class.</p>
+    <p class="card-lead"><a href="{% url 'fee_structures' %}">Fee structures</a></p>
+    {% endif %}
+  </section>
+
+  <section class="bento-card span-3" aria-labelledby="college-title">
+    <h2 id="college-title">College</h2>
+    <ul class="counts">
+      <li><a href="{% url 'student_list' %}"><strong data-count>{{ students|whole }}</strong> Student{{ students|pluralize }}</a></li>
+      <li><a href="{% url 'academics' %}"><strong data-count>{{ departments|whole }}</strong> Department{{ departments|pluralize }}</a></li>
+      <li><a href="{% url 'course_list' %}"><strong data-count>{{ courses|whole }}</strong> Course{{ courses|pluralize }}</a></li>
+    </ul>
+    {% if inactive_students %}<p class="card-lead card-end">{{ inactive_students|whole }} inactive student{{ inactive_students|pluralize:" is,s are" }} not counted.</p>{% endif %}
+  </section>
+
+  <section class="bento-card span-5" aria-labelledby="low-title">
+    <header><h2 id="low-title">Low attendance</h2><a href="{% url 'attendance_low' %}">Full list</a></header>
+    {% if low_count %}
+    <p class="card-lead">{{ low_count|whole }} student{{ low_count|pluralize }} below {{ limit }}%{% if low_count > low|length %}. These are the lowest {{ low|length }}{% endif %}.</p>
+    <ol class="low-list">
+      {% for student in low %}
+      <li>
+        <p><a href="{% url 'student_detail' student.pk %}">{{ student.user.name }}</a><span class="cell-note">{{ student.roll_number }}, {{ student.course }}</span></p>
+        <div class="low-share"><strong>{{ student.tally.percent }}%</strong>{% meter student.tally %}</div>
+      </li>
+      {% endfor %}
+    </ol>
+    {% elif days %}
+    <p class="card-lead"><strong>Nobody is below {{ limit }}%.</strong> Students appear here as soon as they fall below the limit.</p>
+    {% else %}
+    <p class="card-lead">Students below {{ limit }}% appear here after the first closed sessions.</p>
+    {% endif %}
+  </section>
+
+  <section class="bento-card span-4" aria-labelledby="results-title">
+    <header><h2 id="results-title">Pass and fail by semester</h2><a href="{% url 'results' %}">Results</a></header>
+    {% if outcomes %}
+    <p class="card-lead">Counts subject results, not students.</p>
+    <ul class="legend">
+      <li><i class="key key-pass" aria-hidden="true"></i><strong>{{ passed|whole }}</strong> passed</li>
+      <li><svg class="key" aria-hidden="true" focusable="false" viewBox="0 0 12 12"><path class="key-fail" d="M0 0h12v12H0z"/><path class="key-hatch" d="M-3 9 9-3M0 12 12 0M3 15 15 3"/></svg><strong>{{ failed|whole }}</strong> failed</li>
+    </ul>
+    <figure class="chart">
+      <div class="chart-box"><canvas data-chart="outcomes" data-table="outcomes-table" role="img" aria-label="Bar chart of passed and failed subject results in {{ outcomes|length }} semester{{ outcomes|length|pluralize }}. The table below has every number."></canvas></div>
+      <details>
+        <summary>Show as a table</summary>
+        <table class="table" id="outcomes-table">
+          <thead><tr><th scope="col">Semester</th><th scope="col" class="num">Passed</th><th scope="col" class="num">Failed</th></tr></thead>
+          <tbody>
+            {% for row in outcomes %}<tr data-label="Semester {{ row.semester }}" data-passed="{{ row.passed }}" data-failed="{{ row.failed }}"><th scope="row">{{ row.semester }}</th><td class="num">{{ row.passed|whole }}</td><td class="num">{{ row.failed|whole }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </details>
+    </figure>
+    {% else %}
+    <p class="card-lead"><strong>No results yet.</strong> They appear here after the first upload.</p>
+    <p class="card-lead"><a href="{% url 'result_import' %}">Upload results</a></p>
+    {% endif %}
+  </section>
+
+  <div class="bento-card span-3 two-parts">
+    <section aria-labelledby="rating-title">
+      <header><h2 id="rating-title">Average rating</h2><a href="{% url 'feedback' %}">Feedback</a></header>
+      {% if rating.students %}
+      <p class="big-line"><strong data-count>{{ rating.average }}</strong> of 5</p>
+      <p class="card-lead">From {{ rating.students|whole }} student{{ rating.students|pluralize }}, each one&#x27;s latest rating.</p>
+      {% else %}
+      <p class="card-lead"><strong>No ratings yet.</strong> Students can rate the college from their Feedback page.</p>
+      {% endif %}
+    </section>
+    <section aria-labelledby="papers-title">
+      <header><h2 id="papers-title">Papers</h2><a href="{% url 'paper_list' %}">All papers</a></header>
+      {% if papers %}
+      <p class="big-line"><strong data-count>{{ papers|whole }}</strong> Question paper{{ papers|pluralize }} generated</p>
+      <p class="card-lead">{{ approved_papers|whole }} approved.</p>
+      {% else %}
+      <p class="card-lead"><strong>No question papers yet.</strong> <a href="{% url 'paper_new' %}">Generate one</a></p>
+      {% endif %}
+    </section>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'js/count-up.js' %}" type="module"></script>
+{% if outcomes or days|length > 1 %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
+<script src="{% static 'js/charts.js' %}" type="module"></script>
+{% endif %}
 {% endblock %}

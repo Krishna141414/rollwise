@@ -1,10 +1,10 @@
-{# Needs: semesters from by_semester. With can_change each row has a link to its marks. #}
+{# Needs: semesters from by_semester. With can_change each row has a link to its marks. The dashboard sets is_latest. #}
 {% load marks ui %}
 {% for part in semesters %}
 <section class="page-part" aria-labelledby="semester-{{ part.semester }}">
   <header>
-    <h2 id="semester-{{ part.semester }}">Semester {{ part.semester }}</h2>
-    <p>{{ part.summary.passed }} of {{ part.summary.subjects }} subject{{ part.summary.subjects|pluralize }} passed, {{ part.summary.credits_earned|marks }} of {{ part.summary.credits|marks }} credits.</p>
+    <h2 id="semester-{{ part.semester }}">{% if is_latest %}Latest results: {% endif %}Semester {{ part.semester }}</h2>
+    <p>{{ part.summary.passed }} of {{ part.summary.subjects }} subject{{ part.summary.subjects|pluralize }} passed, {{ part.summary.credits_earned|marks }} of {{ part.summary.credits|marks }} credits.{% if is_latest %} <a href="{% url 'my_results' %}">All results</a>{% endif %}</p>
   </header>
   <div class="semester-table">
   {% data_table caption="Results by subject" %}

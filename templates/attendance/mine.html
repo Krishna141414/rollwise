@@ -8,13 +8,7 @@
 <div class="bento">
   <section class="bento-card span-8" aria-labelledby="overall-title">
     <h2 id="overall-title">Semester {{ student.semester }} so far</h2>
-    {% if overall.conducted %}
-    <p class="overall"><strong>{{ overall.percent|floatformat:1 }}%</strong><span>Present in {{ overall.attended }} of {{ overall.conducted }} classes</span>{% if overall.is_low %}{% pill "Low attendance" %}{% endif %}</p>
-    {% meter overall %}
-    <p class="overall-text">{% if overall.is_low %}You are below the {{ limit }}% limit, the line on the bar. {% if overall.classes_needed is None %}{{ limit }}% can&#x27;t be reached again this semester.{% elif overall.classes_needed == 1 %}Come to the next class to reach {{ limit }}%.{% else %}Come to the next {{ overall.classes_needed }} classes in a row to reach {{ limit }}%.{% endif %}{% else %}You are at or above the {{ limit }}% limit, the line on the bar.{% endif %}</p>
-    {% else %}
-    <p class="overall-text muted">No classes yet. Your percentage appears here after the first one.</p>
-    {% endif %}
+    {% include "attendance/overall.html" %}
   </section>
   <section class="bento-card span-4" aria-labelledby="face-title">
     <h2 id="face-title">Face attendance</h2>

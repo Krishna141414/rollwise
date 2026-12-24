@@ -8,6 +8,7 @@ from django.views.generic import ListView, TemplateView
 from accounts.mixins import AdminRequiredMixin, StudentRequiredMixin
 
 from .audit_log import AuditFilterForm, explain, find_rows
+from .dashboard import office_numbers, student_numbers
 from .navigation import ADMIN_PAGES, build_navigation
 from .models import AuditLog
 from .styleguide import sample_for
@@ -16,9 +17,18 @@ from .styleguide import sample_for
 class AdminDashboardView(AdminRequiredMixin, TemplateView):
     template_name = "core/admin_dashboard.html"
 
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(limit=settings.LOW_ATTENDANCE_PERCENT, **office_numbers(), **kwargs)
+
 
 class StudentDashboardView(StudentRequiredMixin, TemplateView):
     template_name = "core/student_dashboard.html"
+
+    def get_context_data(self, **kwargs):
+        student = self.request.user.student
+        return super().get_context_data(
+            student=student, limit=settings.LOW_ATTENDANCE_PERCENT, **student_numbers(student), **kwargs
+        )
 
 
 class AuditLogView(AdminRequiredMixin, ListView):

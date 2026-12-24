@@ -1,0 +1,118 @@
+/* ---------- Text and numbers in the cards ---------- */
+
+.card-lead { max-width: 60ch; margin: 0; color: var(--muted); font-variant-numeric: tabular-nums; }
+.card-lead strong { color: var(--text); font-weight: 600; }
+.card-end { margin-block-start: auto; }
+
+.figures { display: flex; flex-wrap: wrap; gap: var(--space-3) var(--space-6); margin: 0; padding: 0; list-style: none; }
+.figures li { color: var(--muted); font-size: var(--size-label); font-weight: 500; }
+
+.figures strong,
+.big-line strong,
+.counts strong,
+.money dd {
+  color: var(--text);
+  font-family: var(--font-heading);
+  font-size: var(--size-stat);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+}
+
+.figures strong { display: block; }
+.big-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--space-2); margin: 0; color: var(--muted); }
+.due-line { align-items: center; gap: var(--space-2) var(--space-3); }
+
+/* ---------- Fees ---------- */
+
+.money { display: grid; gap: var(--space-4); margin: 0; }
+.money dt { display: flex; align-items: center; gap: var(--space-2); color: var(--muted); font-size: var(--size-label); font-weight: 500; }
+.money dd { margin: 0; font-size: 1.75rem; overflow-wrap: anywhere; }
+
+.money .late dd { color: var(--bad); }
+
+.money-bar { display: block; width: 100%; height: 0.75rem; margin-block-end: var(--space-3); border-radius: var(--radius-control); }
+.money-open { fill: var(--line); }
+.money-paid { fill: var(--brand); }
+.money-gap { fill: var(--surface); }
+
+.key { flex-shrink: 0; width: 0.75rem; height: 0.75rem; border-radius: 3px; }
+.key-paid { background: var(--brand); }
+.key-open { background: var(--line); box-shadow: inset 0 0 0 1px var(--control); }
+.key-pass { background: var(--good); }
+.key-fail { fill: var(--surface); }
+.key-hatch { fill: none; stroke: var(--bad); stroke-width: 2; }
+
+/* ---------- Counts that lead to their list ---------- */
+
+.counts { flex: 1; display: grid; grid-auto-rows: 1fr; margin: 0; padding: 0; list-style: none; }
+.counts li + li { border-block-start: 1px solid var(--line); }
+
+.counts a {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  height: 100%;
+  padding-block: var(--space-3);
+  color: var(--text);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.counts strong { min-width: 3.25rem; }
+
+@media (hover: hover) {
+  .counts a:hover { color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+}
+
+/* ---------- Low attendance ---------- */
+
+.low-list { display: grid; margin: 0; padding: 0; list-style: none; }
+
+.low-list li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9.5rem;
+  align-items: center;
+  gap: var(--space-4);
+  padding-block: var(--space-3);
+  border-block-start: 1px solid var(--line);
+}
+
+.low-list li:last-child { padding-block-end: 0; }
+.low-list p { margin: 0; overflow-wrap: anywhere; }
+.low-list a { font-weight: 600; }
+.low-share { display: flex; align-items: center; gap: var(--space-3); }
+.low-share .meter { flex: 1; min-width: 0; }
+.low-share strong { min-width: 3.25rem; font-variant-numeric: tabular-nums; font-weight: 600; text-align: end; }
+
+/* ---------- Two short topics in one card ---------- */
+
+.two-parts { gap: var(--space-5); }
+.two-parts section { display: grid; gap: var(--space-2); }
+.two-parts section + section { padding-block-start: var(--space-5); border-block-start: 1px solid var(--line); }
+.two-parts header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 var(--space-3); }
+.two-parts header a { font-size: var(--size-label); font-weight: 600; }
+
+/* ---------- Charts ---------- */
+
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-2) var(--space-5); margin: 0; padding: 0; list-style: none; }
+.legend li { display: flex; align-items: center; gap: var(--space-2); color: var(--muted); font-variant-numeric: tabular-nums; }
+.legend strong { color: var(--text); font-weight: 600; }
+
+.chart { display: grid; gap: var(--space-3); margin: 0; }
+.chart figcaption { color: var(--muted); font-size: var(--size-label); font-weight: 500; }
+.chart-box { position: relative; height: 11rem; min-width: 0; }
+html:not(.js) .chart-box { display: none; } /* the table has the same numbers */
+
+.chart summary { width: fit-content; padding-block: var(--space-1); color: var(--brand); font-size: var(--size-label); font-weight: 600; cursor: pointer; }
+.chart .table { margin: var(--space-2) 0 0; font-size: var(--size-label); font-variant-numeric: tabular-nums; }
+.chart .table > :not(caption) > * > * { padding: var(--space-2) 0; }
+.chart .table .num { text-align: end; }
+.chart .table thead th { color: var(--muted); font-weight: 600; }
+.chart .table tbody th { font-weight: 500; }
+
+@media (max-width: 479.98px) {
+  .low-list li { grid-template-columns: minmax(0, 1fr) 7.5rem; gap: var(--space-3); }
+  .low-share { gap: var(--space-2); }
+}

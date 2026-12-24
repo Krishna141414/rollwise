@@ -28,7 +28,7 @@
   <tr>
     {% for cell in row %}
     {% if forloop.first %}
-    <th scope="row" class="cell-name">{{ cell.text }}{% if cell.note %}<span class="cell-note">{{ cell.note }}</span>{% endif %}</th>
+    <th scope="row" class="cell-name">{{ cell.text }}<span class="cell-note">{{ cell.note }}<span class="d-lg-none">, {{ row.1.text }}</span></span></th>
     {% else %}
     <td class="{% if cell.column.is_number %}num{% elif cell.column.kind == 'date' %}day{% endif %}{% if not cell.column.on_phone %} col-more{% endif %}">{% if cell.column.kind == "status" %}{% if cell.text %}{% pill cell.text %}{% else %}<span class="visually-hidden">Nothing to note</span>{% endif %}{% else %}{{ cell.text }}{% endif %}{% if cell.note %}<span class="cell-note">{{ cell.note }}</span>{% endif %}</td>
     {% endif %}

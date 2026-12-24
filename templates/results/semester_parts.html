@@ -23,7 +23,7 @@
   <tbody>
     {% for result in part.results %}
     <tr>
-      <th scope="row">{{ result.subject.subject_name }}<span class="cell-note">{{ result.subject.subject_code }}<span class="d-md-none">, {{ result.total_marks|marks }} of {{ result.subject.maximum_marks }}</span></span></th>
+      <th scope="row">{{ result.subject.subject_name }}<span class="cell-note">{{ result.subject.subject_code }}<span class="d-lg-none">, {{ result.total_marks|marks }} of {{ result.subject.maximum_marks }}</span></span></th>
       <td class="num col-more">{{ result.internal_marks|marks }}</td>
       <td class="num col-more">{{ result.external_marks|marks }}</td>
       <td class="num col-more">{{ result.total_marks|marks }} of {{ result.subject.maximum_marks }}</td>

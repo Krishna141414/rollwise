@@ -20,7 +20,7 @@
 <tbody>
   {% for session in page_obj %}
   <tr>
-    <th scope="row"><a href="{% url 'session_detail' session.pk %}">{{ session.subject.subject_name }}</a></th>
+    <th scope="row"><a href="{% url 'session_detail' session.pk %}">{{ session.subject.subject_name }}</a><span class="cell-note d-lg-none">Semester {{ session.semester }}, section {{ session.section }}</span></th>
     <td>{{ session.session_date|date:"j M Y" }}{% if session.start_time %}, {{ session.start_time|date:"g:i A" }}{% endif %}</td>
     <td class="col-more">{{ session.subject.course }}</td>
     <td class="num col-more">{{ session.semester }}</td>

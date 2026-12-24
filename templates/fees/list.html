@@ -30,7 +30,7 @@
 <tbody>
   {% for fee in page_obj %}
   <tr>
-    <th scope="row"><a href="{% url 'fee_detail' fee.pk %}">{{ fee.student.user.name }}</a><span class="cell-note">{{ fee.student.roll_number }}<span class="d-md-none">, {{ fee.fee_structure.fee_type }}</span></span></th>
+    <th scope="row"><a href="{% url 'fee_detail' fee.pk %}">{{ fee.student.user.name }}</a><span class="cell-note">{{ fee.student.roll_number }}<span class="d-lg-none">, {{ fee.fee_structure.fee_type }}</span></span></th>
     <td class="num">{{ fee.account.pending|rupees }}</td>
     <td class="col-more">{% include "fees/state.html" with state=fee.account %}</td>
     <td class="col-more">{{ fee.fee_structure.fee_type }}<span class="cell-note">{{ fee.fee_structure.course }}, semester {{ fee.fee_structure.semester }}, {{ fee.fee_structure.academic_year }}</span></td>

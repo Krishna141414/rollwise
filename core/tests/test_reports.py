@@ -116,6 +116,15 @@ def test_the_pending_report_matches_sql_and_the_dashboard(college, office, paise
     assert (figure(report, "Pending"), figure(report, "Overdue")) == (fees.pending, fees.overdue)
 
 
+def test_rows_of_one_student_can_be_told_apart_on_a_phone(college, office):
+    """A phone shows the student and one figure, so the fee or the subject stands under the name."""
+    for name, column in (("report_pending", "fee"), ("report_results", "subject")):
+        response = office.get(reverse(name))
+        first = response.context["table"][0]
+        assert first[1].column.title.lower() == column and not first[1].column.on_phone
+        assert f'<span class="d-lg-none">, {first[1].text}</span>' in response.content.decode()
+
+
 def test_the_first_and_last_day_belong_to_the_period(awkward, office):
     for start, end, rows in (("24", "24", 1), ("23", "23", 0), ("25", "25", 0), ("23", "24", 1), ("24", "25", 1)):
         response = show(office, "report_collection", date_from=f"2026-12-{start}", date_to=f"2026-12-{end}")

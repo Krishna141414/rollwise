@@ -88,6 +88,7 @@ def test_the_list_shows_open_sessions_and_counts(office, session, student, add_s
     with django_assert_max_num_queries(8):
         html = office.get(reverse("attendance")).content.decode()
     assert "Data Structures" in html and "1 of 2" in re.sub(r"\s+", " ", html)
+    assert '<span class="cell-note d-lg-none">Semester 3, section A</span>' in html  # a phone hides those columns
 
 
 def test_closing_from_the_page(office, session, student):

@@ -6,7 +6,7 @@ from attendance.models import StudentFace
 from attendance.services import AttendanceError, give_consent
 from core.models import AuditLog
 
-from .made_up import draw_face, person
+from .made_up import draw_face
 
 pytestmark = pytest.mark.django_db
 

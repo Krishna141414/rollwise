@@ -164,7 +164,7 @@ class SessionLiveView(AdminRequiredMixin, View):
         gallery = class_gallery(session)
         registered = set(gallery.owner_ids)
         students = students_of_class(session.subject, session.section).select_related("user").order_by("roll_number")
-        marks = session.attendance.order_by("-recorded_date")
+        marks = session.attendance.select_related("student__user").order_by("-recorded_date")
         context = {
             "session": session,
             "with_face": [student for student in students if student.pk in registered],

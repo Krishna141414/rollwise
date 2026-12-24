@@ -195,6 +195,14 @@ def test_the_start_page_knows_the_registered_faces_of_each_class(
     assert faces == {str(subject.pk): {"A": [1, 2], "B": [1, 2]}}
 
 
+def test_the_live_page_does_not_run_a_query_for_each_mark(office, session, student, add_student, django_assert_max_num_queries):
+    for person in (student, *(add_student(f"CS{number}") for number in range(2, 12))):
+        mark_by_face(session, person.pk, 0.9, Attendance.Liveness.PASSED)
+    with django_assert_max_num_queries(12):
+        html = office.get(reverse("session_live", args=[session.pk])).content.decode()
+    assert "CS11" in html
+
+
 # ---------- Camera pictures ----------
 
 

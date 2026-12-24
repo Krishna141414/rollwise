@@ -321,7 +321,7 @@ def describe_faces(state: LiveState, view: View) -> list[dict]:
 
 
 def describe_mark(row: Attendance) -> dict:
-    student = Student.objects.select_related("user").get(pk=row.student_id)
+    student = row.student
     return {
         "id": student.pk,
         "name": student.user.name,

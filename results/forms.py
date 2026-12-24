@@ -77,7 +77,9 @@ class MarksForm(PlainErrors, forms.Form):
 
 class RuleForm(PlainErrors, forms.Form):
     grade = forms.CharField(max_length=5, widget=forms.TextInput(attrs={"autocomplete": "off"}))
-    min_percent = NumberField(label="From %", max_value=100, max_digits=5)
+    min_percent = NumberField(
+        label="From %", max_value=100, max_digits=5, error_messages={"required": "Enter where the grade starts."},
+    )
     grade_points = NumberField(label="Grade points", max_digits=4)
 
     use_required_attribute = False

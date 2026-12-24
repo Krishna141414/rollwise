@@ -199,6 +199,7 @@ def test_generate_a_paper(office, bank, subject, admin):
         ({"easy": 60}, "adds up to 110%"),
         ({"easy": -50, "medium": 150}, "0 or more"),
         ({"skip_recent_papers": 6}, "5 or less"),
+        ({"skip_recent_papers": ""}, "Enter how many recent papers to skip. 0 skips nothing."),
         ({"form-0-count": 0}, "1 or more"),
         ({"form-0-count": ""}, "Enter the"),
         ({"form-1-marks_each": 5, "total_marks": 18}, "Need 2 Long questions of 5 marks, but only 0 are available."),

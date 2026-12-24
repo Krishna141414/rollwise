@@ -141,6 +141,7 @@ class PaperForm(PlainErrors, forms.Form):
     skip_recent_papers = forms.IntegerField(
         label="Skip questions from recent papers", min_value=0, max_value=MOST_SKIPPED,
         help_text="How many of the last approved papers of this subject to avoid. 0 skips nothing.",
+        error_messages={"required": "Enter how many recent papers to skip. 0 skips nothing."},
     )
 
     def __init__(self, *args, units: list[int], **kwargs):

@@ -173,6 +173,7 @@ def test_rules_that_change_no_result_are_saved_at_once(office, give, student, su
         ([("A", "NaN", "9"), ("F", "0", "0")], "Enter a number"),
         ([("A", "60", ""), ("F", "0", "0")], "Enter the grade points."),
         ([("", "60", "9"), ("F", "0", "0")], "Enter the grade."),
+        ([("A", "", "9"), ("F", "0", "0")], "Enter where the grade starts."),
     ],
 )
 def test_rules_that_make_no_sense_are_explained(office, rows, message):

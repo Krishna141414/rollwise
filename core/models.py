@@ -20,7 +20,9 @@ class AuditLog(models.Model):
     class Action(models.TextChoices):
         ATTENDANCE_CORRECTED = "Attendance corrected", "Attendance corrected"
         FEE_STRUCTURE_CHANGED = "Fee structure changed", "Fee structure changed"
+        FEE_ASSIGNED = "Fee assigned", "Fee assigned"
         CONCESSION_CHANGED = "Concession changed", "Concession changed"
+        DUE_DATES_CHANGED = "Due dates changed", "Due dates changed"
         PAYMENT_RECORDED = "Payment recorded", "Payment recorded"
         PAPER_APPROVED = "Question paper approved", "Question paper approved"
         MARKS_CHANGED = "Marks changed", "Marks changed"

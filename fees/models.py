@@ -64,6 +64,9 @@ class FeePayment(models.Model):
     payment_mode = models.CharField(max_length=10, choices=Mode)
     transaction_reference = models.CharField(max_length=100, blank=True)
     receipt_number = models.CharField(max_length=30, unique=True)
+    # Kept as they were when the money came in, so a receipt printed again later says the same.
+    pending_after = models.DecimalField(max_digits=10, decimal_places=2)
+    installment_note = models.TextField(blank=True)
     recorded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
 
     class Meta:

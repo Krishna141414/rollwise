@@ -58,7 +58,8 @@ def test_fees(student, course, admin):
     student_fee = StudentFee.objects.create(**fee, net_amount=1000)
     refuses("student_fees.student_id", lambda: StudentFee.objects.create(**fee, net_amount=1000))
 
-    payment = {"student_fee": student_fee, "payment_date": TODAY, "recorded_by": admin, "receipt_number": "R1"}
+    payment = {"student_fee": student_fee, "payment_date": TODAY, "recorded_by": admin, "receipt_number": "R1",
+               "pending_after": 0}
     refuses("payment_above_zero", lambda: FeePayment.objects.create(**payment, amount_paid=0, payment_mode="Cash"))
     refuses("reference_needed_for_upi_and_bank", lambda: FeePayment.objects.create(
         **payment, amount_paid=1, payment_mode="UPI"))

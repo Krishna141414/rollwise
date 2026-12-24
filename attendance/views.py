@@ -259,9 +259,10 @@ class FaceRegisterView(AdminRequiredMixin, DetailView):
     template_name = "attendance/face_register.html"
 
     def get_context_data(self, **kwargs):
+        steps = ["Straight", "Left", "Right", "Straight", "Straight"]
+        face = current_face(self.object)
         return super().get_context_data(
-            consent=current_consent(self.object), face=current_face(self.object),
-            steps=["Straight", "Left", "Right", "Straight", "Straight"], **kwargs,
+            consent=current_consent(self.object), face=face, steps=steps, step=len(steps) + 1 if face else 1, **kwargs
         )
 
 

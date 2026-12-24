@@ -35,7 +35,7 @@
     <p class="instruction" role="status" data-instruction>{% if face %}Face registered{% else %}Ready when {{ student.user.name }} is{% endif %}</p>
     {% url "face_sample" student.pk as sample_url %}
     {% if face %}{% include "attendance/camera.html" with url=sample_url help="Register again if the student isn't recognised well. The old face data is replaced." start_text="Register again" %}{% else %}{% include "attendance/camera.html" with url=sample_url help="Five short looks at the camera. It takes about ten seconds." start_text="Start camera" %}{% endif %}
-    {% stepper steps 1 %}
+    {% stepper steps step %}
   </section>
   <aside>
     <section class="looks-like" data-looks-like hidden>

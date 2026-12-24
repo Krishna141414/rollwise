@@ -8,6 +8,7 @@ let taken = 0;
 function showStep(done) {
   steps.forEach((step, index) => {
     step.classList.toggle("is-done", index < done);
+    step.querySelector(".visually-hidden").hidden = index >= done;
     if (index === done) step.setAttribute("aria-current", "step");
     else step.removeAttribute("aria-current");
   });

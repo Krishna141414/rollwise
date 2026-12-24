@@ -226,6 +226,16 @@ def test_the_camera_only_exists_after_consent(office, student):
     assert "data-camera" in office.get(url).content.decode()
 
 
+def test_the_steps_are_done_once_a_face_is_registered(office, student, enrol, admin):
+    url = reverse("face_register", args=[student.pk])
+    give_consent(student, by=admin)
+    html = office.get(url).content.decode()
+    assert html.count('class="is-done"') == 0 and html.count('aria-current="step"') == 1
+    enrol(student, 1)
+    html = office.get(url).content.decode()
+    assert html.count('class="is-done"') == html.count('<span class="visually-hidden"> (done)') == 5 and 'aria-current="step"' not in html
+
+
 def test_withdrawing_from_the_page(office, student, enrol, private_folder):
     enrol(student, 1)
     page = office.post(reverse("consent_withdraw", args=[student.pk]), follow=True).content.decode()

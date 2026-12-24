@@ -815,7 +815,7 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
   .js .filter-toggle { display: inline-flex; }
   .js .filter-toggle[aria-expanded="false"] + .filter-more { display: none; }
   .toast-stack { inset-inline-end: var(--space-4); inset-block-end: var(--space-4); }
-  .stepper li:not([aria-current]) span { display: none; }
+  .stepper li:not([aria-current]) span:not(.visually-hidden) { display: none; }
 
   .table-frame .reasons { min-width: 0; }
   .reasons ul { padding-inline-start: 1rem; }

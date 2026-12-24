@@ -1,5 +1,6 @@
-"""The two commands that show how good the face matching is."""
+"""The commands that show how good the face matching is."""
 import json
+import random
 
 import cv2
 import numpy as np
@@ -7,7 +8,7 @@ import pytest
 from django.core.management import CommandError, call_command
 
 from attendance import face_engine
-from attendance.accuracy import compare_photos, error_rates, read_pairs
+from attendance.accuracy import class_test, compare_photos, error_rates, odd_photos, read_pairs, read_people
 from attendance.services import register_face, withdraw_consent
 
 from .made_up import person
@@ -191,3 +192,111 @@ def test_a_refused_download_is_explained(shade_engine, tmp_path, monkeypatch):
     monkeypatch.setattr(lfw, "_fetch_remote", refuse)  # the real function runs, but nothing leaves the computer
     with pytest.raises(CommandError, match="could not be downloaded: HTTP Error 403"):
         call_command("evaluate_faces", data=tmp_path, output=tmp_path / "x.json", download=True)
+
+
+# ---------- evaluate_class ----------
+
+
+def photos_of(number: int, count: int = 10, noise: float = 0.0) -> np.ndarray:
+    return np.array([person(number, noise)] * count)
+
+
+def test_a_class_test_counts_strangers_and_own_students_separately():
+    """40 people who look nothing alike: 20 in the class, 20 strangers, 10 photos each."""
+    people = [photos_of(number) for number in range(40)]
+    result = class_test(people, [0.0, 0.5], margin=0.05, splits=3, rng=random.Random(1))
+    assert (result.stranger_tries, result.own_tries) == (3 * 20 * 10, 3 * 20 * 5)
+    at_zero, at_half = result.rates
+    assert at_zero["limit"] == 0.0 and at_zero["strangers_accepted"] > 0  # no limit lets some of them in
+    assert at_half == {"limit": 0.5, "strangers_accepted": 0, "own_missed": 0, "own_as_someone_else": 0}
+
+
+def test_a_class_test_uses_the_margin_of_live_attendance():
+    """Everyone looks the same, so nobody is clearly ahead and nobody may be accepted."""
+    people = [photos_of(1) for _ in range(40)]
+    without, with_margin = (
+        class_test(people, [0.5], margin=margin, splits=1, rng=random.Random(1)).rates[0] for margin in (0.0, 0.05)
+    )
+    assert without["strangers_accepted"] == 200 and without["own_as_someone_else"] > 0
+    assert with_margin == {"limit": 0.5, "strangers_accepted": 0, "own_missed": 100, "own_as_someone_else": 0}
+
+
+def test_a_class_test_gives_the_same_result_again():
+    people = [photos_of(number, noise=0.6) for number in range(45)]
+    first, second = (class_test(people, [0.1], margin=0.0, splits=2, rng=random.Random(1)) for _ in range(2))
+    assert first == second
+
+
+def test_a_photo_that_only_matches_someone_else_is_counted():
+    """It may be in the wrong folder. The test still uses it, because only a person could tell."""
+    first, second = photos_of(1), photos_of(2)
+    assert odd_photos([first, second], 0.5) == 0
+    first[3] = second[0]
+    assert odd_photos([first, second], 0.5) == 1
+
+
+def test_people_with_too_few_photos_are_left_out(tmp_path):
+    for name, count in {"one": 10, "two": 9, "three": 12}.items():
+        (tmp_path / name).mkdir()
+        for number in range(1, count + 1):
+            (tmp_path / name / f"{number}.pgm").write_bytes(b"")
+    (tmp_path / "README.txt").write_text("not a person")
+    people = read_people(tmp_path)
+    assert [len(photos) for photos in people] == [10, 10]
+    assert [photo.stem for photo in people[0]] == [str(number) for number in range(1, 11)]  # 10 comes after 9
+
+
+@pytest.fixture
+def people_folder(tmp_path):
+    """The folders of the AT&T faces: one per person with ten photos. Each person is a shade of grey here."""
+    folder = tmp_path / "faces"
+    for number in range(41):
+        (folder / f"s{number}").mkdir(parents=True)
+        for photo in range(1, 11):
+            cv2.imwrite(str(folder / f"s{number}" / f"{photo}.pgm"), np.full((8, 8), number * 5, np.uint8))
+    return folder
+
+
+@pytest.fixture
+def grey_engine(monkeypatch):
+    """Everyone is easy to tell apart. The last person has no face in any photo."""
+
+    class GreyEngine:
+        def faces(self, picture):
+            number = int(picture[0, 0, 0]) // 5
+            return [] if number == 40 else [{"box": [0, 0, 8, 8], "embedding": person(number)}]
+
+    monkeypatch.setattr(face_engine, "get_engine", GreyEngine)
+
+
+def test_the_class_command_saves_only_numbers(people_folder, grey_engine, settings, tmp_path, capsys):
+    settings.FACE_MATCH_THRESHOLD, settings.FACE_MATCH_MARGIN = 0.5, 0.05
+    file = tmp_path / "out" / "class_test.json"
+    call_command("evaluate_class", data=people_folder, dataset="Grey squares", output=file)
+    saved = json.loads(file.read_text(encoding="utf-8"))
+    assert saved["dataset"] == "Grey squares" and saved["people"] == 40
+    assert saved["photos"] == 410 and saved["photos_without_face"] == 10
+    assert saved["photos_like_someone_else"] == 0
+    assert (saved["class_size"], saved["samples_each"], saved["splits"], saved["margin"]) == (20, 5, 30, 0.05)
+    assert (saved["stranger_tries"], saved["own_tries"]) == (6000, 3000)
+    assert [row["limit"] for row in saved["rates"]] == [0.363, 0.4, 0.45, 0.5, 0.55]
+    assert str(people_folder) not in file.read_text(encoding="utf-8")
+    assert "6,000" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize(("people", "message"), [(0, "one folder per person"), (39, "at least 40 people")])
+def test_the_class_command_says_what_is_missing(people, message, grey_engine, tmp_path):
+    folder = tmp_path / "faces"
+    folder.mkdir()
+    for number in range(people):
+        (folder / f"s{number}").mkdir()
+        for photo in range(10):
+            cv2.imwrite(str(folder / f"s{number}" / f"{photo}.pgm"), np.full((8, 8), number * 5, np.uint8))
+    with pytest.raises(CommandError, match=message):
+        call_command("evaluate_class", data=folder, dataset="Grey squares", output=tmp_path / "x.json")
+    assert not (tmp_path / "x.json").exists()
+
+
+def test_the_class_command_refuses_photos_in_the_project(grey_engine, settings, tmp_path):
+    with pytest.raises(CommandError, match="outside the project"):
+        call_command("evaluate_class", data=settings.BASE_DIR / "private", dataset="x", output=tmp_path / "x.json")

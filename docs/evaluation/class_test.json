@@ -1,0 +1,50 @@
+{
+  "dataset": "Labeled Faces in the Wild, everyone with at least ten photos",
+  "models": [
+    "face_detection_yunet_2023mar.onnx",
+    "face_recognition_sface_2021dec.onnx"
+  ],
+  "measured_on": "2026-12-24",
+  "people": 158,
+  "photos": 1580,
+  "photos_without_face": 0,
+  "photos_like_someone_else": 2,
+  "class_size": 20,
+  "samples_each": 5,
+  "splits": 30,
+  "margin": 0.05,
+  "stranger_tries": 6000,
+  "own_tries": 3000,
+  "rates": [
+    {
+      "limit": 0.363,
+      "strangers_accepted": 442,
+      "own_missed": 7,
+      "own_as_someone_else": 0
+    },
+    {
+      "limit": 0.4,
+      "strangers_accepted": 160,
+      "own_missed": 9,
+      "own_as_someone_else": 0
+    },
+    {
+      "limit": 0.45,
+      "strangers_accepted": 41,
+      "own_missed": 17,
+      "own_as_someone_else": 0
+    },
+    {
+      "limit": 0.5,
+      "strangers_accepted": 14,
+      "own_missed": 24,
+      "own_as_someone_else": 0
+    },
+    {
+      "limit": 0.55,
+      "strangers_accepted": 11,
+      "own_missed": 56,
+      "own_as_someone_else": 0
+    }
+  ]
+}

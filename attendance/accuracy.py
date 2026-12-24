@@ -1,10 +1,17 @@
-"""How often the face matching is wrong at a given limit, on scores or on the public LFW photo pairs."""
+"""How often the face matching is wrong at a given limit: on scores, on the public LFW photo pairs, or on a whole class."""
+import random
 from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import cv2
 import numpy as np
+
+from .enrolment import POSES
+from .face_engine import match
+
+CLASS_SIZE = 20
+PHOTOS_EACH = 10
 
 
 def error_rates(same, different, limit: float) -> tuple[float | None, float | None]:
@@ -68,3 +75,62 @@ def compare_photos(folder: Path, engine) -> Comparison:
     result.photos = len(embeddings)
     result.without_face = sum(embedding is None for embedding in embeddings.values())
     return result
+
+
+@dataclass
+class ClassTest:
+    stranger_tries: int
+    own_tries: int
+    rates: list[dict]
+
+
+def read_people(folder: Path) -> list[list[Path]]:
+    """The first ten photos of everyone who has that many. The folder has one folder per person."""
+    people = []
+    for person in sorted(path for path in folder.iterdir() if path.is_dir()):
+        photos = sorted((path for path in person.iterdir() if path.is_file()), key=lambda path: (len(path.name), path.name))
+        if len(photos) >= PHOTOS_EACH:
+            people.append(photos[:PHOTOS_EACH])
+    return people
+
+
+def class_test(people: list[np.ndarray], limits: list[float], margin: float, splits: int, rng: random.Random) -> ClassTest:
+    """Strangers and registered students in front of a class of 20, many times with other people in the class.
+
+    people has the embeddings of each person's photos. Each photo is tried alone, as in live attendance.
+    """
+    counts = {limit: {"strangers_accepted": 0, "own_missed": 0, "own_as_someone_else": 0} for limit in limits}
+    stranger_tries = own_tries = 0
+    for _ in range(splits):
+        drawn = rng.sample(people, 2 * CLASS_SIZE)
+        tries, gallery, owners = [], [], []
+        for number, photos in enumerate(drawn):
+            photos = photos[rng.sample(range(len(photos)), len(photos))]
+            if number < CLASS_SIZE:
+                gallery.extend(photos[:len(POSES)])
+                owners += [number] * len(POSES)
+                tries += [(number, photo) for photo in photos[len(POSES):]]
+            else:
+                tries += [(None, photo) for photo in photos]
+        gallery, owners = np.array(gallery), np.array(owners)
+        stranger_tries += sum(owner is None for owner, _ in tries)
+        own_tries += sum(owner is not None for owner, _ in tries)
+        for owner, photo in tries:
+            # The limit only decides which score is enough, so one comparison answers for all of them.
+            [(found, score)] = match(photo[None], gallery, owners, min(limits), margin)
+            for limit, count in counts.items():
+                accepted = found is not None and score >= limit
+                count["strangers_accepted"] += owner is None and accepted
+                count["own_missed"] += owner is not None and not accepted
+                count["own_as_someone_else"] += owner is not None and accepted and found != owner
+    return ClassTest(stranger_tries, own_tries, [{"limit": limit} | count for limit, count in counts.items()])
+
+
+def odd_photos(people: list[np.ndarray], limit: float) -> int:
+    """Photos that match another person and none of their own. They may be in the wrong folder, but only a person can tell."""
+    owners = np.repeat(np.arange(len(people)), [len(photos) for photos in people])
+    everyone = np.concatenate(people)
+    scores = everyone @ everyone.T
+    np.fill_diagonal(scores, -1)
+    own = owners[:, None] == owners
+    return int((~(own & (scores >= limit)).any(axis=1) & (~own & (scores >= limit)).any(axis=1)).sum())

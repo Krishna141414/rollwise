@@ -27,5 +27,8 @@ urlpatterns = [
     *report_urls(PendingReport, "manage/reports/pending/"),
     *report_urls(ResultReport, "manage/reports/results/"),
     path("manage/reports/audit-log/", views.AuditLogView.as_view(), name="audit_log"),
+    path("manage/how-it-works/", views.FaceStepsView.as_view(), name="how_it_works"),
+    path("manage/how-it-works/question-paper/", views.PaperStepsView.as_view(), name="how_it_works_paper"),
+    path("manage/how-it-works/face-accuracy/", views.FaceAccuracyView.as_view(), name="how_it_works_accuracy"),
     path("styleguide/", views.styleguide, name="styleguide"),
 ]

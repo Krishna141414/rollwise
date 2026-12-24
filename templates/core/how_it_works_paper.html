@@ -1,0 +1,58 @@
+{% extends "core/how_it_works_steps.html" %}
+{% load static ui %}
+{% block title %}How question papers are made{% endblock %}
+{% block tabs %}{% include "core/how_it_works_tabs.html" with tab="paper" %}{% endblock %}
+{% block list_title %}From the question bank to an approved paper{% endblock %}
+{% block stage %}
+<div class="paper-scene">
+  <div class="bank">
+    <p class="bank-title"><strong>Question bank</strong> {{ example.subject.subject_code }}</p>
+    {% for row in example.rows %}
+    <div class="bank-unit{% if not row.is_chosen %} is-other{% endif %}">
+      <span class="bank-name">Unit {{ row.unit }}</span>
+      <span class="tiles">{% for tile in row.tiles %}<span class="tile-q tile-{{ tile.state }}"{% if tile.is_first %} data-first{% endif %}{% if tile.slot %} data-slot="{{ tile.slot }}"{% endif %}>{{ tile.level|slice:":1" }}{% if tile.state == "recent" %}<i class="strike"></i>{% endif %}{% if tile.is_first %}<i class="ring"></i>{% endif %}{% if tile.slot %}<b class="chosen">{{ tile.level|slice:":1" }}</b>{% endif %}</span>{% endfor %}{% if row.hidden %}<span class="tiles-more">and {{ row.hidden }} more</span>{% endif %}</span>
+      <span class="bank-marks">{% if row.is_chosen %}<b data-marks="first">{{ row.first_marks }}</b><b data-marks="best">{{ row.best_marks }}</b>{% endif %}</span>
+    </div>
+    {% endfor %}
+    <p class="bank-key">E easy, M medium, H hard</p>
+    <div class="readouts">
+      <p data-readout="pattern"><strong>{{ example.total_marks }} marks</strong> from units {{ example.units_text }}</p>
+      <p data-readout="filter"><strong>{{ example.in_units }}</strong> of {{ example.total }} questions fit</p>
+      <p data-readout="skip"><strong>{{ example.skipped }}</strong> left out, {{ example.left }} remain</p>
+      <p data-readout="totals"><strong>{{ example.total_marks }} marks</strong> {% for section in example.sections %}{% if not forloop.first %} + {% endif %}{{ section.marks }}{% endfor %}</p>
+      <p data-readout="difficulty">{% for target in example.targets %}<span><strong>{{ target.count }}</strong> {{ target.name|lower }}</span> {% endfor %}</p>
+      <p data-readout="pick"><strong>{{ example.question_count }}</strong> questions, one valid paper</p>
+      <p data-readout="balance"><strong data-count="{{ example.tries }}">{{ example.tries }}</strong> papers compared</p>
+      <p data-readout="preview"><strong>Draft</strong> ready to read</p>
+      <p data-readout="approve"><strong>Approved</strong> and locked</p>
+    </div>
+  </div>
+  <div class="mini" data-bs-theme="light">
+    <div class="mini-head"><strong>{{ example.paper.exam_name }}</strong><span>{{ example.subject.subject_name }}</span><span>{{ example.total_marks }} marks, {{ example.paper.duration }} minutes</span></div>
+    {% for section in example.sections %}
+    <div class="mini-section">
+      <p><strong>Section {{ section.name }}</strong><span class="mini-sum">{{ section.count }} × {{ section.marks_each }} = <b>{{ section.marks }}</b></span></p>
+      {% for question in section.questions %}<div class="mini-row"><span class="slot"></span><span class="mini-text">{{ question.question_text }}</span></div>{% endfor %}
+    </div>
+    {% endfor %}
+    <span class="mini-stamp">Approved</span>
+  </div>
+</div>
+{% endblock %}
+{% block after_steps %}<p class="walk-foot">The real generator made this example from the question bank when you opened the page. Nothing was saved. Open the page again to get another one.</p>{% endblock %}
+{% block no_steps %}
+{% if bank_is_empty %}
+{% url "question_add" as add_url %}
+{% empty_state "The question bank is empty" "This page draws a real example from the question bank. Add some questions first, or run seed_demo to get the demo questions." icon="patch-question" action_text="Add question" action_url=add_url %}
+{% else %}
+{% url "question_map" as map_url %}
+<div class="empty-state">
+  <i class="bi bi-patch-question" aria-hidden="true"></i>
+  <h2>The example needs more questions</h2>
+  <p>This page needs more questions to draw a real example. One subject must have these in its first three units, with a mix of easy, medium and hard:</p>
+  <ul>{% for section in sections %}<li>{{ section.count }} {{ section.type|lower }} question{{ section.count|pluralize }} of {{ section.marks_each }} marks</li>{% endfor %}</ul>
+  <a class="btn btn-primary" href="{{ map_url }}">Open the coverage map</a>
+</div>
+{% endif %}
+{% endblock %}
+{% block scene %}<script src="{% static 'js/walk-paper.js' %}" type="module"></script>{% endblock %}

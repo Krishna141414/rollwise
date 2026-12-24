@@ -1,4 +1,4 @@
-from django.urls import NoReverseMatch, reverse
+from django.urls import reverse
 
 from accounts.models import User
 
@@ -27,16 +27,10 @@ STUDENT_PAGES = [
 
 
 def build_navigation(pages: list[tuple[str, str, str]], path: str) -> list[dict]:
-    items = []
-    for label, url_name, icon in pages:
-        try:
-            url = reverse(url_name)
-        except NoReverseMatch:
-            url = ""  # the page belongs to a later phase, so the sidebar shows it without a link
-        items.append({"label": label, "url": url, "icon": icon, "active": False})
+    items = [{"label": label, "url": reverse(url_name), "icon": icon, "active": False} for label, url_name, icon in pages]
 
     # Every page starts with the dashboard's URL, so the longest match is the right one.
-    matches = [item for item in items if item["url"] and path.startswith(item["url"])]
+    matches = [item for item in items if path.startswith(item["url"])]
     if matches:
         best = max(matches, key=lambda item: len(item["url"]))
         best["active"] = best is not items[0] or path == best["url"]

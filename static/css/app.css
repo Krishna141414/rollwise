@@ -129,9 +129,7 @@ p, .field-help { text-wrap: pretty; }
 
 .nav-item i { flex-shrink: 0; font-size: 1.0625rem; }
 
-a.nav-item { transition: background-color var(--fast) ease, color var(--fast) ease; }
-
-.nav-item[aria-disabled] { opacity: 0.6; cursor: default; }
+.nav-item { transition: background-color var(--fast) ease, color var(--fast) ease; }
 
 .nav-item[aria-current] {
   background: var(--brand-tint);
@@ -759,6 +757,27 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
 .stepper .is-done { border-color: var(--brand); }
 .stepper [aria-current] { border-color: var(--brand); color: var(--text); font-weight: 600; }
 
+/* ---------- Player: Back, Play, Next and the speed ---------- */
+
+.player-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); }
+.player-moves { display: flex; gap: var(--space-2); }
+.player-play { min-width: 7.5rem; } /* the word changes, the buttons beside it stay in place */
+.player-moves .btn[aria-disabled="true"] { opacity: 0.5; cursor: default; }
+.player-speeds { display: flex; padding: 3px; border: 1px solid var(--control); border-radius: var(--radius-control); }
+
+.player-speeds button {
+  min-height: calc(var(--control-height) - 8px);
+  padding-inline: var(--space-3);
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--muted);
+  font-weight: 500;
+  transition: background-color var(--fast) ease, color var(--fast) ease;
+}
+
+.player-speeds [aria-pressed="true"] { background: var(--brand-tint); color: var(--brand); font-weight: 600; }
+
 /* ---------- Modals and toasts ---------- */
 
 .modal-content { border: 0; box-shadow: var(--shadow); }
@@ -794,11 +813,12 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
 /* ---------- Hover, only where a pointer can hover ---------- */
 
 @media (hover: hover) {
-  a.nav-item:not([aria-current]):hover { background: var(--sunken); color: var(--text); }
+  .nav-item:not([aria-current]):hover { background: var(--sunken); color: var(--text); }
   .tabs a:not([aria-current]):hover, .back-link:hover { color: var(--text); }
   .form-control:hover:not(:focus, [aria-invalid="true"]),
   .form-select:hover:not(:focus, [aria-invalid="true"]) { border-color: var(--text); }
   .upload-box:hover { background: var(--sunken); }
+  .player-speeds [aria-pressed="false"]:hover { color: var(--text); }
   .table-frame tbody tr:not(.row-details):hover,
   .table-frame tbody tr:not(.row-details):hover > * { background: var(--brand-tint); }
 }
@@ -839,6 +859,9 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
   .tabs li { flex-shrink: 0; }
   .tabs a { margin-block-end: 0; }
   .tabs a:focus-visible { outline-offset: -2px; }
+  .player-controls > * { flex: 1 1 100%; }
+  .player-moves .btn, .player-speeds button { flex: 1; min-width: 0; padding-inline: var(--space-2); }
+  .player-moves .player-play { flex: 1.5; }
   .share .meter { display: none; } /* the number and the word say the same */
   .page-actions .btn { flex: 1; }
   .filter-bar .field { flex: 1 1 calc(100% - 9rem); max-width: none; } /* leaves room for the Filters button only */

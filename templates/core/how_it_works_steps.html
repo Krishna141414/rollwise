@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{# A picture with controls, and beside it the steps as a list. Without scripts only the list shows, with every text open. #}
+{% load static ui %}
+{% block heading %}How it works{% endblock %}
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'css/drawing.css' %}">
+  <link rel="stylesheet" href="{% static 'css/how-it-works.css' %}">
+{% endblock %}
+{% block content %}
+{% block tabs %}{% endblock %}
+{% if steps %}
+<div class="walk" data-player>
+  <div class="walk-show">
+    <div class="stage drawing" aria-hidden="true">{% block stage %}{% endblock %}</div>
+    <div class="walk-progress" aria-hidden="true">{% for step in steps %}<span><i></i></span>{% endfor %}</div>
+    {% include "core/player_controls.html" %}
+    <p class="walk-keys">The left and right arrow keys work too.</p>
+    <p class="visually-hidden" role="status"></p>
+  </div>
+  <section class="walk-list" aria-labelledby="walk-title">
+    <h2 id="walk-title">{% block list_title %}{% endblock %}</h2>
+    <ol class="walk-steps">
+      {% for step in steps %}
+      <li id="{{ step.key }}">
+        <h3><a href="#{{ step.key }}"><span class="walk-number">{{ forloop.counter }}</span>{{ step.title }}</a></h3>
+        <div class="walk-text">
+          <p>{{ step.text }}</p>
+          {% if step.points %}<ul>{% for point in step.points %}<li>{{ point }}</li>{% endfor %}</ul>{% endif %}
+          <p class="walk-code"><span>In the code:</span> {% regroup step.sources by path as files %}{% for file in files %}<code>{{ file.grouper }}{% for source in file.list %}<b>{{ source.label }}{% if source.calls %} <small>with {{ source.calls }}()</small>{% endif %}</b>{% endfor %}</code>{% endfor %}</p>
+        </div>
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+</div>
+{% block after_steps %}{% endblock %}
+{% else %}
+{% block no_steps %}{% endblock %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if steps %}
+{% if not tour_steps %}<script src="{% static 'vendor/gsap/gsap.min.js' %}" defer></script>{% endif %}
+{% block scene %}{% endblock %}
+{% endif %}
+{% endblock %}

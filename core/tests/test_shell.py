@@ -2,6 +2,7 @@ import re
 
 import pytest
 from django.test import Client
+from django.urls import NoReverseMatch
 
 from core import views
 from core.navigation import ADMIN_PAGES, STUDENT_PAGES, build_navigation
@@ -35,9 +36,10 @@ def test_only_the_open_page_is_marked_active(monkeypatch):
     assert active("/password/") == []
 
 
-def test_a_page_from_a_later_phase_has_no_link():
-    (item,) = build_navigation([("Later", "no_such_page", "x")], "/manage/")
-    assert item["url"] == "" and not item["active"]
+def test_a_wrong_page_name_in_the_menu_is_an_error():
+    """Every page exists now, so a missing one is a mistake and must not be hidden."""
+    with pytest.raises(NoReverseMatch):
+        build_navigation([("Typo", "no_such_page", "x")], "/manage/")
 
 
 def test_temporary_password_page_has_no_menu(client, new_student):

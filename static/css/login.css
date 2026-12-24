@@ -59,51 +59,11 @@
   from { opacity: 0; transform: translate(-18px, -18px); }
 }
 
-/* ---------- Drawing: students being marked present ---------- */
+/* ---------- Drawing: students being marked present. Its colours are in drawing.css ---------- */
 
-.attendance-drawing {
-  --tile: var(--sunken);
-  --hair: var(--brand);
-  --skin-1: color-mix(in oklab, var(--brand) 10%, var(--surface));
-  --skin-2: color-mix(in oklab, var(--brand) 24%, var(--surface));
-  --skin-3: color-mix(in oklab, var(--brand) 42%, var(--surface));
-  --cloth-1: color-mix(in oklab, var(--brand) 72%, var(--surface));
-  --cloth-2: color-mix(in oklab, var(--brand) 34%, var(--surface));
-  --cloth-3: var(--surface);
-  display: none;
-  margin-block-start: var(--space-6);
-}
-
-/* Brand is the light colour in dark mode, so hair and faces swap which end they mix from. */
-[data-bs-theme="dark"] .attendance-drawing {
-  --tile: var(--brand-tint);
-  --hair: var(--bg);
-  --skin-1: color-mix(in oklab, var(--brand) 92%, var(--text));
-  --skin-2: color-mix(in oklab, var(--brand) 78%, var(--bg));
-  --skin-3: color-mix(in oklab, var(--brand) 60%, var(--bg));
-  --cloth-1: color-mix(in oklab, var(--brand) 46%, var(--bg));
-  --cloth-2: color-mix(in oklab, var(--brand) 62%, var(--bg));
-  --cloth-3: var(--text);
-}
-
+.attendance-drawing { display: none; margin-block-start: var(--space-6); }
 .attendance-drawing svg { display: block; width: 100%; max-width: 28.5rem; overflow: visible; }
 .attendance-drawing .btn { margin: var(--space-3) 0 0 calc(-1 * var(--space-3)); color: var(--muted); }
-
-.tile { fill: var(--tile); }
-.hair { fill: var(--hair); }
-.skin-1 { fill: var(--skin-1); }
-.skin-2 { fill: var(--skin-2); }
-.skin-3 { fill: var(--skin-3); }
-.cloth-1 { fill: var(--cloth-1); }
-.cloth-2 { fill: var(--cloth-2); }
-.cloth-3 { fill: var(--cloth-3); }
-.smile, .glasses, .fold, .string { fill: none; stroke: var(--hair); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
-.smile.on-beard { stroke: var(--skin-1); }
-.fold { stroke: var(--tile); stroke-width: 1.4; }
-.string { stroke: var(--cloth-3); }
-.tick { fill: var(--brand); stroke: var(--on-brand); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.brackets { fill: none; stroke: var(--brand); stroke-width: 3.5; stroke-linecap: round; }
-.scan-line { fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round; }
 
 @media (min-width: 992px) {
   .attendance-drawing { display: block; }

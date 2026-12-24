@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}How accurate the face matching is{% endblock %}
+{% block heading %}How it works{% endblock %}
+{% block styles %}
+  <link rel="stylesheet" href="{% static 'css/dashboard.css' %}">
+  <link rel="stylesheet" href="{% static 'css/how-it-works.css' %}">
+{% endblock %}
+{% block content %}
+{% include "core/how_it_works_tabs.html" with tab="accuracy" %}
+<div class="bento accuracy">
+  <section class="bento-card span-12">
+    <header><h2>Two ways to be wrong</h2></header>
+    <dl class="terms">
+      <div><dt><span class="line-key line-key-wrong" aria-hidden="true"></span>Wrong match</dt><dd>Two different people look alike to the model. Someone could be marked present in place of another student, so this is the worse mistake.</dd></div>
+      <div><dt><span class="line-key" aria-hidden="true"></span>Missed match</dt><dd>The model doesn't see that it is the same person. The student tries again or is marked by hand, which only costs time.</dd></div>
+    </dl>
+    <p>A match needs a score of at least {{ limit|floatformat:2 }}. A higher limit gives fewer wrong matches and more missed ones, so no limit is perfect.</p>
+  </section>
+
+  <section class="bento-card span-8 accuracy-pairs">
+    <header><h2>Photo against photo</h2></header>
+    {% if pairs %}
+    <ul class="figures">
+      <li><strong>{{ pairs.ours.wrong_match|floatformat:2 }}%</strong> wrong matches at {{ limit|floatformat:2 }}</li>
+      <li><strong>{{ pairs.ours.missed_match|floatformat:2 }}%</strong> missed matches at {{ limit|floatformat:2 }}</li>
+    </ul>
+    <div class="accuracy-chart"><canvas role="img" aria-label="Wrong and missed matches at each limit. Wrong matches fall to zero as the limit rises, while missed matches grow. The table below has the numbers."></canvas></div>
+    {{ pairs.chart|json_script:"accuracy-data" }}
+    <div class="table-frame">
+      <table class="table">
+        <caption class="visually-hidden">Wrong and missed matches at some limits</caption>
+        <thead><tr><th scope="col">Limit</th><th scope="col" class="num">Wrong matches</th><th scope="col" class="num">Missed matches</th></tr></thead>
+        <tbody>
+          {% for row in pairs.table %}
+          <tr{% if row.is_ours %} class="is-ours"{% endif %}>
+            <th scope="row">{{ row.limit_text }}{% if row.is_ours %} (ours){% elif row.is_opencv %} (OpenCV's own){% endif %}</th>
+            <td class="num">{{ row.wrong_match|floatformat:2 }}%<span class="cell-note">{{ row.wrong_pairs|whole }} of {{ pairs.different_pairs|whole }}</span></td>
+            <td class="num">{{ row.missed_match|floatformat:2 }}%<span class="cell-note">{{ row.missed_pairs|whole }} of {{ pairs.same_pairs|whole }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    <p class="accuracy-source">Measured by <code>evaluate_faces</code> on {{ pairs.measured_on|date:"j M Y" }}. Photos: {{ pairs.dataset }}.</p>
+    {% else %}
+    <p>Not measured yet. Run <code>python manage.py evaluate_faces</code>, and the results appear here.</p>
+    {% endif %}
+  </section>
+
+  <section class="bento-card span-4 accuracy-class">
+    <header><h2>A stranger against a whole class</h2></header>
+    <p>Attendance compares one face with everyone in the class, so a stranger has 20 chances to look like somebody. That is harder than comparing two photos, where 0.45 already looks safe.</p>
+    {% if noted %}
+    <div class="accuracy-part">
+      <h3>{{ noted.dataset }} faces</h3>
+      <ul class="figures">
+        <li><strong>{{ noted.accepted_at_45|whole }}</strong> of {{ noted.tries|whole }} accepted at 0.45</li>
+        <li><strong>{{ noted.accepted_at_50|whole }}</strong> of {{ noted.tries|whole }} accepted at 0.50</li>
+      </ul>
+      <p class="accuracy-source">Tried by hand during development and noted in <code>docs/PROGRESS.md</code>. These two numbers were not made by the command, because the photos are not on this computer.</p>
+    </div>
+    {% endif %}
+    <div class="accuracy-part">
+      <h3>{% if class_test %}{% if noted %}The same test on other photos{% else %}Measured{% endif %}{% else %}Repeat the test{% endif %}</h3>
+      {% if class_test %}
+      <div class="table-frame">
+        <table class="table">
+          <caption class="visually-hidden">Strangers accepted and registered students missed at each limit</caption>
+          <thead><tr><th scope="col">Limit</th><th scope="col" class="num">Strangers accepted</th><th scope="col" class="num">Students missed</th></tr></thead>
+          <tbody>
+            {% for row in class_test.rates %}
+            <tr{% if row.is_ours %} class="is-ours"{% endif %}><th scope="row">{{ row.limit_text }}{% if row.is_ours %} (ours){% endif %}</th><td class="num">{{ row.strangers_accepted|whole }}</td><td class="num">{{ row.own_missed|whole }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <p>Out of {{ class_test.stranger_tries|whole }} tries by strangers and {{ class_test.own_tries|whole }} by registered students. The class of {{ class_test.class_size }} was drawn {{ class_test.splits }} times.</p>
+      {% if class_test.photos_like_someone_else %}<p>{{ class_test.photos_like_someone_else }} of the {{ class_test.photos|whole }} photos match{{ class_test.photos_like_someone_else|pluralize:"es," }} another person and none of their own. They may be in the wrong folder, but we could not confirm that, so they still count.</p>{% endif %}
+      <p class="accuracy-source">Measured by <code>evaluate_class</code> on {{ class_test.measured_on|date:"j M Y" }}. Photos: {{ class_test.dataset }}.</p>
+      {% else %}
+      <p>Run <code>python manage.py evaluate_class</code> with a folder of faces, and the results appear here.</p>
+      {% endif %}
+    </div>
+  </section>
+
+  <section class="bento-card span-12">
+    <header><h2>What these numbers don't say</h2></header>
+    <ul class="limits">
+      <li><strong>Our limit costs something</strong>{% if pairs %}At {{ limit|floatformat:2 }}, {{ pairs.ours.missed_match|floatformat:2 }}% of real matches are missed in the photo pairs. We accept that to let fewer strangers through.{% else %}A higher limit misses more real matches. We accept that to let fewer strangers through.{% endif %}</li>
+      <li><strong>These are not our students</strong>The photos are mostly of public figures, not Indian students in front of a laptop camera. Results in a real classroom will differ.</li>
+      <li><strong>Strangers can still get through</strong>{% if class_test.ours.strangers_accepted %}It happened {{ class_test.ours.strangers_accepted|whole }} times in {{ class_test.stranger_tries|whole }} tries at our limit. Brothers, sisters and twins are the hardest.{% else %}No test proves that it never happens. Brothers, sisters and twins are the hardest.{% endif %} That is why a match must also be ahead of the next student.</li>
+      <li><strong>A head turn doesn't stop every trick</strong>It stops a photo, but not a video of the student turning their head, or a good mask.</li>
+    </ul>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}{% if pairs %}
+<script src="{% static 'vendor/chartjs/chart.umd.min.js' %}" defer></script>
+<script src="{% static 'js/accuracy-chart.js' %}" type="module"></script>
+{% endif %}{% endblock %}

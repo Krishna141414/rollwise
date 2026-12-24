@@ -1,0 +1,10 @@
+{# Needs: tab. #}
+<div class="tab-row">
+  <nav aria-label="How it works">
+    <ul class="tabs">
+      <li><a href="{% url 'how_it_works' %}"{% if tab == "face" %} aria-current="page"{% endif %}>Face attendance</a></li>
+      <li><a href="{% url 'how_it_works_paper' %}"{% if tab == "paper" %} aria-current="page"{% endif %}>Question paper</a></li>
+      <li><a href="{% url 'how_it_works_accuracy' %}"{% if tab == "accuracy" %} aria-current="page"{% endif %}>Face accuracy</a></li>
+    </ul>
+  </nav>
+</div>

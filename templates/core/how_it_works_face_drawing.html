@@ -1,0 +1,154 @@
+{# On the left what the camera sees, on the right what the code does with it. walk-face.js shows one group for each step. #}
+<svg class="face-scene" viewBox="0 0 480 320" focusable="false">
+  <defs>
+    <clipPath id="camera-shape"><rect x="16" y="32" width="216" height="256" rx="12"/></clipPath>
+    <clipPath id="photo-shape"><rect x="-76" y="-60" width="152" height="120" rx="8"/></clipPath>
+    <clipPath id="crop-shape"><rect x="-64" y="-64" width="128" height="128" rx="8"/></clipPath>
+    <clipPath id="sample-shape"><rect x="-24" y="-24" width="48" height="48" rx="8"/></clipPath>
+    {# The head around its own centre, so it can be turned and lined up. #}
+    <g id="head-back"><circle cx="-16" cy="1" r="3.5"/><circle cx="16" cy="1" r="3.5"/><rect x="-16" y="-19" width="32" height="38" rx="16"/></g>
+    <g id="head-front">
+      <g class="hair"><circle cx="-6.5" cy="1" r="2.2"/><circle cx="6.5" cy="1" r="2.2"/></g>
+      <path class="nose" d="M0 3v3.6"/>
+      <path class="smile" d="M-4.5 10.4q4.5 3.4 9 0"/>
+    </g>
+    <path id="head-hair" d="M-17-3c-2-15 4-22 17-22s19 7 17 22l-3-7c-8-2-20-2-28 0z"/>
+    <path id="tick-mark" d="M-4 .5 -1 3.5 4.5-3"/>
+    <path id="brackets" d="M-55-33v-8a14 14 0 0 1 14-14h8M33-55h8a14 14 0 0 1 14 14v8M55 33v8a14 14 0 0 1-14 14h-8M-33 55h-8a14 14 0 0 1-14-14v-8"/>
+  </defs>
+
+  <g clip-path="url(#camera-shape)">
+    <rect class="tile" x="16" y="32" width="216" height="256"/>
+    <g class="person" transform="translate(124 160) scale(3)">
+      <path class="cloth-2" d="M-21 29c0-10 8-15 21-15s21 5 21 15l-4 6h-34z"/>
+      <path class="cloth-1" d="M-40 60c0-23 11-31 27-34 3 8 7 12 13 12s10-4 13-12c16 3 27 11 27 34z"/>
+      <path class="skin-2" d="M-7 11H7v13a7 7 0 0 1-14 0z"/>
+      <path class="string" d="M-8 38v10M8 38v8"/>
+      <g class="head">
+        <use class="skin-2 ears" href="#head-back"/>
+        <g class="front"><use href="#head-front"/>
+          <g class="points"><circle cx="-6.5" cy="1" r="1.7"/><circle cx="6.5" cy="1" r="1.7"/><circle cx="0" cy="6" r="1.7"/><circle cx="-4.8" cy="10.6" r="1.7"/><circle cx="4.8" cy="10.6" r="1.7"/></g>
+        </g>
+        <use class="hair fringe" href="#head-hair"/>
+      </g>
+    </g>
+    <rect class="flash" x="16" y="32" width="216" height="256"/>
+  </g>
+  <rect class="camera-edge" x="16" y="32" width="216" height="256" rx="12"/>
+  <g transform="translate(124 160) scale(1.2)">
+    <path class="scan-line" d="M-46 0h92"/>
+    <g class="scanner"><use class="brackets" href="#brackets"/><use class="brackets brackets-wait" href="#brackets"/></g>
+  </g>
+  <g class="turn-arc" transform="translate(124 246)">
+    <path class="turn-track" d="M-76-14Q0 38 76-14"/>
+    <path class="turn-done" pathLength="1" d="M0 12Q-38 12-76-14"/>
+    <path class="turn-tip" d="M-61-17l-15 3 5 14"/>
+  </g>
+  <g class="badge badge-good" transform="translate(206 58)"><circle r="16"/><g transform="scale(1.7)"><use href="#tick-mark"/></g></g>
+  <g class="badge badge-wait" transform="translate(206 58)"><circle r="16"/><path d="M-5-5 5 5M5-5-5 5"/></g>
+
+  <g data-scene="consent">
+    <g class="paper">
+      <rect class="sheet-face" x="296" y="44" width="128" height="148" rx="8"/>
+      <text class="label strong" x="314" y="74">Consent</text>
+      <path class="lines" d="M314 94h92M314 110h92M314 126h60"/>
+      <path class="signature" pathLength="1" d="M314 168c8-16 14-16 12-4s8 8 12-2 8-6 8 0 10 4 18-2"/>
+      <g class="stamp badge badge-good" transform="translate(400 164)"><circle r="16"/><g transform="scale(1.7)"><use href="#tick-mark"/></g></g>
+    </g>
+    <g class="samples">
+      {% for x, look in samples %}<g transform="translate({{ x }} 238)"><g class="sample"><circle class="sample-head" r="15"/><circle class="sample-nose" cx="{{ look }}" r="4"/></g></g>{% endfor %}
+    </g>
+    <text class="label middle" x="360" y="280">{{ samples|length }} samples, saved as numbers</text>
+  </g>
+
+  <g data-scene="picture">
+    <g transform="translate(360 116)"><g class="photo">
+      <rect class="tile" x="-76" y="-60" width="152" height="120" rx="8"/>
+      <g clip-path="url(#photo-shape)"><g transform="translate(0 0) scale(1.6)">
+        <path class="cloth-1" d="M-40 60c0-23 11-31 27-34 3 8 7 12 13 12s10-4 13-12c16 3 27 11 27 34z"/>
+        <g class="tilted"><use class="skin-2" href="#head-back"/><use href="#head-front"/><use class="hair" href="#head-hair"/></g>
+      </g></g>
+      <rect class="photo-edge" x="-76" y="-60" width="152" height="120" rx="8"/>
+    </g></g>
+    <text class="label middle strong" x="360" y="222">In memory only</text>
+    <text class="label middle" x="360" y="248">Never saved as a file</text>
+  </g>
+
+  <g data-scene="find">
+    <text class="figure middle" x="308" y="152">1</text><text class="label middle" x="308" y="182">face</text>
+    <path class="divider" d="M360 112v76"/>
+    <text class="figure middle" x="412" y="152">5</text><text class="label middle" x="412" y="182">points</text>
+  </g>
+
+  <g data-scene="line-up">
+    <g transform="translate(360 142)"><g class="lined-up">
+      <rect class="tile" x="-64" y="-64" width="128" height="128" rx="8"/>
+      <g clip-path="url(#crop-shape)"><g transform="translate(0 6) scale(2.7)"><g class="crop"><use class="skin-2" href="#head-back"/><use href="#head-front"/><use class="hair" href="#head-hair"/></g></g></g>
+      <rect class="camera-edge" x="-64" y="-64" width="128" height="128" rx="8"/>
+      <path class="guides" d="M-76 9h152M0-76v152"/>
+    </g></g>
+    <text class="label middle" x="360" y="256">Eyes level, nose in the middle</text>
+  </g>
+
+  <g data-scene="numbers">
+    <g class="cells"></g>
+    <text class="figure middle" x="360" y="232">128</text>
+    <text class="label middle" x="360" y="260">numbers for this face</text>
+  </g>
+
+  <g data-scene="compare">
+    {% for y, width in scores %}
+    <g class="score-row" transform="translate(268 {{ y }})">
+      <circle class="{% if forloop.first %}skin-2{% else %}student-dot{% endif %}" r="11"/>
+      <rect class="bar-track" x="24" y="-7" width="160" height="14" rx="4"/>
+      <rect class="bar{% if not forloop.first %} bar-low{% endif %}" x="24" y="-7" width="{{ width }}" height="14" rx="4"/>
+    </g>
+    {% endfor %}
+    <g class="limit"><path d="M{{ limit_x }} 58v148"/><text class="label middle strong" x="{{ limit_x }}" y="48">{{ limit|floatformat:2 }}</text></g>
+    <g class="score-tick badge badge-good" transform="translate(456 74)"><circle r="12"/><g transform="scale(1.3)"><use href="#tick-mark"/></g></g>
+    {% for x in rows_of_three %}<rect class="lock-box" x="{{ x }}" y="230" width="20" height="14" rx="3"/><rect class="lock-fill" x="{{ x }}" y="230" width="20" height="14" rx="3"/>{% endfor %}
+    <text class="label" x="344" y="243">pictures in a row</text>
+    <text class="label middle" x="360" y="276">Example scores</text>
+  </g>
+
+  <g data-scene="turn">
+    <rect class="side-chosen" x="268" y="104" width="88" height="80" rx="10"/>
+    <g class="side"><rect x="268" y="104" width="88" height="80" rx="10"/><path d="M330 144h-36M306 132l-12 12 12 12"/></g>
+    <g class="side"><rect x="364" y="104" width="88" height="80" rx="10"/><path d="M390 144h36M414 132l12 12-12 12"/></g>
+    <text class="label middle strong" x="360" y="80">Turn your head to your left</text>
+    <text class="label middle" x="360" y="214">Picked at random each time</text>
+  </g>
+
+  <g data-scene="turned-match">
+    {% for y, width, look in turned_scores %}
+    <g transform="translate(284 {{ y }})"><g class="turned-row">
+      <g clip-path="url(#sample-shape)"><rect class="tile" x="-24" y="-24" width="48" height="48"/><g transform="translate(0 3) scale(1.05)"><use class="skin-2" href="#head-back"/><g transform="translate({{ look }} 0)"><use href="#head-front"/></g><use class="hair" href="#head-hair"/></g></g>
+      <rect class="bar-track" x="36" y="-7" width="140" height="14" rx="4"/>
+      <rect class="bar{% if not forloop.first %} bar-low{% endif %}" x="36" y="-7" width="{{ width }}" height="14" rx="4"/>
+    </g></g>
+    {% endfor %}
+    <g class="limit"><path d="M{{ turn_x }} 76v124"/><text class="label middle strong" x="{{ turn_x }}" y="64">{{ turn_limit|floatformat:2 }}</text></g>
+    <text class="label middle" x="360" y="232">Samples of the same student</text>
+    <text class="label middle" x="360" y="256">Example scores</text>
+  </g>
+
+  <g data-scene="present">
+    <g class="mark-card">
+      <rect class="sheet-face" x="264" y="92" width="192" height="124" rx="10"/>
+      <text class="figure-small" x="284" y="134">Present</text>
+      <path class="lines" d="M284 150h152"/>
+      <text class="label" x="284" y="174">Marked by face</text><text class="label" x="284" y="198">Head turn passed</text>
+      <g class="stamp badge badge-good" transform="translate(428 122)"><circle r="14"/><g transform="scale(1.5)"><use href="#tick-mark"/></g></g>
+    </g>
+  </g>
+
+  <g data-scene="failed">
+    {% for x in attempts %}<g class="attempt-track" transform="translate({{ x }} 108)"><circle r="18"/></g><g transform="translate({{ x }} 108)"><g class="attempt badge badge-wait"><circle r="18"/><path d="M-6-6 6 6M6-6-6 6"/></g></g>{% endfor %}
+    <text class="label middle" x="360" y="154">{{ attempts|length }} failed checks in a row</text>
+    <g class="by-hand">
+      <rect class="sheet-face" x="272" y="186" width="176" height="56" rx="10"/>
+      <path class="pen" d="M294 224l3-11 17-17a4 4 0 0 1 6 0l2 2a4 4 0 0 1 0 6l-17 17z"/>
+      <text class="label strong" x="338" y="219">Mark by hand</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,19 @@
+{% extends "core/how_it_works_steps.html" %}
+{% load static %}
+{% block title %}How face attendance works{% endblock %}
+{% block tabs %}{% include "core/how_it_works_tabs.html" with tab="face" %}{% endblock %}
+{% block list_title %}From the camera to the attendance list{% endblock %}
+{% block stage %}{% include "core/how_it_works_face_drawing.html" %}{% endblock %}
+{% block after_steps %}
+<div class="walk-notes">
+  <section>
+    <h2>Several students at once</h2>
+    <p>The head turn can be switched off for a session. Then everyone in the picture is marked without steps 7 and 8, and each mark says that the turn was not checked.</p>
+  </section>
+  <section>
+    <h2>What it can't stop</h2>
+    <p>A head turn stops a photo. It doesn't stop a video of the student turning their head, or a good mask. The Admin still has to look at who is standing there.</p>
+  </section>
+</div>
+{% endblock %}
+{% block scene %}<script src="{% static 'js/walk-face.js' %}" type="module"></script>{% endblock %}

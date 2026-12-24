@@ -6,9 +6,11 @@ from django.template.loader import render_to_string
 from django.views.generic import ListView, TemplateView
 
 from accounts.mixins import AdminRequiredMixin, StudentRequiredMixin
+from papers.models import Question
 
 from .audit_log import AuditFilterForm, explain, find_rows
 from .dashboard import office_numbers, student_numbers
+from .how_it_works import SECTIONS, accuracy_numbers, example_paper, face_drawing, face_steps, paper_steps
 from .navigation import ADMIN_PAGES, build_navigation
 from .models import AuditLog
 from .styleguide import sample_for
@@ -49,6 +51,30 @@ class AuditLogView(AdminRequiredMixin, ListView):
         )
         context["page_obj"].object_list = explain(context["page_obj"].object_list)
         return context
+
+
+class FaceStepsView(AdminRequiredMixin, TemplateView):
+    template_name = "core/how_it_works_face.html"
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(steps=face_steps(), **face_drawing(), **kwargs)
+
+
+class PaperStepsView(AdminRequiredMixin, TemplateView):
+    template_name = "core/how_it_works_paper.html"
+
+    def get_context_data(self, **kwargs):
+        example = example_paper()
+        if not example:
+            return super().get_context_data(bank_is_empty=not Question.objects.exists(), sections=SECTIONS, **kwargs)
+        return super().get_context_data(example=example, steps=paper_steps(example), **kwargs)
+
+
+class FaceAccuracyView(AdminRequiredMixin, TemplateView):
+    template_name = "core/how_it_works_accuracy.html"
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(**accuracy_numbers(), **kwargs)
 
 
 @login_not_required

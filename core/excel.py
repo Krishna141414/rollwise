@@ -1,4 +1,5 @@
 """One Excel import for students, attendance and results. Each of them only describes its own columns."""
+import datetime
 import io
 import re
 import zipfile
@@ -8,8 +9,11 @@ from typing import Any, BinaryIO
 
 import openpyxl
 import pandas as pd
-from openpyxl.styles import Font
+from django.conf import settings
+from openpyxl.cell.cell import ILLEGAL_CHARACTERS_RE
+from openpyxl.styles import Alignment, Font
 from openpyxl.utils import get_column_letter
+from openpyxl.worksheet.properties import PageSetupProperties
 
 from accounts.models import User
 
@@ -197,3 +201,60 @@ def build_workbook(columns: tuple[str, ...], rows: list[list[Any]]) -> bytes:
 def as_safe_text(value: Any) -> str:
     text = str(value)
     return f"'{text}" if text.startswith(FORMULA_STARTS) else text
+
+
+# ---------- Reports ----------
+
+# Indian grouping: ₹1,25,000.00. Excel itself only groups by three.
+RUPEES = '[>=10000000]"₹"##\\,##\\,##\\,##0.00;[>=100000]"₹"##\\,##\\,##0.00;"₹"##,##0.00'
+NUMBER_FORMATS = {"money": RUPEES, "percent": '0.0"%"', "whole": "0", "marks": "General", "date": "dd mmm yyyy"}
+
+
+def build_report_workbook(report, filters: str, made_on: datetime.date) -> bytes:
+    """Numbers and dates are real ones, so they can be added up and sorted. Everything else is text."""
+    book = openpyxl.Workbook()
+    sheet = book.active
+    sheet.title = report.title.removesuffix(" report")
+    head = [
+        (settings.BRAND_NAME, report.title, "text"), ("Filters", filters, "text"), ("Counted", report.note, "text"),
+        ("Made on", made_on, "date"), *((figure.label, figure.value, figure.kind) for figure in report.figures),
+    ]
+    for number, (label, value, kind) in enumerate(head, start=1):
+        put(sheet, number, 1, label, "text")
+        put(sheet, number, 2, value, kind)
+    for cell in sheet["B"]:
+        cell.alignment = Alignment(horizontal="left")
+
+    top = len(head) + 2
+    lines = [[column.title for column in report.columns], *report.rows, *([report.totals] if report.totals else [])]
+    for number, line in enumerate(lines):
+        for position, (column, value) in enumerate(zip(report.columns, line), start=1):
+            cell = put(sheet, top + number, position, value, "text" if number == 0 else column.kind)
+            if number == 0:
+                cell.alignment = Alignment(horizontal="right" if column.is_number else "left")
+    for number in (1, top, *([sheet.max_row] if report.totals else [])):
+        for cell in sheet[number]:
+            cell.font = Font(bold=True)
+
+    for position, column in enumerate(report.columns, start=1):
+        longest = max(len(str(line[position - 1])) for line in lines)
+        extra = 6 if column.kind == "money" else 3  # room for the ₹ sign and the commas
+        sheet.column_dimensions[get_column_letter(position)].width = min(max(longest + extra, 12), 45)
+    last = get_column_letter(len(report.columns))
+    sheet.freeze_panes = f"A{top + 1}"
+    sheet.auto_filter.ref = f"A{top}:{last}{top + len(report.rows)}"  # without the totals, or sorting would move them
+    sheet.print_title_rows = f"{top}:{top}"
+    sheet.page_setup.orientation, sheet.page_setup.fitToHeight = "landscape", 0
+    sheet.sheet_properties.pageSetUpPr = PageSetupProperties(fitToPage=True)
+    file = io.BytesIO()
+    book.save(file)
+    return file.getvalue()
+
+
+def put(sheet, row: int, position: int, value: Any, kind: str):
+    cell = sheet.cell(row, position)
+    if kind in NUMBER_FORMATS:
+        cell.value, cell.number_format = value, NUMBER_FORMATS[kind]
+    elif value not in (None, ""):
+        cell.value, cell.number_format = ILLEGAL_CHARACTERS_RE.sub("", as_safe_text(value)), "@"
+    return cell

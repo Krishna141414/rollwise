@@ -3,11 +3,13 @@ from django.contrib.auth.decorators import login_not_required
 from django.http import Http404, HttpResponseServerError
 from django.shortcuts import render
 from django.template.loader import render_to_string
-from django.views.generic import TemplateView
+from django.views.generic import ListView, TemplateView
 
 from accounts.mixins import AdminRequiredMixin, StudentRequiredMixin
 
+from .audit_log import AuditFilterForm, explain, find_rows
 from .navigation import ADMIN_PAGES, build_navigation
+from .models import AuditLog
 from .styleguide import sample_for
 
 
@@ -17,6 +19,26 @@ class AdminDashboardView(AdminRequiredMixin, TemplateView):
 
 class StudentDashboardView(StudentRequiredMixin, TemplateView):
     template_name = "core/student_dashboard.html"
+
+
+class AuditLogView(AdminRequiredMixin, ListView):
+    """Only for reading. A ListView answers GET and nothing else."""
+
+    template_name = "core/audit_log.html"
+    paginate_by = 25
+
+    def get_queryset(self):
+        self.filters = AuditFilterForm(self.request.GET)
+        self.is_valid = self.filters.is_valid()
+        return find_rows(self.filters.cleaned_data) if self.is_valid else AuditLog.objects.none()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(
+            tab="audit_log", filters=self.filters, is_valid=self.is_valid,
+            is_filtered=any(self.filters.cleaned_data.values()), **kwargs,
+        )
+        context["page_obj"].object_list = explain(context["page_obj"].object_list)
+        return context
 
 
 @login_not_required

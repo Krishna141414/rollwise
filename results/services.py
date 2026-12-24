@@ -7,6 +7,7 @@ from decimal import ROUND_DOWN, Decimal
 from itertools import groupby
 
 from django.db import transaction
+from django.db.models import Count, Q
 
 from academics.models import Subject
 from accounts.models import User
@@ -90,8 +91,13 @@ def number_text(number: Decimal) -> str:
     return text.rstrip("0").rstrip(".") if "." in text else text
 
 
+def percent_of(total: Decimal, maximum: int) -> Decimal:
+    """Cut to two decimals, never rounded up."""
+    return (total * 100 / maximum).quantize(HUNDREDTH, ROUND_DOWN)
+
+
 def percent_text(total: Decimal, maximum: int) -> str:
-    return number_text((total * 100 / maximum).quantize(HUNDREDTH, ROUND_DOWN)) + "%"
+    return number_text(percent_of(total, maximum)) + "%"
 
 
 # ---------- Saving marks ----------
@@ -186,6 +192,15 @@ def by_semester(results: list[ExamResult]) -> list[dict]:
     """Expects them in the order of results_of."""
     groups = [(semester, list(group)) for semester, group in groupby(results, key=lambda result: result.semester)]
     return [{"semester": semester, "results": group, "summary": summarise(group)} for semester, group in groups]
+
+
+def outcomes_by_semester() -> list[dict]:
+    """How many subject results are a pass or a fail. One student has several of them."""
+    outcome = {
+        name: Count("pk", filter=Q(result=result))
+        for name, result in (("passed", ExamResult.Outcome.PASS), ("failed", ExamResult.Outcome.FAIL))
+    }
+    return list(ExamResult.objects.values("semester").annotate(**outcome).order_by("semester"))
 
 
 # ---------- Changing the grade rules ----------

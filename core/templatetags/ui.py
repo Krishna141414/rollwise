@@ -109,10 +109,15 @@ def data_table(content, caption):
 
 @register.inclusion_tag("components/filter_bar.html")
 def filter_bar(form):
-    """The search field is called q. On phones the other fields wait behind a button."""
-    others = [field for field in form.visible_fields() if field.name != "q"]
+    """On phones only the first field stays in view, the search if there is one. The others wait behind a button."""
+    fields = form.visible_fields()
+    first = next((field for field in fields if field.name == "q"), fields[0])
+    others = [field for field in fields if field is not first]
     chosen = getattr(form, "cleaned_data", {})
-    return {"search": form["q"], "hidden": form.hidden_fields(), "others": others, "in_use": sum(bool(chosen.get(field.name)) for field in others)}
+    return {
+        "search": first, "hidden": form.hidden_fields(), "others": others,
+        "in_use": sum(bool(chosen.get(field.name)) for field in others), "has_errors": any(field.errors for field in others),
+    }
 
 
 @register.simple_block_tag
@@ -123,6 +128,12 @@ def modal(content, id, title):
 @register.filter
 def rupees(amount):
     return money.rupees(amount)
+
+
+@register.filter
+def whole(number):
+    """1,25,000 students, with Indian grouping."""
+    return money.group_digits(str(number))
 
 
 @register.filter

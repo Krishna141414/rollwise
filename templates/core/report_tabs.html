@@ -1,0 +1,19 @@
+{# Needs: tab. The downloads show when excel_url and pdf_url are there and the report has rows. #}
+{% load ui %}
+<div class="tab-row">
+  <nav aria-label="Reports">
+    <ul class="tabs">
+      <li><a href="{% url 'reports' %}"{% if tab == "reports" %} aria-current="page"{% endif %}>Attendance</a></li>
+      <li><a href="{% url 'report_collection' %}"{% if tab == "report_collection" %} aria-current="page"{% endif %}>Fee collection</a></li>
+      <li><a href="{% url 'report_pending' %}"{% if tab == "report_pending" %} aria-current="page"{% endif %}>Pending fees</a></li>
+      <li><a href="{% url 'report_results' %}"{% if tab == "report_results" %} aria-current="page"{% endif %}>Exam results</a></li>
+      <li><a href="{% url 'audit_log' %}"{% if tab == "audit_log" %} aria-current="page"{% endif %}>Audit log</a></li>
+    </ul>
+  </nav>
+  {% if report.rows %}
+  <div class="page-actions">
+    {% button "Download Excel" icon="file-earmark-spreadsheet" variant="secondary" href=excel_url %}
+    {% button "Download PDF" icon="file-earmark-pdf" variant="secondary" href=pdf_url %}
+  </div>
+  {% endif %}
+</div>

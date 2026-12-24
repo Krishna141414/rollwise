@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}Audit log{% endblock %}
+{% block heading %}Reports{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/reports.css' %}">{% endblock %}
+{% block content %}
+{% include "core/report_tabs.html" %}
+{% if page_obj or is_filtered or not is_valid %}{% filter_bar filters %}{% endif %}
+{% if page_obj %}
+<p class="list-note">Important changes, the newest first. This list can only be read. Nobody can change or delete a row here.</p>
+{% data_table caption="Audit log, the newest first" %}
+<thead>
+  <tr>
+    <th scope="col">Action</th>
+    <th scope="col">When</th>
+    <th scope="col" class="col-more">What changed</th>
+    <th scope="col" class="col-more">Reason</th>
+    <th scope="col" class="col-more">Done by</th>
+  </tr>
+</thead>
+<tbody>
+  {% for row in page_obj %}
+  <tr class="audit-row">
+    <th scope="row" class="cell-name">{{ row.get_action_display }}{% if row.about %}<span class="cell-note">{{ row.about }}</span>{% endif %}</th>
+    <td class="day">{{ row.created_date|date:"j M Y" }}<span class="cell-note">{{ row.created_date|date:"g:i A" }}</span></td>
+    <td class="col-more">{% if row.details or row.has_hidden %}<ul class="changes">
+      {% for detail in row.details %}<li><span class="muted">{{ detail.label }}:</span> {% if detail.old %}{{ detail.old }} {% if detail.new %}<i class="bi bi-arrow-right" aria-hidden="true"></i><span class="visually-hidden">changed to</span> {{ detail.new }}{% else %}<span class="muted">(before)</span>{% endif %}{% else %}{{ detail.new }}{% endif %}</li>
+      {% endfor %}{% if row.has_hidden %}<li class="muted">Face or login details are not shown.</li>{% endif %}
+    </ul>{% else %}<span class="muted">–</span>{% endif %}</td>
+    <td class="col-more col-reason">{{ row.reason|default:"–" }}</td>
+    <td class="col-more">{{ row.user.name|default:row.user.username }}</td>
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% elif not is_valid %}
+{% empty_state "One filter needs a correction" "The list appears here once the marked filter is right." icon="funnel" action_text="Clear filters" action_url="?" %}
+{% elif is_filtered %}
+{% empty_state "Nothing matches these filters" "Choose a longer period, or clear the filters to see everything." icon="search" action_text="Clear filters" action_url="?" %}
+{% else %}
+{% empty_state "Nothing recorded yet" "Payments, changed marks, corrected attendance and other important changes appear here with the person who made them." icon="journal-text" %}
+{% endif %}
+{% endblock %}

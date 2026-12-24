@@ -1,0 +1,24 @@
+/* ---------- The figures above a report ---------- */
+
+.report-head { margin-block-end: var(--space-5); }
+.report-head p { max-width: 75ch; margin: var(--space-1) 0 0; }
+.report-figures { gap: var(--space-4) var(--space-7); }
+.report-figures dd { overflow-wrap: anywhere; }
+
+/* The first figure is what the report is about. The others explain it. */
+.report-figures .stat:not(:first-child) dd { font-size: 1.5rem; line-height: 1.725; }
+
+.cell-name { min-width: 9rem; overflow-wrap: anywhere; }
+
+/* ---------- Audit log ---------- */
+
+.changes { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-5); margin: 0; padding: 0; list-style: none; }
+.changes li { overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
+.changes .bi { margin-inline: var(--space-1); color: var(--muted); font-size: var(--size-label); }
+.audit-row > * { vertical-align: top !important; }
+.col-reason { max-width: 18rem; overflow-wrap: anywhere; }
+
+@media (max-width: 767.98px) {
+  .report-figures { gap: var(--space-4) var(--space-6); }
+  .cell-name { min-width: 0; }
+}

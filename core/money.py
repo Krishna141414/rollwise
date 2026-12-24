@@ -16,8 +16,12 @@ def rupees(amount: Decimal) -> str:
     if not isinstance(amount, Decimal):
         raise TypeError(f"Money has to be a Decimal, not {type(amount).__name__}.")
     whole, paise = f"{abs(amount):.2f}".split(".")
+    return f"{'-' if amount < 0 else ''}₹{group_digits(whole)}.{paise}"
+
+
+def group_digits(whole: str) -> str:
     rest, groups = whole[:-3], [whole[-3:]]
     while rest:
         rest, group = rest[:-2], rest[-2:]
         groups.insert(0, group)
-    return f"{'-' if amount < 0 else ''}₹{','.join(groups)}.{paise}"
+    return ",".join(groups)

@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% load static ui %}
+{% block title %}{{ about.title }}{% endblock %}
+{% block heading %}Reports{% endblock %}
+{% block styles %}<link rel="stylesheet" href="{% static 'css/reports.css' %}">{% endblock %}
+{% block content %}
+{% include "core/report_tabs.html" %}
+{% if report.rows or is_filtered %}{% filter_bar filters %}{% endif %}
+{% if report.rows %}
+<section class="bento-card report-head" aria-labelledby="report-title">
+  <div>
+    <h2 id="report-title">{{ about.title }}</h2>
+    <p class="muted">{{ about.note }}</p>
+  </div>
+  <dl class="stats report-figures">
+    {% for figure in report.figures %}{% stat figure.label figure.text %}{% endfor %}
+  </dl>
+</section>
+{% data_table caption=about.title %}
+<thead>
+  <tr>
+    {% for column in headings %}<th scope="col" class="{% if column.is_number %}num{% endif %}{% if not column.on_phone %} col-more{% endif %}">{{ column.title }}</th>
+    {% endfor %}
+  </tr>
+</thead>
+<tbody>
+  {% for row in table %}
+  <tr>
+    {% for cell in row %}
+    {% if forloop.first %}
+    <th scope="row" class="cell-name">{{ cell.text }}{% if cell.note %}<span class="cell-note">{{ cell.note }}</span>{% endif %}</th>
+    {% else %}
+    <td class="{% if cell.column.is_number %}num{% elif cell.column.kind == 'date' %}day{% endif %}{% if not cell.column.on_phone %} col-more{% endif %}">{% if cell.column.kind == "status" %}{% if cell.text %}{% pill cell.text %}{% else %}<span class="visually-hidden">Nothing to note</span>{% endif %}{% else %}{{ cell.text }}{% endif %}{% if cell.note %}<span class="cell-note">{{ cell.note }}</span>{% endif %}</td>
+    {% endif %}
+    {% endfor %}
+  </tr>
+  {% endfor %}
+</tbody>
+{% enddata_table %}
+{% include "components/pagination.html" %}
+{% elif not report %}
+{% empty_state "One filter needs a correction" "The report appears here once the marked filter is right. Nothing is added up until then." icon="funnel" action_text="Clear filters" action_url="?" %}
+{% elif is_filtered %}
+{% empty_state "Nothing matches these filters" "There is nothing to download. Choose a longer period, or clear the filters to see everything." icon="search" action_text="Clear filters" action_url="?" %}
+{% else %}
+{% empty_state about.empty.0 about.empty.1 icon="bar-chart" %}
+{% endif %}
+{% endblock %}

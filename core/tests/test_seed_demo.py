@@ -1,3 +1,4 @@
+import datetime
 import re
 
 import pytest
@@ -5,8 +6,11 @@ from django.core.management import CommandError, call_command
 from django.db.models import Count
 
 from academics.models import Course, Department, Subject
+from attendance.models import Attendance, AttendanceSession, FaceConsent, StudentFace
+from attendance.summaries import low_attendance, overall_tally
 from results.models import GradeRule
 from students.models import Student
+from students.services import create_student
 
 pytestmark = pytest.mark.django_db
 
@@ -52,3 +56,99 @@ def test_adds_60_made_up_students_in_3_courses(settings, capsys):
         assert Student.objects.get(roll_number=roll_number).user.check_password(password)
     call_command("seed_demo")
     assert not re.findall(r"^  (\S+)  (\S+)$", capsys.readouterr().out, re.MULTILINE)
+
+
+# ---------- Attendance ----------
+
+
+@pytest.fixture
+def seeded(settings, admin):
+    settings.DEMO_MODE = True
+    settings.LOW_ATTENDANCE_PERCENT = 75
+    call_command("seed_demo")
+    return admin
+
+
+def all_marks():
+    return list(
+        Attendance.objects.order_by("session__subject__subject_code", "session__section", "session__session_date", "student__roll_number")
+        .values_list("session__subject__subject_code", "session__session_date", "student__roll_number", "attendance_status")
+    )
+
+
+def test_adds_six_weeks_of_closed_sessions(seeded):
+    sessions = AttendanceSession.objects.select_related("subject")
+    days = sorted({session.session_date for session in sessions})
+    assert len(days) == 30 and days[-1] - days[0] == datetime.timedelta(days=39)  # Monday to Friday, six times
+    assert all(day.weekday() < 5 for day in days)
+    for session in sessions:
+        session.full_clean()
+        assert session.status == "Closed" and session.source == "Manual" and session.semester == session.subject.semester
+        assert not session.require_liveness and session.created_by == seeded
+    slots = [(s.subject.course_id, s.semester, s.section, s.session_date, s.start_time) for s in sessions]
+    assert len(set(slots)) == len(slots)  # no class is in two places at once
+
+
+def test_every_student_has_a_mark_in_each_session_of_the_class(seeded):
+    for student in Student.objects.all():
+        held = AttendanceSession.objects.filter(
+            subject__course=student.course, semester=student.semester, section=student.section
+        ).count()
+        assert held and overall_tally(student).conducted == held
+    assert not Attendance.objects.exclude(recognition_method="Manual").exists()
+
+
+def test_attendance_is_a_mix_of_good_and_low(seeded):
+    low = low_attendance()
+    assert 6 <= len(low) <= 20
+    assert len({(student.course_id, student.semester, student.section) for student in low}) >= 6
+    assert any(overall_tally(student).percent >= 95 for student in Student.objects.all())
+
+
+def test_sessions_add_no_face_or_consent(seeded):
+    assert not StudentFace.objects.exists() and not FaceConsent.objects.exists()
+
+
+def test_the_same_marks_come_out_each_time(seeded):
+    first = all_marks()
+    assert first
+    Attendance.objects.all().delete()
+    AttendanceSession.objects.all().delete()
+    call_command("seed_demo")
+    assert all_marks() == first
+
+
+def test_running_again_keeps_corrections_and_other_sessions(seeded):
+    corrected = Attendance.objects.filter(attendance_status="Present").first()
+    Attendance.objects.filter(pk=corrected.pk).update(attendance_status="Absent")
+    subject = Subject.objects.get(subject_code="CS301")
+    own = AttendanceSession.objects.create(
+        subject=subject, semester=3, section="A", session_date=datetime.date(2026, 12, 22),
+        start_time=datetime.time(21, 1), created_by=seeded,
+    )
+    before = all_marks()
+    sessions = AttendanceSession.objects.count()
+    call_command("seed_demo")
+    assert all_marks() == before and AttendanceSession.objects.count() == sessions
+    own.refresh_from_db()
+    assert own.status == "Open" and not own.attendance.exists()
+
+
+def test_a_student_who_is_not_demo_data_gets_no_marks(settings, admin):
+    settings.DEMO_MODE = True
+    call_command("seed_demo")
+    Attendance.objects.all().delete()
+    AttendanceSession.objects.all().delete()
+    student, _ = create_student(
+        roll_number="REAL1", name="Ravi Rao", email="ravi@example.com", course=Course.objects.get(course_name="B.Tech Computer Science"),
+        semester=3, section="A", academic_year="2026-27", admission_year=2025,
+    )
+    call_command("seed_demo")
+    assert Attendance.objects.exists() and not student.attendance.exists()
+
+
+def test_without_an_admin_the_sessions_wait(settings, capsys):
+    settings.DEMO_MODE = True
+    call_command("seed_demo")
+    assert "createsuperuser" in capsys.readouterr().out
+    assert Student.objects.count() == 60 and not AttendanceSession.objects.exists()

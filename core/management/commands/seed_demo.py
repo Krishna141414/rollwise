@@ -1,8 +1,14 @@
+import datetime
+import random
+
 from django.conf import settings
 from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from academics.models import Course, Department, Subject
+from accounts.models import User
+from attendance.models import Attendance, AttendanceSession
+from core.models import Status
 from results.models import GradeRule
 from students.models import Student
 from students.services import create_student
@@ -63,6 +69,15 @@ FIRST_NAMES = [
 ]
 SURNAMES = ["Rao", "Sharma", "Nair", "Khan", "Patil", "Das", "Reddy", "Joshi", "Menon"]
 
+# Six weeks of classes. The dates are fixed, so running this on another day adds nothing new.
+FIRST_DAY = datetime.date(2026, 11, 9)
+WEEKS = 6
+# Which two of the four subjects meet, Monday to Friday, and when.
+TIMETABLE = [(0, 1), (2, 3), (0, 2), (1, 3), (1, 0)]
+START_TIMES = [datetime.time(9, 30), datetime.time(11, 30)]
+# How likely each student is to come. They take turns, so every class has somebody with low attendance.
+ATTENDANCE_CHANCES = [0.97, 0.88, 0.93, 0.62, 0.84]
+
 
 class Command(BaseCommand):
     help = "Add made-up demo data. Safe to run again: records that exist are left as they are."
@@ -74,6 +89,7 @@ class Command(BaseCommand):
         self.seed_grade_rules()
         self.seed_academics()
         self.seed_students()
+        self.seed_attendance()
         self.stdout.write(self.style.SUCCESS("Demo data is ready."))
 
     def seed_grade_rules(self):
@@ -107,6 +123,7 @@ class Command(BaseCommand):
 
     def seed_students(self):
         logins = []
+        self.chances = {}
         for course_number, entry in enumerate(COURSES):
             course = Course.objects.get(
                 department__department_name=entry["department"][0], course_name=entry["course"][0]
@@ -119,6 +136,7 @@ class Command(BaseCommand):
                     surname = SURNAMES[course_number * 3 + position % 3]
                     position += 1
                     roll_number = f"{code}{admission_year % 100}{position:03}"
+                    self.chances[roll_number] = ATTENDANCE_CHANCES[position % len(ATTENDANCE_CHANCES)]
                     if Student.objects.filter(roll_number=roll_number).exists():
                         continue
                     _, password = create_student(
@@ -138,3 +156,57 @@ class Command(BaseCommand):
             self.stdout.write("One student login for each course. The passwords are not shown again:")
             for roll_number, password in logins:
                 self.stdout.write(f"  {roll_number}  {password}")
+
+    def seed_attendance(self):
+        admin = User.objects.filter(user_type=User.Type.ADMIN, is_active=True).order_by("pk").first()
+        if not admin:
+            self.stdout.write("Attendance: skipped, because a session needs an Admin. Run createsuperuser, then this again.")
+            return
+        sessions = [
+            session
+            for entry in COURSES
+            for semester, section, *_ in CLASSES
+            for session in self.missing_sessions(entry, semester, section, admin)
+        ]
+        AttendanceSession.objects.bulk_create(sessions)
+
+        classes = {}
+        for student in Student.objects.filter(roll_number__in=self.chances, status=Status.ACTIVE):
+            classes.setdefault((student.course_id, student.semester, student.section), []).append(student)
+        Attendance.objects.bulk_create(
+            Attendance(
+                session=session, student=student, attendance_status=self.demo_mark(session, student),
+                recognition_method=Attendance.Method.MANUAL,
+            )
+            for session in sessions
+            for student in classes.get((session.subject.course_id, session.semester, session.section), [])
+        )
+        self.stdout.write(f"Attendance sessions: {AttendanceSession.objects.count()}, {len(sessions)} of them new")
+
+    def missing_sessions(self, entry, semester, section, admin):
+        """The demo classes of one section, without the days on which the subject already has a session."""
+        codes = [code for code, *_ in entry["subjects"][semester]]
+        subjects = {
+            subject.subject_code: subject
+            for subject in Subject.objects.filter(course__course_name=entry["course"][0], subject_code__in=codes)
+        }
+        taken = set(
+            AttendanceSession.objects.filter(subject__in=subjects.values(), section=section)
+            .values_list("subject__subject_code", "session_date")
+        )
+        for week in range(WEEKS):
+            for weekday, meeting in enumerate(TIMETABLE):
+                day = FIRST_DAY + datetime.timedelta(weeks=week, days=weekday)
+                for position, start_time in zip(meeting, START_TIMES):
+                    if (codes[position], day) not in taken:
+                        yield AttendanceSession(
+                            subject=subjects[codes[position]], semester=semester, section=section, session_date=day,
+                            start_time=start_time, status=AttendanceSession.State.CLOSED,
+                            source=AttendanceSession.Source.MANUAL, require_liveness=False, created_by=admin,
+                        )
+
+    def demo_mark(self, session, student):
+        """Random, but always the same for one student and class."""
+        luck = random.Random(f"{student.roll_number} {session.subject.subject_code} {session.session_date}").random()
+        came = luck < self.chances[student.roll_number]
+        return Attendance.Mark.PRESENT if came else Attendance.Mark.ABSENT

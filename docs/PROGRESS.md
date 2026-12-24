@@ -13,7 +13,7 @@ Phase 4 had two parts. Both are tested with a real camera and two people, see th
 
 Phase 10, step 5, the last part. Everything before it is done and committed.
 
-1. Finish the Reality Checker (see "Independent check" in the Phase 10 log) on a separate test database. Try each problem it reports before believing it. Fix the real ones, with a failing test first. No new features.
+1. The Reality Checker was stopped early. Its three points are under "Independent check" in the Phase 10 log. On a separate test database, try each one first, then fix the real ones with a failing test first: the long word in `.table-frame` (`static/css/app.css`), the script error in `static/js/tour.js` on the 403 page, and names in Indian scripts in the PDFs. Then go through its "not checked" list. No new features.
 2. Run all tests once more. The last full run was 892 passed, on commit `33994b1`. Only this file changed after that.
 3. Update this file, commit, push, and stop any test servers on ports 8100 to 8109.
 4. Give Krishna the STOP 3 report: what was found and fixed, what is open, the slowest pages, the links to look at, the skills table. Then wait for an okay. Phase 11 has not started.
@@ -118,7 +118,24 @@ All of it on separate test databases with made-up data. Camera results are the o
 
 **Independent check (Reality Checker): not finished**
 
-- It was started on its own test copy and has not reported yet. Nothing in this log comes from it.
+It was stopped early to save the usage limit. It found no serious problem. The points below are its own words in short. They are not confirmed a second time and not fixed.
+
+- **Low:** one very long word without a space (a 150-letter student name, a 100-letter department name) pushes table columns out of view at 1200 px and wider, with no scrolling. Seen on an attendance session at 1366 px (Status and Change cut off for the whole class) and on Departments at 1200 and 1280 px. Names with spaces wrap correctly. It points at `overflow: clip` on `.table-frame`.
+- **Very low:** opening `/me/` as Admin gives the right 403 page, but `tour.js` line 216 logs "Cannot set properties of null".
+- **Only a suspicion:** student names in Indian scripts are accepted, but the PDF font has no such letters, so receipts and reports may print them wrongly. Nobody has looked at such a PDF yet.
+
+It saw these working: fees and receipts, question papers, attendance by hand and by Excel, results and grade changes, accounts, 91 Admin addresses refused for a student, `<script>` shown as text, double clicks and three payments at once saved once, feedback, audit log, totals in the Excel reports.
+
+It did not check:
+
+- 390 px and the dark theme, and how the PDFs look (both were looked at earlier in this phase, but not by this second check)
+- What is inside the report PDFs
+- Editing or deactivating departments, courses and subjects
+- The lock after too many wrong logins
+- Two tabs at once, except for fees and approving a paper
+- Whether changes to students and academic records belong in the audit log. It saw none listed there
+- Swapping a single question in a paper
+- The camera
 
 **Not fixed, with the reason**
 

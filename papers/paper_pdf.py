@@ -159,4 +159,4 @@ def legend(content: dict) -> str:
 def text(words: str, style: ParagraphStyle = BODY) -> Paragraph:
     """A Paragraph reads tags and drops spaces, but people type both, for example in a piece of code."""
     lines = (re.sub(r"^ +", lambda spaces: "&nbsp;" * len(spaces[0]), escape(line)) for line in words.splitlines())
-    return Paragraph("<br/>".join(lines), style)
+    return Paragraph(pdf.with_maths("<br/>".join(lines)), style)

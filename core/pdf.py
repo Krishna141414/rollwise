@@ -1,4 +1,6 @@
 """What every PDF shares: the fonts, the colours and the text styles."""
+import re
+
 from django.conf import settings
 from reportlab.lib.colors import HexColor
 from reportlab.lib.enums import TA_RIGHT
@@ -8,7 +10,11 @@ from reportlab.pdfbase.ttfonts import TTFont
 
 # ReportLab's own fonts have no rupee sign.
 REGULAR, BOLD = "NotoSans", "NotoSans-Bold"
-FONT_FILES = {REGULAR: "NotoSans_400Regular.ttf", BOLD: "NotoSans_700Bold.ttf"}
+# Only for signs that Noto Sans doesn't have, such as ≤ and ∈.
+MATHS = "NotoSansMath"
+FONT_FILES = {
+    REGULAR: "NotoSans_400Regular.ttf", BOLD: "NotoSans_700Bold.ttf", MATHS: "NotoSansMath_400Regular.ttf",
+}
 
 # The light theme of static/css/tokens.css. Paper has no dark mode.
 BRAND, TEXT, MUTED = HexColor("#4E2A4F"), HexColor("#2A1F2B"), HexColor("#6B5F6C")
@@ -30,11 +36,27 @@ def register_fonts() -> None:
         pdfmetrics.registerFont(TTFont(name, folder / file_name))
 
 
+def has_letter(font: str, letter: str) -> bool:
+    register_fonts()
+    return ord(letter) in pdfmetrics.getFont(font).face.charToGlyph
+
+
 def unprintable(text: str) -> list[str]:
     """The characters that would come out as an empty box, each one once."""
-    register_fonts()
-    known = pdfmetrics.getFont(REGULAR).face.charToGlyph
-    return [letter for letter in dict.fromkeys(text) if not letter.isspace() and ord(letter) not in known]
+    return [
+        letter for letter in dict.fromkeys(text)
+        if not letter.isspace() and not has_letter(REGULAR, letter) and not has_letter(MATHS, letter)
+    ]
+
+
+def with_maths(markup: str) -> str:
+    """Markup for a Paragraph, in which the maths font draws what Noto Sans can't."""
+    return re.sub(
+        r"[^\x00-\x7f]",
+        lambda found: f'<font name="{MATHS}">{found[0]}</font>'
+        if not has_letter(REGULAR, found[0]) and has_letter(MATHS, found[0]) else found[0],
+        markup,
+    )
 
 
 def draw_mark(canvas, x: float, y: float, size: float) -> None:

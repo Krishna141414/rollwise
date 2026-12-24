@@ -3,6 +3,7 @@ import re
 import pytest
 from reportlab.platypus import Paragraph
 
+from core import pdf
 from papers import paper_pdf
 from papers.models import Question
 from papers.services import paper_content
@@ -107,3 +108,32 @@ def test_a_section_heading_stays_with_its_first_question(bank, make_draft, monke
         first["questions"][0]["text"] = "Line\n" * lines + "end"
         for words in words_of_pages(content, monkeypatch).values():
             assert (f"Section {second['name']}" in words) == any("Long" in text and "end" in text for text in words)
+
+
+# ---------- Maths signs ----------
+
+
+def fonts_of(words):
+    """Which font draws each character of the printed question."""
+    pdf.register_fonts()
+    return {letter: part.fontName for part in paper_pdf.text(words).frags for letter in part.text if not letter.isspace()}
+
+
+def test_maths_signs_come_from_the_maths_font_and_nothing_else_does():
+    fonts = fonts_of("R ⋈ S if x ≤ 5 × 2, y ≥ √n, ₹10 ≠ z and a ∈ A < B & ∑")
+    assert {letter for letter, font in fonts.items() if font == pdf.MATHS} == set("⋈≤≥√≠∈∑")
+    assert {fonts[letter] for letter in "RSx×₹<&,"} == {pdf.REGULAR}
+
+
+def test_only_a_sign_that_no_font_has_is_unprintable():
+    assert pdf.unprintable("a ≤ b ≥ c ≠ d ∈ E √f ⋈ g ∪ h ⊆ i ∀ ∃ → × ₹") == []
+    assert pdf.unprintable("x ≤ 语 and த 语 😀") == ["语", "த", "😀"]
+
+
+def test_a_paper_with_maths_in_every_place_is_built(bank, make_draft):
+    paper = make_draft(exam_name="Test on R ⋈ S")
+    Question.objects.filter(pk=paper.items.first().question_id).update(
+        question_text="Show that √n ≤ n\n    for all n ∈ {1, 2} and 𝑥 ≠ 0"
+    )
+    printed = paper_pdf.build_paper(paper_content(paper))
+    assert b"NotoSansMath" in printed and pages(paper_content(paper)) == 1

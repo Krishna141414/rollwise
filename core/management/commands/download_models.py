@@ -1,5 +1,4 @@
 import hashlib
-import shutil
 from urllib.error import URLError
 from urllib.request import urlopen
 
@@ -8,6 +7,8 @@ from django.core.management.base import BaseCommand, CommandError
 
 # The usual GitHub raw link can return a small Git LFS pointer instead of the model.
 BASE_URL = "https://media.githubusercontent.com/media/opencv/opencv_zoo/main/models/"
+
+PIECE = 5 * 1024 * 1024
 
 MODELS = {
     "face_detection_yunet/face_detection_yunet_2023mar.onnx":
@@ -31,7 +32,7 @@ class Command(BaseCommand):
                 partial = path.with_name(path.name + ".part")
                 try:
                     with urlopen(BASE_URL + remote_path, timeout=60) as response, partial.open("wb") as file:
-                        shutil.copyfileobj(response, file)
+                        self.copy(response, file)
                 except (URLError, OSError) as error:
                     partial.unlink(missing_ok=True)
                     raise CommandError(f"Could not download {path.name}: {error}. Check the internet and try again.")
@@ -46,3 +47,13 @@ class Command(BaseCommand):
                     f"Expected {expected}, got {actual}. Run the command again."
                 )
             self.stdout.write(self.style.SUCCESS(f"{path.name}: SHA-256 matches"))
+
+    def copy(self, response, file):
+        """Says how far it is, because 37 MB can take minutes and a silent window looks frozen."""
+        size = 0
+        while piece := response.read(PIECE):
+            file.write(piece)
+            size += len(piece)
+            if len(piece) == PIECE:
+                self.stdout.write(f"  {size // (1024 * 1024)} MB so far")
+                self.stdout.flush()

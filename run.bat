@@ -3,8 +3,13 @@ setlocal
 cd /d "%~dp0"
 
 set "PYTHON=.venv\Scripts\python.exe"
-if not exist "%PYTHON%" (
-    echo The .venv folder is missing, so Python and its packages can't be found.
+set "MISSING="
+if not exist "db.sqlite3" set "MISSING=the database"
+if not exist ".env" set "MISSING=the .env file"
+if not exist "%PYTHON%" set "MISSING=the .venv folder"
+if defined MISSING (
+    echo The app is not set up on this computer: %MISSING% is missing.
+    echo Run setup.bat first.
     goto failed
 )
 

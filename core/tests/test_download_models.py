@@ -39,3 +39,13 @@ def test_failed_download_leaves_nothing_behind(one_model, monkeypatch):
     with pytest.raises(CommandError, match="Could not download"):
         call_command("download_models")
     assert list(one_model.parent.iterdir()) == []
+
+
+def test_a_slow_download_shows_that_it_is_going_on(one_model, monkeypatch, capsys):
+    content = b"x" * (12 * 1024 * 1024)
+    monkeypatch.setattr(download_models, "MODELS", {"a/model.onnx": hashlib.sha256(content).hexdigest()})
+    serve(monkeypatch, content)
+    call_command("download_models")
+    shown = capsys.readouterr().out
+    assert "5 MB so far" in shown and "10 MB so far" in shown and "15 MB" not in shown
+    assert one_model.read_bytes() == content

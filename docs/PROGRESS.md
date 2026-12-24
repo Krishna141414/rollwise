@@ -1,6 +1,6 @@
 # Progress
 
-**Phase 4 is split in two. Part A (steps 1 to 9) is built and passed a first test with a real camera, with one person. Part B (steps 10 to 15) is not started: no code is written yet.**
+**Phase 4 is built: Part A (steps 1 to 9) and Part B (steps 10 to 15). Part A passed a first test with a real camera, with one person. The rest of the camera test is still open, see below.**
 
 | Part | Steps in `BUILD_PROMPT.md` | What |
 |---|---|---|
@@ -9,20 +9,11 @@
 
 ## Next step
 
-Nothing of Part B is built. Start with item 1 and do them in this order, tests first:
-
-1. Small fix: after "Face registered" the page loads again and `templates/attendance/face_register.html` always draws `{% stepper steps 1 %}`, so "1. Straight" is highlighted. With a registered face, show all five as done. "Register again" has to clear them, also the hidden "(done)" text that `register.js` doesn't touch now.
-2. Step 10, attendance Excel: subclass `ExcelImport`. The same student may appear many times, but not twice for one subject, date and class. `unique_fields` in `core/excel.py` compares one column at a time, so it first needs a check on several columns together. Rules are in `docs/DATABASE.md` section 3 and `docs/ARCHITECTURE.md` section 3. Test the page with good and bad files.
-3. Step 11: daily view, subject view, percentages, low attendance list, and the student's own pages (`my_attendance`). `LOW_ATTENDANCE_PERCENT` is in `.env`, but `config/settings.py` doesn't read it yet.
-4. Step 13: "Classes needed" with the tested formula in `docs/ARCHITECTURE.md` section 4.
-5. Step 12: `calibrate_faces`.
-6. Step 14: `evaluate_faces`. The LFW download is approved up to 300 MB. Tell Krishna the real size first, and keep the data outside the repo. Nothing is downloaded yet. The file server refused a request for the size only, so the size is still unknown. Report the real numbers, even if they look bad.
-7. Step 15: about 6 weeks of demo sessions in `seed_demo`. Copy `db.sqlite3` first. Krishna's own test sessions (all dated 22 December 2026), consents and registered faces must stay as they are.
-8. Then the "Screens" skills, both themes on desktop and phone, the full test run, commit, push, start the server, and stop at the end of Phase 4.
-
-Ponytail: lighter or off for backend, off for screens.
+Krishna checks Phase 4. After that, Phase 5 (fees) in `BUILD_PROMPT.md`.
 
 **Still open before submission, by camera:** a second person, the photo trick with a real person, group mode, and an unregistered person.
+
+Ponytail: lighter or off for backend, off for screens. Check it again after every context reset, because it goes back to full.
 
 ## Decisions
 
@@ -50,13 +41,39 @@ Ponytail: lighter or off for backend, off for screens.
 - **Attendance:** unrecognised faces are a time and a score, kept in memory until the session closes or the server restarts. They are never in the database.
 - **Attendance:** in one-by-one mode, faces under 80 px wide in a 640 px picture count as people in the background.
 - **Camera pages:** `static/js/camera.js` opens the camera and sends the pictures, `face-scan.js` draws the brackets, and `live.js` and `register.js` are one page each. Playwright's own small browser has no camera, so tests need a pretend one or an installed Chrome with a fake device.
-- **Phases 4 and 7, Excel:** subclass `ExcelImport` (`core/excel.py`) for the columns and row checks, and `ExcelImportView` and `TemplateDownloadView` (`core/import_views.py`) for the pages. `students/excel_import.py` is the example. `unique_fields` compares one column at a time. List Roll Number and Subject Code in `code_columns`. Attendance and results repeat a roll number on purpose, so they need a check on several columns together.
+- **Phases 4 and 7, Excel:** subclass `ExcelImport` (`core/excel.py`) for the columns and row checks, and `ExcelImportView` and `TemplateDownloadView` (`core/import_views.py`) for the pages. `students/excel_import.py` is the example. `unique` names the columns that must be unique together, with the message for each, for example roll number, subject and semester for results. `attendance/excel_import.py` is the example for several columns. List Roll Number and Subject Code in `code_columns`.
 - **Phases 4 to 7:** `AcademicYearField`, `current_academic_year`, `grouped_courses` and `semester_choices` are in `academics/forms.py`.
 - **Phase 7:** the subject form lets the Admin lower the maximum marks. Once results exist, it must refuse a value below marks already given.
 - **Phase 8:** audit rows are written but have no page yet. It belongs to Reports.
 - **Passwords:** temporary passwords use a lighter hash (20,000 rounds), because the full one takes 0.3 seconds each and an import can have 2,000 students. Django stores the student's own password with the full strength.
 
+- **Attendance percentages:** `attendance/summaries.py` has them all. Only closed sessions count, and only for students with a mark in them. The percentage is cut to one decimal and never rounded up, so 74.96 can't look like 75. Phase 8 should use these functions for its charts and reports.
+- **Demo sessions:** they have fixed dates, 9 November to 18 December 2026. `seed_demo` needs an Admin first, otherwise it skips them and says so.
+- **Backup:** `private/backups/db-2026-12-24-before-demo-sessions.sqlite3` is the database before the demo sessions were added. It is not in git.
+
 ## Phase log
+
+### Phase 4, Part B
+
+- Attendance Excel: upload, check, preview, confirm. The same student, subject and date twice in one file is refused with the other row number, and so is a mark that already exists. Uploading a saved file again refused all 32 rows.
+- Daily view, subject view with a page for each class, percentages, the low attendance list, and the student's own pages. The Admin's student page shows the same percentages.
+- "Classes needed" on the student's page, for each subject and overall. 20 of 32 gives 16. Checked against counting one class at a time for every case up to 40 classes at five limits.
+- `seed_demo` adds 540 closed sessions with 3,600 marks. 12 of the 60 students are below 75%. A second run adds nothing. In the real database every older row and every face file was compared before and after: unchanged.
+- `calibrate_faces` on the 2 registered faces, 5 samples each: different people score 0.262 at most. The same person looking straight scores 0.363 to 0.888, and 2 of those 6 pairs are below 0.50. The live check compares with all five samples and takes the best, so one weak sample matters less there.
+- `evaluate_faces` on the public LFW photos (243.6 MB, kept outside the project): 7,701 photos, a face found in all of them, 3,000 pairs of the same person and 3,000 of different people.
+
+| Match limit | Wrong matches | Missed matches |
+|---|---|---|
+| 0.363 (OpenCV's value) | 0.10% | 1.47% |
+| 0.40 | 0.03% | 2.43% |
+| 0.45 | 0.00% | 4.33% |
+| **0.50 (ours)** | **0.00%** | **7.67%** |
+
+- 0.45 would miss fewer people with still no wrong match in 3,000 pairs. **Not changed.** Krishna decides, after the camera test with a second person. LFW compares two photos of mostly public figures, while attendance compares a face with a whole class, so wrong matches will be more common than in this table.
+- The progress steps of the registration page are all shown as done once a face is registered.
+- `pytest -q`, run in four parts: 85, 156, 108 and 57 passed, 406 in total.
+- Playwright with the demo data, 8 Admin pages and 2 student pages at 1440 and 390 px, most also at 320 and 820 px, in both themes: no sideways scroll and no console errors.
+
 
 ### Phase 4, camera test
 
@@ -189,10 +206,10 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 - [x] **FACE-8** Prevent Duplicate Attendance in the Same Session. (4)
 - [ ] **FACE-9** View Recognized and Unrecognized Faces. (4)
 - [x] **FACE-10** Manually Correct Attendance when Required. (4)
-- [ ] **FACE-11** Upload Existing Attendance through Excel. (4)
-- [ ] **FACE-12** View Daily and Subject-wise Attendance. (4)
-- [ ] **FACE-13** Calculate Attendance Percentage. (4)
-- [ ] **FACE-14** View Students with Low Attendance. (4)
+- [x] **FACE-11** Upload Existing Attendance through Excel. (4)
+- [x] **FACE-12** View Daily and Subject-wise Attendance. (4)
+- [x] **FACE-13** Calculate Attendance Percentage. (4)
+- [x] **FACE-14** View Students with Low Attendance. (4)
 - [ ] **FACE-15** Generate Attendance Reports. (8)
 
 ### Fee Management
@@ -279,11 +296,11 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 
 ### Attendance
 
-- [ ] **S-ATT-1** View Face Registration Status. (4)
-- [ ] **S-ATT-2** View Daily Attendance. (4)
-- [ ] **S-ATT-3** View Subject-wise Attendance. (4)
-- [ ] **S-ATT-4** View Overall Attendance Percentage. (4)
-- [ ] **S-ATT-5** View Attendance Shortage. (4)
+- [x] **S-ATT-1** View Face Registration Status. (4)
+- [x] **S-ATT-2** View Daily Attendance. (4)
+- [x] **S-ATT-3** View Subject-wise Attendance. (4)
+- [x] **S-ATT-4** View Overall Attendance Percentage. (4)
+- [x] **S-ATT-5** View Attendance Shortage. (4)
 
 ### Fee Details
 
@@ -321,7 +338,7 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 - [x] **R-FACE-6** Successful matches are marked Present. (4)
 - [x] **R-FACE-7** Duplicate attendance is prevented for the same session. (4)
 - [x] **R-FACE-8** Unrecognized students use the manual verification process. (4)
-- [ ] **R-FACE-9** Attendance percentage is calculated automatically. (4)
+- [x] **R-FACE-9** Attendance percentage is calculated automatically. (4)
 
 ### Fee Calculation
 
@@ -368,7 +385,7 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 ### Excel uploads
 
 - [x] **XL-1** Student details: Roll Number, Name, Email, Department, Course, Semester, Section (3)
-- [ ] **XL-2** Attendance: Roll Number, Subject Code, Date, Attendance Status (4)
+- [x] **XL-2** Attendance: Roll Number, Subject Code, Date, Attendance Status (4)
 - [ ] **XL-3** Examination results: Roll Number, Subject Code, Semester, Internal Marks, External Marks (7)
 - [ ] **XL-4** All types: Check required columns, student identifiers, duplicate records, and valid marks or attendance values before importing (3, 4, 7)
 
@@ -378,8 +395,8 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 - [ ] **E-2** How it works page (9)
 - [ ] **E-3** Guided demo tour (9)
 - [x] **E-4** Dark mode (2)
-- [ ] **E-5** Face accuracy report: wrong matches against missed matches on a public dataset, and why our threshold was chosen (4)
-- [ ] **E-6** "Classes needed" calculator: how many classes in a row bring a student back to the limit (4)
+- [x] **E-5** Face accuracy report: wrong matches against missed matches on a public dataset, and why our threshold was chosen (4)
+- [x] **E-6** "Classes needed" calculator: how many classes in a row bring a student back to the limit (4)
 - [ ] **E-7** Course outcome (CO) and Bloom's level on each question, printed on the paper (6)
 - [ ] **E-8** Skip questions used in recent approved papers (6)
 - [ ] **E-9** Question bank coverage map: unit by difficulty (6)

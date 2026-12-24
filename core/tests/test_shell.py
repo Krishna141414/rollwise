@@ -49,7 +49,8 @@ def test_temporary_password_page_has_no_menu(client, new_student):
     assert "temporary password" in html and "nav-list" not in html
 
 
-def test_styleguide_only_exists_in_development(client, settings):
+def test_styleguide_only_exists_in_development(client, settings, admin):
+    client.force_login(admin)
     settings.DEBUG = False
     assert client.get("/styleguide/").status_code == 404
     settings.DEBUG = True

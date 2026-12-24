@@ -1,7 +1,5 @@
 from django.conf import settings
-from django.contrib.auth.decorators import login_not_required
 from django.http import Http404, HttpResponseServerError
-from django.shortcuts import render
 from django.template.loader import render_to_string
 from django.views.generic import ListView, TemplateView
 
@@ -77,16 +75,17 @@ class FaceAccuracyView(AdminRequiredMixin, TemplateView):
         return super().get_context_data(**accuracy_numbers(), **kwargs)
 
 
-@login_not_required
-def styleguide(request):
-    """Shows sample content only, so it needs no login. It doesn't exist outside development."""
-    if not settings.DEBUG:
-        raise Http404
-    context = {
-        "nav_items": build_navigation(ADMIN_PAGES, "/manage/"),
-        "samples": [sample_for("light"), sample_for("dark")],
-    }
-    return render(request, "core/styleguide.html", context)
+class StyleguideView(AdminRequiredMixin, TemplateView):
+    """Shows sample content only. It doesn't exist outside development."""
+
+    template_name = "core/styleguide.html"
+
+    def get_context_data(self, **kwargs):
+        if not settings.DEBUG:
+            raise Http404
+        return super().get_context_data(
+            nav_items=build_navigation(ADMIN_PAGES, "/manage/"), samples=[sample_for("light"), sample_for("dark")], **kwargs
+        )
 
 
 def server_error(request):

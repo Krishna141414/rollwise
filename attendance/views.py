@@ -6,9 +6,7 @@ from django.db.models import Count, Exists, OuterRef, Prefetch, Q
 from django.http import Http404, HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.utils.decorators import method_decorator
 from django.views import View
-from django.views.decorators.cache import never_cache
 from django.views.generic import DetailView, FormView, ListView, TemplateView
 
 from academics.forms import SubjectFilterForm
@@ -49,7 +47,6 @@ def student_or_404(pk) -> Student:
 # ---------- Camera pictures ----------
 
 
-@method_decorator(never_cache, name="dispatch")
 class PictureView(AdminRequiredMixin, View):
     """Takes one JPEG as the raw request body, so Django never writes it to a temporary file."""
 

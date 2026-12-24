@@ -2,10 +2,8 @@ from django.contrib import messages
 from django.db.models import Q
 from django.http import HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
-from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
 from django.views import View
-from django.views.decorators.cache import never_cache
 from django.views.generic import DetailView, FormView, ListView
 
 from accounts.mixins import AdminRequiredMixin, StudentRequiredMixin
@@ -57,7 +55,6 @@ class StudentListView(AdminRequiredMixin, ListView):
         )
 
 
-@method_decorator(never_cache, name="dispatch")  # the answer to a sent form shows the temporary password
 class StudentAddView(AdminRequiredMixin, FormView):
     form_class = StudentForm
     template_name = "students/form.html"
@@ -123,7 +120,6 @@ class StudentStatusView(AdminRequiredMixin, View):
         return redirect("student_detail", pk=pk)
 
 
-@method_decorator(never_cache, name="dispatch")
 class ResetPasswordView(AdminRequiredMixin, View):
     def get(self, request, pk):
         return redirect("student_detail", pk=pk)

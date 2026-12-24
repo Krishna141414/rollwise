@@ -30,5 +30,5 @@ urlpatterns = [
     path("manage/how-it-works/", views.FaceStepsView.as_view(), name="how_it_works"),
     path("manage/how-it-works/question-paper/", views.PaperStepsView.as_view(), name="how_it_works_paper"),
     path("manage/how-it-works/face-accuracy/", views.FaceAccuracyView.as_view(), name="how_it_works_accuracy"),
-    path("styleguide/", views.styleguide, name="styleguide"),
+    path("styleguide/", views.StyleguideView.as_view(), name="styleguide"),
 ]

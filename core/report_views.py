@@ -6,9 +6,7 @@ from django.http import HttpResponse
 from django.shortcuts import redirect, render
 from django.urls import reverse
 from django.utils import timezone
-from django.utils.decorators import method_decorator
 from django.views import View
-from django.views.decorators.cache import never_cache
 
 from accounts.mixins import AdminRequiredMixin
 
@@ -23,7 +21,6 @@ FILES = {
 }
 
 
-@method_decorator(never_cache, name="dispatch")
 class ReportView(AdminRequiredMixin, View):
     report_class: type[Report] = None
 

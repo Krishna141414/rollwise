@@ -6,10 +6,8 @@ from django.db.models import Count, Q
 from django.http import FileResponse
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
-from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
 from django.views import View
-from django.views.decorators.cache import never_cache
 from django.views.generic import CreateView, DetailView, FormView, ListView, TemplateView, UpdateView
 
 from academics.forms import SubjectFilterForm
@@ -105,7 +103,6 @@ class FeeFormView(AdminRequiredMixin, FormView):
         return super().get_context_data(fee=self.fee, account=describe_fee(self.fee), **kwargs)
 
 
-@method_decorator(never_cache, name="dispatch")  # Back must not show an old balance
 class PayView(FeeFormView):
     form_class = PaymentForm
     template_name = "fees/pay.html"
@@ -284,13 +281,11 @@ def send_receipt(payment: FeePayment, *, download: bool) -> FileResponse:
     )
 
 
-@method_decorator(never_cache, name="dispatch")
 class ReceiptView(AdminRequiredMixin, View):
     def get(self, request, pk):
         return send_receipt(get_object_or_404(payments_with_details(), pk=pk), download=False)
 
 
-@method_decorator(never_cache, name="dispatch")
 class MyReceiptView(StudentRequiredMixin, View):
     def get(self, request, pk):
         own = payments_with_details().filter(student_fee__student=request.user.student)

@@ -5,11 +5,9 @@ from django.db.models import Case, Count, Exists, OuterRef, Q, When
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404, redirect
 from django.urls import reverse
-from django.utils.decorators import method_decorator
 from django.utils.functional import cached_property
 from django.utils.text import get_text_list, get_valid_filename, slugify
 from django.views import View
-from django.views.decorators.cache import never_cache
 from django.views.generic import CreateView, DetailView, ListView, TemplateView, UpdateView
 
 from academics.forms import SubjectFilterForm
@@ -272,7 +270,6 @@ def papers_with_subject():
     return QuestionPaper.objects.select_related("subject__course", "created_by")
 
 
-@method_decorator(never_cache, name="dispatch")
 class PaperEditView(PaperFormView):
     @cached_property
     def paper(self) -> QuestionPaper:
@@ -306,7 +303,6 @@ class PaperEditView(PaperFormView):
 # ---------- Preview, regenerate, approve, PDF ----------
 
 
-@method_decorator(never_cache, name="dispatch")  # an exam paper is secret, so Back after logging out must not show it
 class PaperDetailView(AdminRequiredMixin, DetailView):
     template_name = "papers/detail.html"
     context_object_name = "paper"
@@ -367,7 +363,6 @@ class PaperDeleteView(AdminRequiredMixin, View):
         return redirect("paper_list")
 
 
-@method_decorator(never_cache, name="dispatch")
 class PaperPdfView(AdminRequiredMixin, View):
     def get(self, request, pk):
         paper = get_object_or_404(papers_with_subject(), pk=pk)

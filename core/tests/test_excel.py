@@ -174,6 +174,25 @@ def test_a_small_file_that_unpacks_to_a_huge_one_is_refused():
         check_file(bomb, BookImport())
 
 
+def test_a_sheet_that_is_too_wide_is_refused_before_it_is_read(monkeypatch):
+    """Colouring a whole row in Excel stores all 16,384 columns, and reading those took 13 seconds."""
+    book = openpyxl.Workbook()
+    book.active.append(["Shelf Mark", "Title"])
+    book.active.append(["1", "Stacks"])
+    book.active.cell(2, 16384).fill = openpyxl.styles.PatternFill("solid", fgColor="FFFF00")
+    file = io.BytesIO()
+    book.save(file)
+    monkeypatch.setattr(excel.pd, "read_excel", lambda *args, **kwargs: pytest.fail("It was read anyway."))
+    with pytest.raises(ImportFileError, match="more than 100 columns"):
+        check_file(file, BookImport())
+
+
+def test_a_hundred_columns_are_fine():
+    row = [f"Extra {number}" for number in range(98)]
+    result = check_file(workbook(["Shelf Mark", "Title", *row], ["1", "Stacks", *row]), BookImport())
+    assert len(result.good) == 1
+
+
 def test_written_files_keep_text_and_cannot_run_formulas():
     content = build_workbook(("Roll Number", "Name"), [["0012", "=1+1"], ["-5", "@sum"], ["A1", "+91 98"]])
     sheet = openpyxl.load_workbook(io.BytesIO(content)).active

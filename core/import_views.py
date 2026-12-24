@@ -8,9 +8,7 @@ from django.conf import settings
 from django.db import transaction
 from django.http import HttpResponse, HttpResponseBadRequest
 from django.shortcuts import redirect, render
-from django.utils.decorators import method_decorator
 from django.views import View
-from django.views.decorators.cache import never_cache
 
 from accounts.mixins import AdminRequiredMixin
 
@@ -47,7 +45,6 @@ class TemplateDownloadView(AdminRequiredMixin, View):
         return response
 
 
-@method_decorator(never_cache, name="dispatch")
 class ExcelImportView(AdminRequiredMixin, View):
     """Form fields other than the file are passed on to the definition as its options."""
 

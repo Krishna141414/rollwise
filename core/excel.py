@@ -18,6 +18,7 @@ from openpyxl.worksheet.properties import PageSetupProperties
 from accounts.models import User
 
 MAX_ROWS = 2000
+MAX_COLUMNS = 100
 MAX_UNPACKED_BYTES = 50 * 1024 * 1024
 FORMULA_STARTS = ("=", "+", "-", "@")
 
@@ -97,6 +98,8 @@ def read_table(file: BinaryIO) -> list[list[str]]:
             if sum(part.file_size for part in archive.infolist()) > MAX_UNPACKED_BYTES:
                 raise ImportFileError("This file can't be opened because it is too large when unpacked.")
         file.seek(0)
+        refuse_wide_sheet(file)
+        file.seek(0)
         # One row past the limit is enough to see that there are too many.
         sheet = pd.read_excel(
             file, dtype=str, engine="openpyxl", keep_default_na=False, header=None, nrows=MAX_ROWS + 2
@@ -109,14 +112,26 @@ def read_table(file: BinaryIO) -> list[list[str]]:
     return [[cell.strip() if isinstance(cell, str) else "" for cell in row] for row in sheet.itertuples(index=False)]
 
 
+def refuse_wide_sheet(file: BinaryIO) -> None:
+    """Excel stores all 16,384 columns of a row that is coloured as a whole, and pandas needs many seconds for them."""
+    sheet = first_sheet(file)
+    if any(len(row) > MAX_COLUMNS for row in sheet.iter_rows(max_row=MAX_ROWS + 2)):
+        raise ImportFileError(f"This file uses more than {MAX_COLUMNS} columns. Copy the rows into the template.")
+
+
+def first_sheet(file: BinaryIO):
+    sheet = openpyxl.load_workbook(file, read_only=True, data_only=True).worksheets[0]
+    sheet.reset_dimensions()  # some programs write the wrong size, and pandas ignores it too
+    return sheet
+
+
 def restore_zeros(file: BinaryIO, rows: list[ImportRow], definition: ExcelImport) -> dict[int, list[str]]:
     """Finds codes that Excel shows as 0046 but stores as 46. Only the cell's number format gives them away.
 
     The row is refused, because the file doesn't say which of the two is right. It gets the zeros back
     as well, so the list of rows to fix shows what the Admin sees in Excel.
     """
-    sheet = openpyxl.load_workbook(file, read_only=True, data_only=True).worksheets[0]
-    sheet.reset_dimensions()  # some programs write the wrong size, and pandas ignores it too
+    sheet = first_sheet(file)
     cells = list(sheet.iter_rows(max_row=rows[-1].number))
     positions = find_columns([str(cell.value or "") for cell in cells[0]], definition.code_columns)
     problems = {}

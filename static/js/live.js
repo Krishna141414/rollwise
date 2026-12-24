@@ -27,6 +27,8 @@ function addRow(listName, title, details, pill, id) {
   list.prepend(row);
   list.hidden = false;
   page.querySelector(`[data-empty="${listName}"]`).hidden = true;
+  const hint = page.querySelector(`[data-with="${listName}"]`);
+  if (hint) hint.hidden = false;
 }
 
 function addMark(mark) {

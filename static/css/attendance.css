@@ -140,6 +140,14 @@
 
 .live-empty { margin: var(--space-2) 0 0; color: var(--muted); }
 
+.live-class p { margin: 0; color: var(--muted); }
+.live-class p strong { color: var(--text); font-weight: 600; }
+.live-class summary { width: fit-content; padding-block: var(--space-2); color: var(--brand); font-weight: 600; cursor: pointer; }
+.live-class ul { max-height: 14rem; margin: 0; padding: 0; border-block-start: 1px solid var(--line); list-style: none; overflow-y: auto; }
+.live-class li { display: flex; justify-content: space-between; gap: var(--space-3); padding: var(--space-2) var(--space-1); border-block-end: 1px solid var(--line); overflow-wrap: anywhere; }
+.live-class li span { flex-shrink: 0; color: var(--muted); font-size: var(--size-label); font-variant-numeric: tabular-nums; }
+
+
 .live-list {
   max-height: 22rem;
   margin: var(--space-2) 0 0;

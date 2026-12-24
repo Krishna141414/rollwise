@@ -22,7 +22,7 @@ from . import camera, enrolment, live
 from .excel_import import AttendanceImport
 from .face_engine import FaceModelsMissing
 from .forms import ClassFilterForm, DayForm, FaceFilterForm, SessionForm
-from .gallery import class_gallery
+from .gallery import class_gallery, faces_by_subject
 from .models import Attendance, AttendanceSession, FaceConsent, StudentFace
 from .services import (
     AttendanceError, close_session, current_consent, current_face, give_consent, mark_by_hand, start_session,
@@ -122,6 +122,10 @@ class SessionListView(AdminRequiredMixin, ListView):
 class SessionStartView(AdminRequiredMixin, FormView):
     form_class = SessionForm
     template_name = "attendance/session_start.html"
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        return context | {"class_faces": faces_by_subject(context["form"].fields["subject"].queryset)}
 
     def form_valid(self, form):
         chosen = form.cleaned_data

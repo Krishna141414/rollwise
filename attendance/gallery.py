@@ -5,7 +5,7 @@ from dataclasses import dataclass, field
 import numpy as np
 from django.conf import settings
 from django.core.cache import cache
-from django.db.models import Exists, OuterRef
+from django.db.models import Count, Exists, OuterRef, Q
 
 from core.models import Status
 from students.models import Student
@@ -32,6 +32,22 @@ def usable_faces():
     return StudentFace.objects.filter(
         Exists(consent), status=Status.ACTIVE, student__status=Status.ACTIVE
     ).order_by("pk")
+
+
+def faces_by_subject(subjects) -> dict[int, dict[str, list[int]]]:
+    """For each subject and section: how many students have a registered face, and how many there are."""
+    has_face = Exists(usable_faces().filter(student=OuterRef("pk")))
+    classes = {}
+    for course, semester, section, registered, students in (
+        Student.objects.filter(status=Status.ACTIVE).annotate(has_face=has_face)
+        .values_list("course", "semester", "section")
+        .annotate(registered=Count("pk", filter=Q(has_face=True)), students=Count("pk"))
+    ):
+        classes.setdefault((course, semester), {})[section] = [registered, students]
+    return {
+        pk: classes.get((course, semester), {})
+        for pk, course, semester in subjects.values_list("pk", "course", "semester")
+    }
 
 
 def class_gallery(session: AttendanceSession) -> Gallery:

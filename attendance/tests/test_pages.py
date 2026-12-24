@@ -1,3 +1,4 @@
+import json
 import re
 
 import pytest
@@ -6,8 +7,9 @@ from django.urls import reverse
 
 from attendance import camera, face_engine
 from attendance.models import Attendance, AttendanceSession, FaceConsent, StudentFace
-from attendance.services import close_session, give_consent, mark_by_face
+from attendance.services import close_session, give_consent, mark_by_face, withdraw_consent
 from core.models import AuditLog
+from students.services import set_student_status
 
 from .made_up import as_jpeg, draw_face
 
@@ -127,6 +129,70 @@ def test_marking_by_hand_without_leaving_the_camera_page(office, session, studen
     assert answer["marked"][0]["name"] == "Asha Verma" and answer["counts"] == {"present": 1, "class": 1}
     answer = office.post(url, data, headers={"accept": "application/json"})
     assert answer.status_code == 409 and "already marked present" in answer.json()["error"]
+
+
+# ---------- Who can be recognised in this class ----------
+
+
+def words(html):
+    return re.sub(r"\s+", " ", re.sub(r"<[^>]+>", " ", html))
+
+
+def test_the_camera_page_says_which_class_it_is_and_who_can_be_recognised(office, session, student, add_student, enrol):
+    enrol(student, 1)
+    enrol(add_student("CS2", name="Meera Nair"), 2)
+    add_student("CS3", name="Kabir Shah")
+    enrol(add_student("CS4", name="Zoya Khan", section="B"), 3)
+
+    html = office.get(reverse("session_live", args=[session.pk])).content.decode()
+    part = re.search(r'<section class="live-class".*?</section>', html, re.S).group()
+
+    assert "B.Tech CSE, semester 3, section A" in words(part)
+    assert "2 of 3 students have a registered face" in words(part)
+    assert "Asha Verma" in part and "Meera Nair" in part
+    assert "Kabir Shah" not in part and "Zoya Khan" not in html
+
+
+def test_one_registered_face_is_counted_in_good_english(office, session, student, add_student, enrol):
+    add_student("CS2")
+    enrol(student, 1)
+    assert "1 of 2 students has a registered face" in words(
+        office.get(reverse("session_live", args=[session.pk])).content.decode()
+    )
+
+
+def test_an_unrecognised_face_comes_with_the_likely_reason(office, session, student):
+    html = office.get(reverse("session_live", args=[session.pk])).content.decode()
+    assert "This person may be in another class or not registered." in html
+
+
+def test_a_face_from_another_class_is_never_named(office, session, student, add_student, enrol, engine, face):
+    enrol(student, 1)
+    enrol(add_student("CS4", name="Zoya Khan", section="B"), 2)
+    engine.found = [face(2)]
+    answers = [send(office, "session_picture", session.pk).json() for _ in range(5)]
+    assert len(answers[-1]["strangers"]) == 1 and set(answers[-1]["strangers"][0]) == {"time", "score", "too_close"}
+    assert not any(name in str(answers) for name in ("Zoya Khan", "CS4", "Asha Verma"))
+    assert not Attendance.objects.exists()
+
+
+def test_the_start_page_knows_the_registered_faces_of_each_class(
+    office, admin, subject, student, add_student, enrol, django_assert_max_num_queries
+):
+    enrol(student, 1)
+    add_student("CS2")
+    enrol(add_student("CS3", section="B"), 2)
+    withdrawn = add_student("CS4", section="B")
+    enrol(withdrawn, 3)
+    withdraw_consent(withdrawn, by=admin)
+    set_student_status(add_student("CS5"), active=False, by=admin)
+    add_student("CS6", section="C", semester=1)
+
+    with django_assert_max_num_queries(10):
+        html = office.get(reverse("session_start")).content.decode()
+
+    faces = json.loads(re.search(r'<script id="class-faces" type="application/json">(.*?)</script>', html).group(1))
+    assert faces == {str(subject.pk): {"A": [1, 2], "B": [1, 2]}}
 
 
 # ---------- Camera pictures ----------

@@ -33,6 +33,17 @@
   </section>
   <div class="live-lists">
     <p class="live-count"><strong data-count="present">{{ counts.present }}</strong> of <span data-count="class">{{ counts.class }}</span> present</p>
+    <section class="live-class" aria-label="Who can be recognised">
+      <p>Faces are compared with this class only: {{ session.subject.course }}, semester {{ session.semester }}, section {{ session.section }}.</p>
+      {% if with_face %}
+      <details>
+        <summary>{{ with_face|length }} of {{ counts.class }} student{{ counts.class|pluralize }} {{ with_face|length|pluralize:"has,have" }} a registered face</summary>
+        <ul tabindex="0" aria-label="Students with a registered face">{% for student in with_face %}<li>{{ student.user.name }} <span>{{ student.roll_number }}</span></li>{% endfor %}</ul>
+      </details>
+      {% else %}
+      <p><strong>0 of {{ counts.class }} student{{ counts.class|pluralize:" has,s have" }} a registered face.</strong></p>
+      {% endif %}
+    </section>
     <section aria-labelledby="recognised-title">
       <h2 id="recognised-title">Recognised</h2>
       <p class="live-empty" data-empty="marked">Students appear here as they are marked, the newest first.</p>
@@ -40,6 +51,7 @@
     </section>
     <section aria-labelledby="strangers-title">
       <h2 id="strangers-title">Not recognised</h2>
+      <p class="live-empty" data-with="strangers" hidden>This person may be in another class or not registered.</p>
       <p class="live-empty" data-empty="strangers">Faces that match nobody in this class are listed here. Mark those students by hand.</p>
       <ol class="live-list" data-list="strangers" tabindex="0" aria-labelledby="strangers-title" hidden></ol>
     </section>

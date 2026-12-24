@@ -68,6 +68,8 @@ class QuestionPaper(models.Model):
     created_date = models.DateTimeField(auto_now_add=True)
     created_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="+")
     approved_date = models.DateTimeField(null=True, blank=True)
+    # The whole paper as it was approved. The page and the PDF read this, so later edits can't reach them.
+    approved_copy = models.JSONField(null=True, blank=True)
 
     class Meta:
         db_table = "question_papers"

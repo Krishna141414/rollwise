@@ -30,6 +30,13 @@ def register_fonts() -> None:
         pdfmetrics.registerFont(TTFont(name, folder / file_name))
 
 
+def unprintable(text: str) -> list[str]:
+    """The characters that would come out as an empty box, each one once."""
+    register_fonts()
+    known = pdfmetrics.getFont(REGULAR).face.charToGlyph
+    return [letter for letter in dict.fromkeys(text) if not letter.isspace() and ord(letter) not in known]
+
+
 def draw_mark(canvas, x: float, y: float, size: float) -> None:
     """The bracket mark from static/img/mark.svg, with its lower left corner at x, y."""
     canvas.saveState()

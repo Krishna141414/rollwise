@@ -1,8 +1,8 @@
 # Progress
 
-**Phases 0 to 9 are built. The rest of the Phase 4 camera test is still open, see below.**
+**Phases 0 to 9 are built and checked. Phase 10 is next.**
 
-Phase 4 had two parts. Part A passed a first test with a real camera, with one person.
+Phase 4 had two parts. Both are tested with a real camera and two people, see the camera tests in its log.
 
 | Part | Steps in `BUILD_PROMPT.md` | What |
 |---|---|---|
@@ -11,9 +11,7 @@ Phase 4 had two parts. Part A passed a first test with a real camera, with one p
 
 ## Next step
 
-Krishna checks Phase 9 (How it works and the guided tour). After that, Phase 10 in `BUILD_PROMPT.md`, from step 1.
-
-**Still open before submission, by camera:** a second person, the photo trick with a real person, group mode, and an unregistered person.
+Phase 9 was checked and no bugs were found. Phase 10 in `BUILD_PROMPT.md`, from step 1.
 
 Ponytail: off in Phase 10. Check it after every context reset, because it goes back to full.
 
@@ -185,10 +183,14 @@ Both are **dataset tests, not camera tests**. The results are Krishna's. Since P
 | Person A, own laptop camera, glasses on | Match 0.71, turn match 0.60. Passed with no refused checks |
 | Person A again in the same session | "Already marked" works |
 | A photo on a phone screen | Refused |
+| Group mode, Person A and Person B registered in the same class | Both recognised and marked |
+| Person B registered in another class | Not recognised and not marked, which is correct |
+| Photo trick: a photo of Person B was shown, then Person A turned their own head | Person B was not marked. Person A was marked as themselves, which is correct |
 
 - The limits during this test: match 0.50, margin 0.05, turn match 0.363, head turn 0.25. The turn match is 0.45 since then.
-- Not tested yet: a second person, the photo trick with a real person, group mode, an unregistered person. So nothing is known yet about wrong matches between people.
-- FACE-6, FACE-9 and E-1 stay open. FACE-6 needs a second person to tell apart, FACE-9 an unregistered person, and E-1 the photo trick with a real person.
+- The last three were done on 24 December 2026, with the turn match at 0.45. FACE-6, FACE-9 and E-1 are closed by them.
+- Two people are too few to say how often people are mixed up. For that, see the dataset tests.
+- **Found by the second test, and fixed:** a person from another class was refused without a reason, so it looked broken. The camera page now names the class and how many of its students have a registered face, with their names in a list that opens. Start session shows the same count, with a warning when it is 0. Under "Not recognised" it says that the person may be in another class or not registered. Faces are still compared with this class only, and nobody is told who a stranger looks like.
 
 ### Phase 4, liveness fix before the camera test
 
@@ -271,7 +273,7 @@ Both are **dataset tests, not camera tests**. The results are Krishna's. Since P
 
 ## Requirements
 
-Tick an ID only after seeing it work. The number in brackets is the phase. FACE-6, FACE-9 and E-1 are built, and wait for the rest of the camera test.
+Tick an ID only after seeing it work. The number in brackets is the phase.
 
 ### Authentication
 
@@ -304,10 +306,10 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 - [x] **FACE-3** View Registered Student Faces. (4)
 - [x] **FACE-4** Start Attendance Session by Subject and Section. (4)
 - [x] **FACE-5** Capture Student Faces using Camera. (4)
-- [ ] **FACE-6** Recognize Registered Students. (4)
+- [x] **FACE-6** Recognize Registered Students. (4)
 - [x] **FACE-7** Mark Attendance Automatically. (4)
 - [x] **FACE-8** Prevent Duplicate Attendance in the Same Session. (4)
-- [ ] **FACE-9** View Recognized and Unrecognized Faces. (4)
+- [x] **FACE-9** View Recognized and Unrecognized Faces. (4)
 - [x] **FACE-10** Manually Correct Attendance when Required. (4)
 - [x] **FACE-11** Upload Existing Attendance through Excel. (4)
 - [x] **FACE-12** View Daily and Subject-wise Attendance. (4)
@@ -494,7 +496,7 @@ Tick an ID only after seeing it work. The number in brackets is the phase. FACE-
 
 ### Extras
 
-- [ ] **E-1** Liveness check (random head turn) (4)
+- [x] **E-1** Liveness check (random head turn) (4)
 - [x] **E-2** How it works page (9)
 - [x] **E-3** Guided demo tour (9)
 - [x] **E-4** Dark mode (2)

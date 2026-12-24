@@ -57,7 +57,10 @@ NAMES = {"GradeRule": "Grade rules"}
 
 class AuditFilterForm(PeriodForm):
     action = forms.ChoiceField(choices=[("", "All actions"), *AuditLog.Action.choices], required=False)
-    user = forms.ModelChoiceField(User.objects.none(), label="Done by", empty_label="Everybody", required=False)
+    user = forms.ModelChoiceField(
+        User.objects.none(), label="Done by", empty_label="Everybody", required=False,
+        error_messages={"invalid_choice": "Choose a person from the list."},
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

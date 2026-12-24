@@ -6,7 +6,7 @@ from django.db.models import Q
 from core.reports import Column, Figure, Report, ReportFilterForm
 
 from .models import ExamResult
-from .services import percent_of, summarise
+from .services import TENTH, percent_of, summarise
 
 
 class ResultReportForm(ReportFilterForm):
@@ -48,6 +48,6 @@ class ResultReport(Report):
         return rows, [
             Figure("Results", summary.subjects), Figure("Passed", summary.passed),
             Figure("Failed", len(summary.failed_codes)),
-            Figure("Pass rate %", percent_of(Decimal(summary.passed), summary.subjects) if results else None, "marks"),
+            Figure("Pass rate", percent_of(Decimal(summary.passed), summary.subjects, TENTH) if results else None, "percent"),
             Figure("Students", len({result.student_id for result in results})),
         ], None

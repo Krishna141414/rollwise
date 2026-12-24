@@ -832,8 +832,13 @@ textarea.form-control { min-height: 6.5rem; resize: vertical; }
   .plain-main { align-content: start; padding-inline: var(--space-4); }
   .user-name { display: none; }
   .page-actions { width: 100%; }
-  .tabs { flex-wrap: wrap; column-gap: var(--space-4); }
-  .tab-row > nav { flex: 1 1 100%; }
+  .tab-row > nav { flex: 1 1 100%; min-width: 0; }
+  /* One row that scrolls sideways. It runs to the edge of the screen, so a cut tab shows that there is more. */
+  .tabs { margin-inline: calc(-1 * var(--space-4)); padding-inline: var(--space-4); overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tabs li { flex-shrink: 0; }
+  .tabs a { margin-block-end: 0; }
+  .tabs a:focus-visible { outline-offset: -2px; }
   .share .meter { display: none; } /* the number and the word say the same */
   .page-actions .btn { flex: 1; }
   .filter-bar .field { flex: 1 1 calc(100% - 9rem); max-width: none; } /* leaves room for the Filters button only */

@@ -18,7 +18,7 @@ from students.models import Student
 from .models import ExamResult, GradeRule
 
 ZERO = Decimal(0)
-HUNDREDTH = Decimal("0.01")
+TENTH, HUNDREDTH = Decimal("0.1"), Decimal("0.01")
 
 
 class ResultError(Exception):
@@ -91,9 +91,9 @@ def number_text(number: Decimal) -> str:
     return text.rstrip("0").rstrip(".") if "." in text else text
 
 
-def percent_of(total: Decimal, maximum: int) -> Decimal:
-    """Cut to two decimals, never rounded up."""
-    return (total * 100 / maximum).quantize(HUNDREDTH, ROUND_DOWN)
+def percent_of(total: Decimal, maximum: int, step: Decimal = HUNDREDTH) -> Decimal:
+    """Cut to two decimals, or to `step`, and never rounded up."""
+    return (total * 100 / maximum).quantize(step, ROUND_DOWN)
 
 
 def percent_text(total: Decimal, maximum: int) -> str:

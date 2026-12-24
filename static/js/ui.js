@@ -34,6 +34,12 @@ addEventListener("pageshow", (event) => {
   }
 });
 
+// On phones the tabs scroll sideways, and the open one has to be in view. This moves the row and never the page.
+for (const tabs of document.querySelectorAll(".tabs")) {
+  const open = tabs.querySelector("[aria-current]");
+  if (open) tabs.scrollLeft += open.getBoundingClientRect().left - tabs.getBoundingClientRect().left - (tabs.clientWidth - open.offsetWidth) / 2;
+}
+
 for (const toast of document.querySelectorAll(".toast-stack .toast")) {
   bootstrap.Toast.getOrCreateInstance(toast).show();
 }

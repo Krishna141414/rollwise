@@ -141,6 +141,8 @@ def test_the_results_report_matches_sql(college, office, sql):
         )[0]
         assert [figure(report, name) for name in ("Results", "Passed", "Failed")] == [results, passed, failed]
         assert len(report.rows) == results
+        rate = next(each for each in report.figures if each.label == "Pass rate")
+        assert float(rate.value) == 1000 * passed // results / 10 and rate.text == f"{float(rate.value):.1f}%"
 
 
 # ---------- Screen, Excel and PDF say the same ----------
@@ -211,7 +213,7 @@ def test_money_marks_and_dates_are_real_in_excel(college, awkward, office):
     for name in ("Internal", "External", "Total", "Maximum", "Credits"):
         assert all(isinstance(row[headings.index(name)], (int, float)) for row in rows), name
     head = {row[0]: row[1] for row in excel(office, "report_results").iter_rows(max_row=9, max_col=2, values_only=True)}
-    assert isinstance(head["Pass rate %"], (int, float))
+    assert isinstance(head["Pass rate"], (int, float))
     headings, rows, _ = table(excel(office, "reports"))
     assert all(isinstance(row[headings.index("Attendance %")], (int, float)) for row in rows)
 
@@ -302,6 +304,11 @@ def test_a_wrong_choice_shows_no_figures(college, office):
     for filters in ({"course": "999"}, {"semester": "x"}, {"mode": "Card"}):
         response = show(office, "report_collection", **filters)
         assert response.context["report"] is None and "Download" not in words(response.content.decode())
+
+
+def test_a_wrong_person_in_the_audit_log_is_explained(college, office):
+    text = words(show(office, "audit_log", user="999").content.decode())
+    assert "Choose a person from the list." in text and "Choose the done by" not in text
 
 
 # ---------- Who may open them ----------

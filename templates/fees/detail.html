@@ -8,7 +8,7 @@
 <div class="page-header">
   {% include "components/back_link.html" with url=list_url text="All fees" %}
   <div class="page-actions">
-    {% button "Concession and dates" icon="calendar2-week" variant="secondary" href=terms_url %}
+    {% button "Edit concession and dates" icon="calendar2-week" variant="secondary" href=terms_url %}
     {% if account.pending %}{% button "Record payment" icon="plus-lg" href=pay_url %}{% endif %}
   </div>
 </div>

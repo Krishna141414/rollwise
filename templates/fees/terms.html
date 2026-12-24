@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% load static ui %}
-{% block title %}Concession and due dates{% endblock %}
-{% block heading %}Concession and due dates{% endblock %}
+{% block title %}Edit fee{% endblock %}
+{% block heading %}Edit fee{% endblock %}
 {% block styles %}<link rel="stylesheet" href="{% static 'css/fees.css' %}">{% endblock %}
 {% block page_header %}{% url "fee_detail" fee.pk as back_url %}{% include "components/back_link.html" with url=back_url text=fee.student.user.name %}{% endblock %}
 {% block content %}
@@ -42,7 +42,7 @@
     </div>
   </section>
   <div class="form-actions">
-    {% button "Save concession and dates" %}
+    {% button "Save fee" %}
     {% button "Cancel" variant="quiet" href=back_url %}
   </div>
 </form>

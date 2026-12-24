@@ -174,7 +174,7 @@ class TermsForm(PlainErrors, forms.Form):
 
 
 class InstallmentForm(PlainErrors, forms.Form):
-    amount = RupeeField(label="Amount in rupees", required=False)
+    amount = RupeeField(label="Amount", required=False)
     due_date = forms.DateField(label="Due date", required=False, widget=date_input())
 
     def clean(self):

@@ -23,6 +23,8 @@ def at_once(fee, tmp_path, monkeypatch):
     path = tmp_path / "copy.sqlite3"
     with closing(sqlite3.connect(path)) as copy:
         connection.connection.backup(copy)
+        # Like the real file, which has been in this mode since its first migrate. Switching a new file is not safe at once.
+        copy.execute("PRAGMA journal_mode=WAL")
     monkeypatch.setitem(connections.settings["default"], "NAME", str(path))
 
     # A pause between reading the balance and saving gives the other thread every chance to get in between.

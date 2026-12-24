@@ -13,9 +13,6 @@
   <tr>
     <th scope="col">Fee type</th>
     <th scope="col" class="num">Amount</th>
-    <th scope="col" class="col-more">Course</th>
-    <th scope="col" class="num col-more">Semester</th>
-    <th scope="col" class="col-more">Year</th>
     <th scope="col" class="num col-more">Students</th>
     <th scope="col" class="col-more">Assign</th>
   </tr>
@@ -23,11 +20,8 @@
 <tbody>
   {% for structure in page_obj %}
   <tr>
-    <th scope="row"><a href="{% url 'fee_structure_edit' structure.pk %}">{{ structure.fee_type }}</a></th>
+    <th scope="row"><a href="{% url 'fee_structure_edit' structure.pk %}">{{ structure.fee_type }}</a><span class="cell-note">{{ structure.course }}, semester {{ structure.semester }}, {{ structure.academic_year }}</span></th>
     <td class="num">{{ structure.amount|rupees }}</td>
-    <td class="col-more">{{ structure.course }}</td>
-    <td class="num col-more">{{ structure.semester }}</td>
-    <td class="day col-more">{{ structure.academic_year }}</td>
     <td class="num col-more">{{ structure.student_count }}</td>
     <td class="col-more"><a class="btn btn-secondary" href="{% url 'fee_assign' %}?structure={{ structure.pk }}">Assign<span class="visually-hidden"> {{ structure.fee_type }}, {{ structure.course }}, semester {{ structure.semester }}</span></a></td>
   </tr>

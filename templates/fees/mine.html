@@ -22,7 +22,7 @@
     <header><h2 id="fee-{{ fee.pk }}">{{ fee.fee_structure.fee_type }}</h2><span class="muted">Semester {{ fee.fee_structure.semester }}, {{ fee.fee_structure.academic_year }}</span></header>
     <div class="my-fee-parts">
       <div class="my-fee-summary">{% include "fees/summary.html" %}</div>
-      {% if account.net %}<div><h3>Due dates</h3>{% include "fees/due_list.html" %}</div>{% endif %}
+      {% if account.has_installments %}<div><h3>Due dates</h3>{% include "fees/due_list.html" %}</div>{% endif %}
     </div>
   </section>
   {% endwith %}

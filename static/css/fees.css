@@ -22,7 +22,7 @@
 .fee-bar-gap { fill: var(--surface); }
 
 .fee-text { max-width: 60ch; margin: 0; }
-.fee-amounts { grid-template-columns: repeat(auto-fit, minmax(min(8.5rem, 100%), 1fr)); padding-block-start: var(--space-4); border-block-start: 1px solid var(--line); }
+.fee-amounts { grid-template-columns: repeat(auto-fit, minmax(min(6.5rem, 100%), 1fr)); padding-block-start: var(--space-4); border-block-start: 1px solid var(--line); }
 .late { color: var(--bad); }
 
 .due-list { margin: 0; padding: 0; list-style: none; }
@@ -66,7 +66,9 @@
 
 .fee-form { display: grid; gap: var(--space-6); }
 .fee-form > * { min-width: 0; }
-.fee-form aside { align-self: start; }
+.fee-form aside { grid-column: auto; align-self: start; }
+.fee-form .fee-amounts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.fee-form .due-list { padding-block-start: var(--space-4); border-block-start: 1px solid var(--line); }
 
 @media (min-width: 992px) {
   .fee-form { grid-template-columns: minmax(0, 34rem) minmax(0, 1fr); gap: var(--space-7); }
@@ -95,7 +97,7 @@
 .part-row .field { margin-block-end: var(--space-3); }
 .part-row .field > label { font-size: var(--size-label); }
 .part-row .field .optional { display: none; } /* an empty row is left out, a half row is not */
-.part-number { grid-row: 1; padding-block-start: 1.875rem; color: var(--muted); line-height: var(--control-height); }
+.part-number { grid-row: 1; padding-block-start: 1.75rem; color: var(--muted); line-height: var(--control-height); }
 .part-number::before { content: counter(part); }
 .part-row .btn { margin-block-start: 1.75rem; color: var(--muted); }
 
@@ -113,6 +115,7 @@
 
 .fee-stats .stat:not(:first-child) dd { font-size: 1.5rem; line-height: 1.725; }
 .my-fee-parts { display: grid; gap: var(--space-5) var(--space-7); }
+.my-fee-parts > :only-child { grid-column: 1 / -1; }
 .my-fee-summary { display: grid; align-content: start; gap: var(--space-4); }
 .my-fee h3 { margin-block-end: var(--space-3); font-family: var(--font-body); font-size: var(--size-body); }
 
@@ -124,6 +127,15 @@
   .status-links a { min-height: 2.75rem; }
   .fee-pending .pills { margin-inline-start: 0; }
   .recorded .btn { flex: 1 1 100%; }
+  .part-row { grid-template-columns: 1rem minmax(0, 1fr) minmax(0, 1.3fr) 2.75rem; column-gap: var(--space-2); }
+}
+
+@media (max-width: 359.98px) {
+  .receipt-link, .table .day { white-space: normal; } /* a receipt number breaks at its hyphen */
+  .receipt-link .bi { display: none; }
+  .part-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 2.75rem; }
+  .part-number { display: none; }
+  .part-row .form-control { padding-inline: var(--space-2); }
 }
 
 @media (hover: hover) {

@@ -1,5 +1,8 @@
 {% extends "base.html" %}
 {# Pages without the sidebar: login, a forced password change, and errors. #}
+{# The tour needs its Start button and the bar at the top, which these pages don't have. #}
+{% block tour_styles %}{% endblock %}
+{% block tour %}{% endblock %}
 {% block body %}
 <div class="plain">
   <header class="plain-head">

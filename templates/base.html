@@ -14,7 +14,7 @@
   <link rel="stylesheet" href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}">
   <link rel="stylesheet" href="{% static 'css/tokens.css' %}">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
-  {% if tour_steps %}<link rel="stylesheet" href="{% static 'css/tour.css' %}">{% endif %}
+  {% block tour_styles %}{% if tour_steps %}<link rel="stylesheet" href="{% static 'css/tour.css' %}">{% endif %}{% endblock %}
   {% block styles %}{% endblock %}
 </head>
 <body>
@@ -58,7 +58,7 @@
   </div>
   <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}" defer></script>
   <script src="{% static 'js/ui.js' %}" type="module"></script>
-  {% if tour_steps %}{% include "core/tour.html" %}{% endif %}
+  {% block tour %}{% if tour_steps %}{% include "core/tour.html" %}{% endif %}{% endblock %}
   {% block scripts %}{% endblock %}
 </body>
 </html>

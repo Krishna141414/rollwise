@@ -3,6 +3,7 @@ import json
 import re
 
 import pytest
+from django.template.loader import render_to_string
 from django.urls import resolve, reverse
 
 from core.navigation import ADMIN_PAGES
@@ -66,3 +67,13 @@ def test_opening_every_page_of_the_tour_changes_nothing(client, admin):
         assert response.status_code == 200, url
         assert "data-camera" not in response.content.decode(), url
     assert every_row() == before
+
+
+@pytest.mark.parametrize("template", ["403.html", "403_csrf.html", "404.html", "500.html"])
+def test_an_error_page_has_nothing_of_the_tour(admin, rf, template):
+    """It has no Start tour button, so the script would stop with an error."""
+    request = rf.get("/")
+    request.user = admin
+    html = render_to_string(template, request=request)
+    assert "Go to the start page" in html or template == "403_csrf.html"
+    assert "tour" not in html.lower()

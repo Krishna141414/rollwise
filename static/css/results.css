@@ -3,7 +3,6 @@
 .sheet-head { margin-block-end: var(--space-4); }
 .sheet-head p { max-width: 70ch; margin: var(--space-1) 0 0; color: var(--muted); }
 
-.mark-sheet { position: relative; } /* keeps the words for screen readers inside the scrolling frame */
 .mark-sheet .table > :not(caption) > * > :not(:first-child) { text-align: center; }
 .mark-sheet .table > tbody > tr > td { padding: var(--space-1); }
 .mark-sheet .table > :not(caption) > * > .num:last-child { padding-inline: var(--space-4); text-align: end; white-space: nowrap; }

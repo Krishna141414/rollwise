@@ -142,6 +142,16 @@ function addRowDetails(table) {
   table.classList.add("has-details");
 }
 
+/** Only these may break in the middle. As a rule for every word, a narrow column would also split amounts and dates. */
+function markLongWords(area) {
+  const texts = document.createTreeWalker(area, NodeFilter.SHOW_TEXT);
+  while (texts.nextNode()) {
+    if (/\S{20}/.test(texts.currentNode.data)) texts.currentNode.parentElement.classList.add("long-word");
+  }
+}
+
+markLongWords(document.getElementById("main"));
+
 for (const table of document.querySelectorAll(".table-frame table")) {
   if (table.querySelector("thead .col-more")) addRowDetails(table);
 }

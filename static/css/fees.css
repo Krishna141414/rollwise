@@ -70,7 +70,8 @@
 .fee-form .fee-amounts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .fee-form .due-list { padding-block-start: var(--space-4); border-block-start: 1px solid var(--line); }
 
-@media (min-width: 992px) {
+/* Beside the menu there is no room for the amounts before this width. */
+@media (min-width: 1200px) {
   .fee-form { grid-template-columns: minmax(0, 34rem) minmax(0, 1fr); gap: var(--space-7); }
 }
 

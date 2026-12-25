@@ -49,6 +49,19 @@ def test_add_edit_and_switch_off_a_question(office, subject):
     assert office.post(reverse("question_status", args=[saved.pk]), {"status": "Gone"}).status_code == 400
 
 
+def test_an_old_tab_does_not_undo_a_question_that_was_saved_meanwhile(office, subject, add_question):
+    saved = add_question("What is a stack?")
+    url = reverse("question_edit", args=[saved.pk])
+    seen = lambda: re.search(r'name="seen" value="(\w+)"', office.get(url).content.decode())[1]
+    first_tab = second_tab = seen()
+    assert office.post(url, question(subject, question_text="What is a deque?", seen=first_tab)).status_code == 302
+    response = office.post(url, question(subject, question_text="What is a stack?", marks=5, seen=second_tab))
+    assert "This question was changed while this page was open." in text_of(response)
+    saved.refresh_from_db()
+    assert (saved.question_text, saved.marks) == ("What is a deque?", 2)
+    assert office.post(url, question(subject, marks=5, seen=seen())).status_code == 302
+
+
 @pytest.mark.parametrize(
     ("change", "message"),
     [

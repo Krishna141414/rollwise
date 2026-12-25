@@ -230,3 +230,34 @@ def test_a_new_roll_number_or_course_is_logged(office, admin, student, details):
     ]
     page = office.get(reverse("audit_log")).content.decode()
     assert "Roll number:" in page and "Course:" in page and "B.Tech CSE" in page
+
+
+# ---------- The same student in two tabs ----------
+
+
+def seen_on(page):
+    return re.search(r'name="seen" value="(\w+)"', page.content.decode())[1]
+
+
+def test_an_old_tab_does_not_undo_what_was_saved_meanwhile(office, student, details):
+    url, fields = reverse("student_edit", args=[student.pk]), details | {"roll_number": "0012"}
+    old_tab = seen_on(office.get(url))
+    User.objects.filter(pk=student.user_id).update(mobile="9000000009")  # the student saves a new number
+    response = office.post(url, fields | {"section": "C", "seen": old_tab})
+    message = "This student was changed while this page was open."
+    assert message in response.content.decode()
+    # The same page sent again is still the old one.
+    assert seen_on(response) == old_tab and message in office.post(url, fields | {"seen": old_tab}).content.decode()
+    student.refresh_from_db()
+    assert (student.section, student.user.mobile) == ("A", "9000000009")
+
+    assert office.post(url, fields | {"section": "C", "seen": seen_on(office.get(url))}).status_code == 302
+    student.refresh_from_db()
+    assert student.section == "C"
+
+
+def test_a_mistake_in_the_form_does_not_count_as_a_change(office, student, details):
+    url, fields = reverse("student_edit", args=[student.pk]), details | {"roll_number": "0012"}
+    response = office.post(url, fields | {"section": "", "seen": seen_on(office.get(url))})
+    assert "Enter the section." in response.content.decode() and "while this page was open" not in response.content.decode()
+    assert office.post(url, fields | {"seen": seen_on(response)}).status_code == 302

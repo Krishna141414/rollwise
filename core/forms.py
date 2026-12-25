@@ -1,3 +1,4 @@
+import hashlib
 import unicodedata
 from pathlib import Path
 
@@ -5,6 +6,7 @@ from django import forms
 from django.core.exceptions import ValidationError
 from django.forms.renderers import TemplatesSetting
 from django.forms.utils import pretty_name
+from django.utils.functional import cached_property
 
 from . import pdf
 
@@ -37,6 +39,32 @@ class PlainErrors:
             for code, text in texts.items():
                 if field.error_messages.get(code) in (None, default_text(field, code)):
                     field.error_messages[code] = text
+
+
+class RefusesOldPage:
+    """Goes before a form class that edits a record. A page that was opened before somebody else saved the record
+    would write its old values back, so it is refused. The page sends `form.seen` along as a hidden input."""
+
+    noun = ""
+
+    @cached_property
+    def saved(self) -> str:
+        """Stands for the values in the database right now."""
+        values = [(name, str(field.prepare_value(self.get_initial_for_field(field, name)))) for name, field in self.fields.items()]
+        return hashlib.sha256(repr(values).encode()).hexdigest()
+
+    @property
+    def seen(self) -> str:
+        """After a mistake in the form it is still the page that was opened first."""
+        return self.data.get("seen") or self.saved
+
+    def clean(self):
+        cleaned_data = super().clean()
+        if self.seen != self.saved:
+            raise ValidationError(
+                f"This {self.noun} was changed while this page was open. Cancel, open it again and make your change there."
+            )
+        return cleaned_data
 
 
 def printed_text(form: forms.Form, field: str, what: str = "name") -> str:

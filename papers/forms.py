@@ -5,7 +5,7 @@ from academics.forms import SubjectFilterForm
 from academics.models import Subject
 from attendance.forms import grouped_subjects
 from core import pdf
-from core.forms import PlainErrors
+from core.forms import PlainErrors, RefusesOldPage
 from core.models import Status
 from fees.forms import date_input
 
@@ -27,7 +27,8 @@ def same_words(text: str) -> str:
     return " ".join(text.split()).casefold()
 
 
-class QuestionForm(PlainErrors, forms.ModelForm):
+class QuestionForm(RefusesOldPage, PlainErrors, forms.ModelForm):
+    noun = "question"
     unit_number = forms.IntegerField(label="Unit", min_value=1, max_value=MAX_UNIT)
     marks = forms.IntegerField(min_value=1, max_value=100)
     question_type = forms.ChoiceField(label="Type", choices=Question.Type, widget=radio())

@@ -8,7 +8,7 @@ from academics.forms import AcademicYearField, grouped_courses, semester_choices
 from academics.models import Course
 from accounts.models import User
 from accounts.services import email_is_taken
-from core.forms import ExcelUploadForm, PlainErrors, printed_text
+from core.forms import ExcelUploadForm, PlainErrors, RefusesOldPage, printed_text
 from core.models import Status
 
 
@@ -88,9 +88,10 @@ class ContactForm(PlainErrors, forms.Form):
         return email
 
 
-class StudentForm(ContactForm, StudentDetailsForm, YearsForm):
+class StudentForm(RefusesOldPage, ContactForm, StudentDetailsForm, YearsForm):
     """Adds a student, or edits one when it gets the user of an existing student."""
 
+    noun = "student"
     course = forms.ModelChoiceField(Course.objects.none())
     field_order = [
         "roll_number", "name", "email", "mobile", "course", "semester", "section", "academic_year", "admission_year",

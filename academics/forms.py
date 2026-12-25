@@ -6,7 +6,7 @@ from django.core.exceptions import ValidationError
 from django.db.models import Max
 from django.utils import timezone
 
-from core.forms import PlainErrors
+from core.forms import PlainErrors, printed_text
 from core.models import Status
 
 from .models import Course, Department, Subject
@@ -51,7 +51,7 @@ class DepartmentForm(PlainErrors, forms.ModelForm):
         widgets = {"description": forms.Textarea(attrs={"rows": 3})}
 
     def clean_department_name(self):
-        name = " ".join(self.cleaned_data["department_name"].split())
+        name = printed_text(self, "department_name")
         if name_is_taken(Department.objects, self, department_name__iexact=name):
             raise ValidationError(f"{name} already exists.")
         return name
@@ -75,7 +75,7 @@ class CourseForm(PlainErrors, forms.ModelForm):
         self.fields["department"].empty_label = "Choose a department"
 
     def clean_course_name(self):
-        return " ".join(self.cleaned_data["course_name"].split())
+        return printed_text(self, "course_name")
 
     def clean_department(self):
         department = self.cleaned_data["department"]
@@ -122,10 +122,10 @@ class SubjectForm(PlainErrors, forms.ModelForm):
         self.fields["course"].choices = [("", "Choose a course"), *grouped_courses(courses)]
 
     def clean_subject_code(self):
-        return "".join(self.cleaned_data["subject_code"].split()).upper()
+        return "".join(printed_text(self, "subject_code", "code").split()).upper()
 
     def clean_subject_name(self):
-        return " ".join(self.cleaned_data["subject_name"].split())
+        return printed_text(self, "subject_name")
 
     def clean_maximum_marks(self):
         """Saved marks can't end up above the maximum."""

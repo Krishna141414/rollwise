@@ -258,3 +258,13 @@ def test_the_template_has_exactly_the_required_columns(office):
     sheet = openpyxl.load_workbook(io.BytesIO(response.content)).active
     assert [cell.value for cell in sheet[1]] == HEADINGS
     assert sheet.column_dimensions["A"].number_format == "@"
+
+
+def test_names_in_other_scripts_are_refused_and_accents_are_not(office):
+    rows = [change(name=name, roll=f"CS2500{n}", email=f"s{n}@example.com")
+            for n, name in enumerate(["आशा वर्मा", "ஆஷா", "José Núñez"], start=1)]
+    message = "Name: Use English letters, because this name is printed on receipts and reports."
+    response = upload(office, xlsx(*rows))
+    assert reasons(response) == {2: [message], 3: [message]}
+    confirm(office)
+    assert list(User.objects.filter(user_type="Student").values_list("name", flat=True)) == ["José Núñez"]

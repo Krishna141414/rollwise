@@ -311,3 +311,11 @@ def test_the_student_page_of_the_admin_lists_the_fees(office, student, fee, pay)
     pay(fee, "4000")
     page = office.get(reverse("student_detail", args=[student.pk]))
     assert "₹26,000.00" in text_of(page) and reverse("fee_detail", args=[fee.pk]) in page.content.decode()
+
+
+def test_a_fee_type_or_reference_that_would_print_wrongly_is_refused(office, course, fee):
+    details = {"fee_type": "शुल्क", "amount": "500", "course": course.pk, "semester": "3", "academic_year": "2026-27"}
+    assert "Use English letters, because this fee type is printed" in office.post(reverse("fee_structure_add"), details).content.decode()
+    payment = {"amount": "500", "payment_date": "2026-12-01", "mode": "UPI", "reference": "भुगतान", "pending_seen": "30000"}
+    text = office.post(reverse("fee_pay", args=[fee.pk]), payment).content.decode()
+    assert "Use English letters, because this reference is printed" in text and not fee.payments.exists()

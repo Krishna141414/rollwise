@@ -1,5 +1,6 @@
 """What every PDF shares: the fonts, the colours and the text styles."""
 import re
+import unicodedata
 
 from django.conf import settings
 from reportlab.lib.colors import HexColor
@@ -42,11 +43,27 @@ def has_letter(font: str, letter: str) -> bool:
 
 
 def unprintable(text: str) -> list[str]:
-    """The characters that would come out as an empty box, each one once."""
+    """The characters that would come out as an empty box or in the wrong shape, each one once."""
     return [
         letter for letter in dict.fromkeys(text)
-        if not letter.isspace() and not has_letter(REGULAR, letter) and not has_letter(MATHS, letter)
+        if not letter.isspace() and (is_hindi(letter) or not has_letter(REGULAR, letter) and not has_letter(MATHS, letter))
     ]
+
+
+def is_hindi(letter: str) -> bool:
+    """Noto Sans has these letters, but ReportLab doesn't join them or change their order."""
+    return unicodedata.name(letter, "").startswith("DEVANAGARI")
+
+
+def is_english(text: str) -> bool:
+    """For names. Accents like é are fine, and so is every other sign that Noto Sans has."""
+    return all(
+        letter.isspace() or has_letter(REGULAR, letter) and (
+            letter.isascii() or unicodedata.name(letter, "").startswith("LATIN")
+            or not (letter.isalnum() or unicodedata.combining(letter)) and not is_hindi(letter)
+        )
+        for letter in text
+    )
 
 
 def with_maths(markup: str) -> str:

@@ -193,3 +193,23 @@ def test_contact_form_refuses_an_email_that_is_taken(client, student, admin):
     client.force_login(student.user)
     response = client.post(reverse("profile"), {"mobile": "", "email": "OFFICE@example.com"})
     assert "office@example.com is already used." in response.content.decode()
+
+
+@pytest.mark.parametrize("name", ["आशा वर्मा", "Asha वर्मा", "આશા", "আশা", "ਆਸ਼ਾ", "ஆஷா", "ఆశా"])
+def test_a_name_that_would_print_wrongly_is_refused(office, details, name):
+    text = office.post(reverse("student_add"), details | {"name": name}).content.decode()
+    assert "Use English letters, because this name is printed on receipts and reports." in text
+    assert not Student.objects.exists()
+
+
+@pytest.mark.parametrize("name", ["José Núñez", "Zoë D'Souza-O’Neil", "Renu K. (Sr.)", "Łukasz Şahin"])
+def test_accents_stay_allowed_in_names(office, details, name):
+    office.post(reverse("student_add"), details | {"name": name})
+    assert User.objects.filter(name=name, user_type="Student").exists()
+
+
+def test_a_name_from_before_the_rule_stays_when_something_else_is_edited(office, student, details):
+    User.objects.filter(pk=student.user_id).update(name="आशा वर्मा")
+    office.post(reverse("student_edit", args=[student.pk]), details | {"name": "आशा वर्मा", "section": "C"})
+    student.refresh_from_db()
+    assert (student.user.name, student.section) == ("आशा वर्मा", "C")

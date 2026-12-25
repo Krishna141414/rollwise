@@ -8,7 +8,7 @@ from academics.forms import AcademicYearField, grouped_courses, semester_choices
 from academics.models import Course
 from accounts.models import User
 from accounts.services import email_is_taken
-from core.forms import ExcelUploadForm, PlainErrors
+from core.forms import ExcelUploadForm, PlainErrors, printed_text
 from core.models import Status
 
 
@@ -42,7 +42,7 @@ class StudentDetailsForm(PlainErrors, forms.Form):
         return self.cleaned_data["roll_number"].upper()
 
     def clean_name(self):
-        return " ".join(self.cleaned_data["name"].split())
+        return printed_text(self, "name")
 
     def clean_email(self):
         return self.cleaned_data["email"].lower()

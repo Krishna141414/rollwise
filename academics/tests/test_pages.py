@@ -150,3 +150,35 @@ def test_the_academic_year_starts_in_june(monkeypatch, today, year):
 def test_a_wrong_academic_year_is_refused(text):
     with pytest.raises(ValidationError, match="like 2026-27"):
         AcademicYearField().clean(text)
+
+
+# ---------- Names are printed ----------
+
+ENGLISH = "Use English letters, because this"
+OTHER_SCRIPTS = ["हिन्दी", "ગુજરાતી", "বাংলা", "ਪੰਜਾਬੀ", "தமிழ்", "తెలుగు", "Physics हि", "भौतिकी १"]
+
+
+@pytest.mark.parametrize("name", OTHER_SCRIPTS)
+@pytest.mark.parametrize(
+    ("kind", "field"),
+    [("department", "department_name"), ("course", "course_name"), ("subject", "subject_name"), ("subject", "subject_code")],
+)
+def test_a_name_that_would_print_wrongly_is_refused(office, details, kind, field, name):
+    html = office.post(reverse(f"{kind}_add"), details[kind] | {field: name}).content.decode()
+    assert html.count(ENGLISH) == 1 and "is printed on receipts and reports." in html
+    assert (Department.objects.count(), Course.objects.count(), Subject.objects.count()) == (1, 1, 0)
+
+
+@pytest.mark.parametrize("name", ["Génie Électrique", "Études e\u0301", "Arts & Crafts – “Level 2”", "R&D (Year 1/2)"])
+def test_accents_and_signs_stay_allowed_in_names(office, details, name):
+    office.post(reverse("department_add"), details["department"] | {"department_name": name})
+    assert Department.objects.filter(department_name=name.replace("e\u0301", "é")).exists()
+
+
+def test_a_name_from_before_the_rule_stays_as_it_is(office, course, details):
+    """The rest of the record can still be edited."""
+    Department.objects.update(department_name="हिन्दी विभाग")
+    url = reverse("department_edit", args=[course.department_id])
+    assert office.post(url, {"department_name": "हिन्दी विभाग", "description": "New"}).status_code == 302
+    assert (Department.objects.get().department_name, Department.objects.get().description) == ("हिन्दी विभाग", "New")
+    assert ENGLISH in office.post(url, {"department_name": "हिन्दी", "description": ""}).content.decode()

@@ -7,7 +7,7 @@ from django.utils import timezone
 from academics.forms import AcademicYearField, grouped_courses, name_is_taken
 from academics.models import Course
 from attendance.forms import ClassFilterForm
-from core.forms import PlainErrors
+from core.forms import PlainErrors, printed_text
 from core.models import Status
 from core.money import rupees
 from students.models import Student
@@ -67,7 +67,7 @@ class StructureForm(PlainErrors, forms.ModelForm):
                 self.fields[name].disabled = True
 
     def clean_fee_type(self):
-        return " ".join(self.cleaned_data["fee_type"].split())
+        return printed_text(self, "fee_type", "fee type")
 
     def clean_amount(self):
         amount = self.cleaned_data["amount"]
@@ -152,6 +152,9 @@ class PaymentForm(PlainErrors, forms.Form):
         widget=forms.HiddenInput,
         error_messages=dict.fromkeys(("required", "invalid"), "Load the page again, then record the payment."),
     )
+
+    def clean_reference(self):
+        return printed_text(self, "reference", "reference")
 
 
 class TermsForm(PlainErrors, forms.Form):

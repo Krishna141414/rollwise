@@ -130,6 +130,11 @@ def test_only_a_sign_that_no_font_has_is_unprintable():
     assert pdf.unprintable("x ≤ 语 and த 语 😀") == ["语", "த", "😀"]
 
 
+def test_hindi_is_unprintable_although_the_font_has_its_letters():
+    """ReportLab sets one letter after the other, but Hindi letters join and change places."""
+    assert pdf.unprintable("हिन्दी ₹5 ≤ १") == ["ह", "ि", "न", "्", "द", "ी", "१"]
+
+
 def test_a_paper_with_maths_in_every_place_is_built(bank, make_draft):
     paper = make_draft(exam_name="Test on R ⋈ S")
     Question.objects.filter(pk=paper.items.first().question_id).update(

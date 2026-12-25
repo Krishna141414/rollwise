@@ -55,6 +55,7 @@ def test_add_edit_and_switch_off_a_question(office, subject):
         ({"question_text": "  "}, "Enter the question"),
         ({"question_text": "what IS  a stack?"}, "already in the question bank"),
         ({"question_text": "Prove that 2 ∈ {1, 2} 语"}, "can't print"),
+        ({"question_text": "What is a क्षेत्र?"}, "can't print क ् ष"),
         ({"unit_number": 0}, "1 or more"),
         ({"marks": 0}, "1 or more"),
         ({"question_type": "Essay"}, "Choose the"),

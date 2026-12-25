@@ -1,9 +1,12 @@
+import unicodedata
 from pathlib import Path
 
 from django import forms
 from django.core.exceptions import ValidationError
 from django.forms.renderers import TemplatesSetting
 from django.forms.utils import pretty_name
+
+from . import pdf
 
 MAX_UPLOAD_BYTES = 2 * 1024 * 1024
 
@@ -34,6 +37,20 @@ class PlainErrors:
             for code, text in texts.items():
                 if field.error_messages.get(code) in (None, default_text(field, code)):
                     field.error_messages[code] = text
+
+
+def printed_text(form: forms.Form, field: str, what: str = "name") -> str:
+    """The tidy text of a field that is printed on receipts and reports.
+
+    Text that is already saved stays as it is, so the rest of an old record can still be edited.
+    """
+    text = " ".join(form.cleaned_data[field].split())
+    if field not in form.changed_data:
+        return text
+    text = unicodedata.normalize("NFC", text)  # é can also arrive as e and an accent, which would print apart
+    if not pdf.is_english(text):
+        raise ValidationError(f"Use English letters, because this {what} is printed on receipts and reports.")
+    return text
 
 
 def default_text(field: forms.Field, code: str):

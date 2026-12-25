@@ -127,9 +127,9 @@ def test_the_low_list_has_active_students_below_the_limit_lowest_first(student, 
     assert unmarked not in found
 
 
-def test_the_low_list_ignores_older_semesters(student, subject, hold):
+def test_the_low_list_ignores_older_semesters(student, subject, hold, admin):
     hold(subject, {student: "AAAA"})
-    update_student(student, {"semester": 4})
+    update_student(student, {"semester": 4}, by=admin)
     assert list(low_attendance()) == []
 
 

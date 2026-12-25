@@ -104,7 +104,7 @@ class StudentEditView(AdminRequiredMixin, FormView):
         return super().get_context_data(student=self.student, **kwargs)
 
     def form_valid(self, form):
-        update_student(self.student, form.cleaned_data)
+        update_student(self.student, form.cleaned_data, by=self.request.user)
         messages.success(self.request, "Student saved.")
         return redirect("student_detail", pk=self.student.pk)
 
@@ -160,6 +160,6 @@ class ProfileView(StudentRequiredMixin, FormView):
         return super().get_context_data(student=self.student, **kwargs)
 
     def form_valid(self, form):
-        update_student(self.student, form.cleaned_data)
+        update_student(self.student, form.cleaned_data, by=self.request.user)
         messages.success(self.request, "Contact details saved.")
         return redirect("profile")

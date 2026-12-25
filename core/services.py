@@ -25,3 +25,10 @@ def record_audit(
         new_value=new,
         reason=reason,
     )
+
+
+def record_changes(user: User, action: AuditLog.Action, target: Model, old: dict, new: dict) -> None:
+    """Records only the details that are different, and nothing when they are all the same."""
+    changed = [key for key in old if old[key] != new[key]]
+    if changed:
+        record_audit(user, action, target, old={key: old[key] for key in changed}, new={key: new[key] for key in changed})

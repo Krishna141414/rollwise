@@ -15,6 +15,7 @@ from core.models import Status
 
 from .forms import CourseForm, DepartmentForm, SubjectFilterForm, SubjectForm
 from .models import Course, Department, Subject
+from .services import save_subject, set_status
 
 
 @dataclass(frozen=True)
@@ -111,6 +112,9 @@ class RecordEditView(RecordFormMixin, UpdateView):
         messages.success(self.request, f"{self.kind.noun.title()} saved.")
         if self.kind is SUBJECT and form.leaves_old_results():
             messages.warning(self.request, "Saved results still use the old values. Open Results, then Grade rules, to update them.")
+        if self.kind is SUBJECT:
+            save_subject(form.instance, by=self.request.user)
+            return redirect(self.get_success_url())
         return super().form_valid(form)
 
 
@@ -122,8 +126,7 @@ class RecordStatusView(AdminRequiredMixin, View):
         status = request.POST.get("status")
         if status not in Status.values:
             return HttpResponseBadRequest("Unknown status.")
-        record.status = status
-        record.save(update_fields=["status"])
+        set_status(record, status, by=request.user)
         word = "activated" if status == Status.ACTIVE else "deactivated"
         messages.success(request, f"{self.kind.noun.title()} {word}.")
         return redirect(f"{self.kind.noun}_edit", pk=pk)

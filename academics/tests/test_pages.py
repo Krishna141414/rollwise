@@ -7,6 +7,7 @@ from django.urls import reverse
 from academics.forms import AcademicYearField, current_academic_year
 from academics.models import Course, Department, Subject
 from attendance.models import AttendanceSession
+from core.models import AuditLog
 
 pytestmark = pytest.mark.django_db
 
@@ -182,3 +183,45 @@ def test_a_name_from_before_the_rule_stays_as_it_is(office, course, details):
     assert office.post(url, {"department_name": "हिन्दी विभाग", "description": "New"}).status_code == 302
     assert (Department.objects.get().department_name, Department.objects.get().description) == ("हिन्दी विभाग", "New")
     assert ENGLISH in office.post(url, {"department_name": "हिन्दी", "description": ""}).content.decode()
+
+
+# ---------- Audit log ----------
+
+
+def logged():
+    return [(row.action, row.target_type, row.old_value, row.new_value) for row in AuditLog.objects.order_by("pk")]
+
+
+@pytest.mark.parametrize("kind", ["department", "course", "subject"])
+def test_switching_a_record_off_and_on_is_logged_once(office, admin, subject, kind):
+    record = {"department": subject.course.department, "course": subject.course, "subject": subject}[kind]
+    for status in ("Active", "Inactive", "Inactive", "Active"):  # a second tab can send the same again
+        office.post(reverse(f"{kind}_status", args=[record.pk]), {"status": status})
+    noun = kind.title()
+    assert logged() == [
+        (f"{noun} deactivated", noun, {"status": "Active"}, {"status": "Inactive"}),
+        (f"{noun} activated", noun, {"status": "Inactive"}, {"status": "Active"}),
+    ]
+    assert set(AuditLog.objects.values_list("user", "target_id")) == {(admin.pk, str(record.pk))}
+    page = office.get(reverse("audit_log")).content.decode()
+    assert f"{noun} deactivated" in page and str(record) in page.split("<tbody>")[1]
+
+
+def test_new_maximum_and_pass_marks_are_logged(office, subject, details):
+    url = reverse("subject_edit", args=[subject.pk])
+    same = details["subject"] | {"subject_code": "CS301", "subject_name": "Data Structures"}
+    office.post(url, same | {"credits": "4"})  # nothing about marks
+    assert logged() == []
+    office.post(url, same | {"maximum_marks": "80", "pass_marks": "32"})
+    office.post(url, same | {"maximum_marks": "80", "pass_marks": "35"})
+    assert logged() == [
+        ("Subject marks changed", "Subject", {"maximum_marks": 100, "pass_marks": 40}, {"maximum_marks": 80, "pass_marks": 32}),
+        ("Subject marks changed", "Subject", {"pass_marks": 32}, {"pass_marks": 35}),
+    ]
+    text = office.get(reverse("audit_log")).content.decode()
+    assert "Maximum marks:" in text and "Pass marks:" in text and "CS301 Data Structures" in text
+
+
+def test_a_refused_change_is_not_logged(office, subject, details):
+    office.post(reverse("subject_edit", args=[subject.pk]), details["subject"] | {"maximum_marks": "20"})
+    assert logged() == []

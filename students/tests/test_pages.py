@@ -213,3 +213,20 @@ def test_a_name_from_before_the_rule_stays_when_something_else_is_edited(office,
     office.post(reverse("student_edit", args=[student.pk]), details | {"name": "आशा वर्मा", "section": "C"})
     student.refresh_from_db()
     assert (student.user.name, student.section) == ("आशा वर्मा", "C")
+
+
+def test_a_new_roll_number_or_course_is_logged(office, admin, student, details):
+    mca = Course.objects.create(department=student.course.department, course_name="MCA", duration=2, total_semesters=4)
+    url, same = reverse("student_edit", args=[student.pk]), details | {"roll_number": "0012"}
+    office.post(url, same | {"name": "Asha V", "section": "C"})
+    assert not AuditLog.objects.exists()
+    office.post(url, same | {"roll_number": "CS25099"})
+    office.post(url, same | {"roll_number": "CS25100", "course": mca.pk})
+    rows = AuditLog.objects.order_by("pk")
+    assert [(row.user, row.action, row.target_id, row.old_value, row.new_value) for row in rows] == [
+        (admin, "Student record changed", str(student.pk), {"roll_number": "0012"}, {"roll_number": "CS25099"}),
+        (admin, "Student record changed", str(student.pk), {"roll_number": "CS25099", "course": "B.Tech CSE"},
+         {"roll_number": "CS25100", "course": "MCA"}),
+    ]
+    page = office.get(reverse("audit_log")).content.decode()
+    assert "Roll number:" in page and "Course:" in page and "B.Tech CSE" in page

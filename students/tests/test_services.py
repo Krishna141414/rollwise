@@ -124,8 +124,8 @@ def test_temporary_password_gets_the_full_hash_at_first_login(client, new_studen
     assert int(after.split("$")[1]) >= 1_000_000
 
 
-def test_changing_the_roll_number_changes_the_username(student):
-    update_student(student, {"roll_number": "CS25099", "name": "Asha V Verma"})
+def test_changing_the_roll_number_changes_the_username(student, admin):
+    update_student(student, {"roll_number": "CS25099", "name": "Asha V Verma"}, by=admin)
     saved = Student.objects.select_related("user").get()
     assert (saved.roll_number, saved.user.username, saved.user.name) == ("CS25099", "CS25099", "Asha V Verma")
     assert saved.section == "A"

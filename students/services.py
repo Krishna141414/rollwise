@@ -7,7 +7,7 @@ from academics.models import Course
 from accounts.models import User
 from accounts.services import end_sessions, give_temporary_password
 from core.models import AuditLog, Status
-from core.services import record_audit
+from core.services import record_audit, record_changes
 
 from .models import Student
 
@@ -46,8 +46,9 @@ def create_student(
 
 
 @transaction.atomic
-def update_student(student: Student, changes: dict[str, Any]) -> None:
+def update_student(student: Student, changes: dict[str, Any], *, by: User) -> None:
     """Keeps the login in step: the username is the roll number, and the department is the course's."""
+    old = {"roll_number": student.roll_number, "course": student.course.course_name}
     for field, value in changes.items():
         setattr(student.user if field in LOGIN_FIELDS else student, field, value)
     student.user.username = student.roll_number
@@ -55,6 +56,8 @@ def update_student(student: Student, changes: dict[str, Any]) -> None:
     student.full_clean()
     student.user.save(update_fields=["username", *LOGIN_FIELDS])
     student.save()
+    new = {"roll_number": student.roll_number, "course": student.course.course_name}
+    record_changes(by, AuditLog.Action.STUDENT_CHANGED, student, old, new)
 
 
 @transaction.atomic

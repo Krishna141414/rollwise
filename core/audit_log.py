@@ -8,6 +8,7 @@ from django import forms
 from django.db.models import QuerySet
 from django.utils.dateparse import parse_date
 
+from academics.models import Course, Department, Subject
 from accounts.models import User
 from attendance.models import Attendance
 from fees.models import FeePayment, FeeStructure, StudentFee
@@ -20,7 +21,8 @@ from .money import rupees
 from .reports import PeriodForm, day_text
 
 LABELS = {
-    "status": "Status", "method": "Marked by", "version": "Consent version", "samples": "Samples",
+    "status": "Status", "roll_number": "Roll number", "maximum_marks": "Maximum marks", "pass_marks": "Pass marks",
+    "method": "Marked by", "version": "Consent version", "samples": "Samples",
     "students": "Students", "course": "Course", "academic_year": "Academic year", "semester": "Semester",
     "fee_type": "Fee", "amount": "Amount", "due_date": "Due date", "concession": "Concession", "net": "Net fee",
     "due": "Due dates", "receipt": "Receipt", "mode": "Paid by", "exam": "Exam", "subject": "Subject", "marks": "Marks",
@@ -34,6 +36,9 @@ MONEY = {"amount", "concession", "net"}
 DATES = {"due_date"}
 
 TARGETS = {
+    "Department": (Department.objects.all(), str),
+    "Course": (Course.objects.select_related("department"), lambda course: f"{course}, {course.department}"),
+    "Subject": (Subject.objects.all(), str),
     "Student": (Student.objects.select_related("user"), str),
     "StudentFee": (
         StudentFee.objects.select_related("student__user", "fee_structure__course"),

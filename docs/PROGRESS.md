@@ -1,6 +1,6 @@
 # Progress
 
-**Phases 0 to 9 are done. Phase 10 is checked and fixed, except for the independent check (Reality Checker): not finished.**
+**Phases 0 to 10 are done. STOP 3: waiting for Krishna's okay. Phase 11 has not started.**
 
 Phase 4 had two parts. Both are tested with a real camera and two people, see the camera tests in its log.
 
@@ -11,14 +11,7 @@ Phase 4 had two parts. Both are tested with a real camera and two people, see th
 
 ## Next step
 
-Phase 10, step 5, the last part. Everything before it is done and committed.
-
-1. The Reality Checker was stopped early. Its three points are under "Independent check" in the Phase 10 log. On a separate test database, try each one first, then fix the real ones with a failing test first: the long word in `.table-frame` (`static/css/app.css`), the script error in `static/js/tour.js` on the 403 page, and names in Indian scripts in the PDFs. Then go through its "not checked" list. No new features.
-2. Run all tests once more. The last full run was 892 passed, on commit `33994b1`. Only this file changed after that.
-3. Update this file, commit, push, and stop any test servers on ports 8100 to 8109.
-4. Give Krishna the STOP 3 report: what was found and fixed, what is open, the slowest pages, the links to look at, the skills table. Then wait for an okay. Phase 11 has not started.
-
-Ponytail stays off for all of this.
+Phase 11 (README), after Krishna's okay on the STOP 3 report. The last full test run was 958 passed, on commit `905887f`. Only this file changed after that.
 
 ## Decisions
 
@@ -38,7 +31,9 @@ Ponytail stays off for all of this.
 - **Tables:** give a column the class `col-more` to move it behind a button on phones.
 - **Forms:** `ui.js` blocks a second click on every POST form until the next page loads. A POST that answers with a file download never loads a page, so its button would stay busy. Use a link for downloads, or handle that case.
 - **Reports:** a new report is one `Report` class (`core/reports.py`) with its filters, columns and `load()`, plus one line in `core/urls.py`. The screen, Excel and PDF come from that.
-- **Audit log:** a new detail in `record_audit` needs a label in `core/audit_log.py`. Without one it stays hidden, and a test fails.
+- **Long words:** `ui.js` marks every element with a word of 20 letters or more as `long-word`, and `app.css` breaks only those. A rule for all words would also split amounts and dates.
+- **Editing in two tabs:** `RefusesOldPage` in `core/forms.py` refuses a page that was opened before somebody else saved. Students and questions use it. The page has to send `form.seen` as a hidden input.
+- **Audit log:** `record_changes` in `core/services.py` records only what is different. A new detail in `record_audit` needs a label in `core/audit_log.py`. Without one it stays hidden, and a test fails.
 - **Large numbers of rows:** SQLite takes 32,766 values in one query, so lists for the whole college use a subquery and never a list of ids (`every_account` in `fees/services.py`).
 - **Templates:** Django calls a class that it is given. Set `do_not_call_in_templates = True` on it, as `Report` does.
 - **How it works:** the steps are in `core/how_it_works.py`, each with its real file and function. A test looks each one up, so renaming a function there fails the test until the step is changed too. `static/js/walk.js` plays the steps, `walk-face.js` and `walk-paper.js` have the movement for each one, and the names must match the keys in Python.
@@ -71,18 +66,18 @@ Ponytail stays off for all of this.
 - **Fees:** every rule is in `fees/services.py`. Pages, reports and `seed_demo` must go through it. `describe_fee` gives paid, pending, status, instalments and overdue for one fee. `every_account` does the same for many fees, and `add_up` adds them.
 - **Fees:** Paid, Partial and Pending are stored. Overdue is not, because it changes with the date, so it is shown beside the status.
 - **Fees:** a recorded payment can't be changed or cancelled in the app. The requirements don't ask for it.
-- **PDF:** `core/pdf.py` has the fonts, colours and mark for Phases 6 to 8. `fees/receipt.py` is the example. The font has the ₹ sign but no Indian-script letters.
+- **PDF:** `core/pdf.py` has the fonts, colours and mark for Phases 6 to 8. `fees/receipt.py` is the example. The font has the ₹ sign. Hindi letters print unjoined, and other Indian scripts are missing from it, so `printed_text` (`core/forms.py`) refuses both in names. Use it for every new field that is printed.
 - **Demo fees:** fixed dates, 12 November 2026 to 28 February 2027. A fee that is pending now becomes overdue after its date.
 
 - **Forms:** `{% button %}` stops with an error when it gets an empty `href`, so a Cancel link can't turn into a submit button. A variable from `{% url … as x %}` exists only inside its own block. `core/tests/test_cancel.py` opens every page with a form. A new page with an id in its address must be added to its `records`.
 - **Rows that can be added and removed:** `static/js/rows.js`, used for instalments and paper sections.
 - **Papers:** every rule is in `papers/services.py`, and the random choice is in `papers/paper_generator.py`. An approved paper is shown and printed from its own copy (`approved_copy`), never from the question bank.
-- **Papers, fonts:** signs that Noto Sans lacks, such as ⋈ ≤ ≥ ≠ ∈ √, are printed with Noto Sans Math (OFL, the licence is beside the font). The question form still refuses a sign that neither font has, and says which one. Noto Sans has Devanagari letters, but ReportLab doesn't join them correctly, so Hindi questions would look wrong.
+- **Papers, fonts:** signs that Noto Sans lacks, such as ⋈ ≤ ≥ ≠ ∈ √, are printed with Noto Sans Math (OFL, the licence is beside the font). The question form still refuses a sign that neither font has, and says which one. Hindi is refused too, because ReportLab doesn't join its letters.
 - **Papers, limits:** there is no "answer any five" choice and no PDF of a draft. The requirements don't ask for them.
 
 ## Phase log
 
-### Phase 10: check everything (independent check not finished)
+### Phase 10: check everything
 
 All of it on separate test databases with made-up data. Camera results are the ones from the camera test below.
 
@@ -116,29 +111,29 @@ All of it on separate test databases with made-up data. Camera results are the o
 - Impeccable, Design Auditor and the Vercel guidelines, on the real pages in both themes. No contrast, label, id or focus problem on any page. **Fixed:** small links on the dashboard cards are easier to hit, long lines are shorter, a hidden heading on phones is back for screen readers, table headers have a scope, and two clumsy messages have clear words.
 - **Removed:** `fonttools`, two unused imports, one unused style. Every template, script, address and style that is left is in use.
 
-**Independent check (Reality Checker): not finished**
+**Independent check (Reality Checker) and what came after it**
 
-It was stopped early to save the usage limit. It found no serious problem. The points below are its own words in short. They are not confirmed a second time and not fixed.
+It was stopped early to save the usage limit, and found no serious problem. Its three points were real. Each was tried first on a separate database, then fixed. The Python fixes started with a failing test. The two layout fixes started with a failing browser measurement, which is not part of the test suite.
 
-- **Low:** one very long word without a space (a 150-letter student name, a 100-letter department name) pushes table columns out of view at 1200 px and wider, with no scrolling. Seen on an attendance session at 1366 px (Status and Change cut off for the whole class) and on Departments at 1200 and 1280 px. Names with spaces wrap correctly. It points at `overflow: clip` on `.table-frame`.
-- **Very low:** opening `/me/` as Admin gives the right 403 page, but `tour.js` line 216 logs "Cannot set properties of null".
-- **Only a suspicion:** student names in Indian scripts are accepted, but the PDF font has no such letters, so receipts and reports may print them wrongly. Nobody has looked at such a PDF yet.
+- **Fixed, long words:** a 150-letter name or 100-letter department without spaces cut off columns on 33 pages, and in cards it ran off the screen. Now it wraps. Measured on 69 Admin and student pages at 390, 768, 1024, 1200, 1280, 1366 and 1440 px, with normal and with long data. Right after the fix, every text on the normal pages was in the same place as before.
+- **Fixed, tour script:** the 403, 404 and 500 pages no longer load it. No script error on any of them in a browser, also in the middle of a tour.
+- **Fixed, other scripts in PDFs:** names of students (form and Excel), departments, courses and subjects take English letters and accents only. The same goes for subject codes, fee types and payment references, which are printed too. Questions and paper titles refuse Hindi. Names that are already saved stay, and the rest of such a record can still be edited. The real database has none.
+- **Fixed, audit log:** it already had student activated or deactivated, password reset, fees, payments, marks, grade rules, attendance corrections, consent, faces, papers and Excel uploads. New: a student's course or roll number, a subject's maximum or pass marks, and activating or deactivating a department, course or subject. These three can't be deleted in the app. Passwords are never logged.
 
-It saw these working: fees and receipts, question papers, attendance by hand and by Excel, results and grade changes, accounts, 91 Admin addresses refused for a student, `<script>` shown as text, double clicks and three payments at once saved once, feedback, audit log, totals in the Excel reports.
+Then its "not checked" list:
 
-It did not check:
-
-- 390 px and the dark theme, and how the PDFs look (both were looked at earlier in this phase, but not by this second check)
-- What is inside the report PDFs
-- Editing or deactivating departments, courses and subjects
-- The lock after too many wrong logins
-- Two tabs at once, except for fees and approving a paper
-- Whether changes to students and academic records belong in the audit log. It saw none listed there
-- Swapping a single question in a paper
-- The camera
+- **Report PDFs:** all four, with and without filters, compared word by word with the rows, and the main totals with plain SQL. Nothing is missing.
+- **Departments, courses and subjects:** editing, deactivating and activating work, also with hand-made requests. Nothing is lost.
+- **Login lock:** closed after 5 wrong tries, still closed after 14 minutes and open after 15. Tries during the lock don't make it longer. Other students are not affected.
+- **Two tabs, fixed:** the second save silently undid the first one, even a mobile number that the student had just saved. Now it is refused with a message, for students and questions.
+- **Swapping one question in a paper:** this feature doesn't exist, only "Regenerate". The requirements don't ask for it.
+- **Found on the way, fixed:** on the payment page at 1024 px the pending amount was cut off, also with normal data.
 
 **Not fixed, with the reason**
 
+- Two tabs with the same department, course, subject or fee type: the last save still wins. Only students and questions were asked for.
+- Changing a student's name, email, semester or section, and adding a student by hand, are not in the audit log.
+- Between 768 and 1199 px some wide tables scroll sideways, and so does the mark sheet on phones. That is on purpose.
 - HTTPS, HSTS and a Content-Security-Policy: they belong to a real server, and this runs on localhost.
 - Very long names are cut after two lines in the title at 320 to 390 px. The full name is on the page.
 - Impeccable says the title sizes on phones are close together (18 and 22 px). `DESIGN_SYSTEM.md` sets them.

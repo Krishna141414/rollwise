@@ -1,6 +1,6 @@
 # Progress
 
-**Phases 0 to 10 are done. STOP 3: waiting for Krishna's okay. Phase 11 has not started.**
+**The project is finished. All phases, 0 to 11, are done.**
 
 Phase 4 had two parts. Both are tested with a real camera and two people, see the camera tests in its log.
 
@@ -11,11 +11,11 @@ Phase 4 had two parts. Both are tested with a real camera and two people, see th
 
 ## Next step
 
-Phase 11 (README), after Krishna's okay on the STOP 3 report. The last full test run was 958 passed, on commit `905887f`. Only this file changed after that.
+None. The last full test run was 958 passed, on 25 December 2026. Only documents, pictures and a licence note changed after it.
 
 ## Decisions
 
-- The ten planning files (`CLAUDE.md`, `BUILD_PROMPT.md` and every `.md` in `docs/` except this one) stay private. They are listed in `.git/info/exclude`, which is not part of the repo, so a new clone doesn't have them or the exclude list.
+- The ten planning files (`CLAUDE.md`, `BUILD_PROMPT.md` and every `.md` in `docs/` except this one) stay private, and so does `docs/EXPLAIN.md`, the owner's notes on which file does what. They are listed in `.git/info/exclude`, which is not part of the repo, so a new clone doesn't have them or the exclude list.
 - When a phase needs a browser check, the server is started and checked first, and only the link and what to look at are handed over. No `.env` edits or setup commands are asked for.
 - Phase 8 charts use the `dataviz` skill, with our palette and the rules in `docs/DESIGN_SYSTEM.md` section 7.
 - Design Auditor replaces SlopScan in Phase 10.
@@ -76,6 +76,16 @@ Phase 11 (README), after Krishna's okay on the STOP 3 report. The last full test
 - **Papers, limits:** there is no "answer any five" choice and no PDF of a draft. The requirements don't ask for them.
 
 ## Phase log
+
+### Phase 11: README and push
+
+- `README.md`: what the app does, a preview, setup on Windows, logins, how face attendance and question papers work, an architecture diagram, tests, face accuracy, privacy, limits and licences.
+- `docs/screenshots/` has nine pictures, 609 KB together. They come from a separate copy with its own database and made-up data. The only face is the drawing from "How it works".
+- Each licence was read at its source. Bootstrap, Bootstrap Icons and Chart.js in `static/vendor` are the same files as the published ones. The npm package of GSAP has no licence file, so `static/vendor/gsap/LICENSE.md` has its copyright line, a link to its terms and what they ask for.
+- The README was followed in a new folder, from the ZIP file on GitHub to an Admin login and a student login. Steps 1 to 6 of `setup.bat` took six minutes on a slow connection (97 seconds in Phase 10), and the demo data about one minute. The student had to choose a new password first, and got 403 on an Admin page.
+- Fixed in the README after that: the student logins stand in the middle of the output and are gone when the window closes, so it says to write them down first. It also explains the "Port 8000 is already in use" message and has the measured times.
+- Port 8000 was in use during the test, so the copy ran on port 8124. The Windows warnings for a downloaded `.bat` file are described but were not triggered in this test.
+
 
 ### Phase 10: check everything
 
@@ -210,7 +220,7 @@ Then its "not checked" list:
 
 ### Phase 4, closed: the two face limits
 
-Both are **dataset tests, not camera tests**. The results are Krishna's. Since Phase 9 `evaluate_class` can repeat the first one, but the AT&T photos are not on this laptop, so these numbers were never made by it. See the Phase 9 log.
+Both are **dataset tests, not camera tests**. The results are the owner's. Since Phase 9 `evaluate_class` can repeat the first one, but the AT&T photos are not on this laptop, so these numbers were never made by it. See the Phase 9 log.
 
 | Test | At the lower limit | At the limit we use |
 |---|---|---|

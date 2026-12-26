@@ -4,7 +4,7 @@ Rollwise is a web app for a college office. It takes attendance with a camera, k
 
 It is built with Django and runs on one Windows computer, without a cloud service or a paid API.
 
-[Preview](#preview) · [Features](#features) · [Run it on Windows](#run-it-on-windows) · [Get a login](#get-a-login) · [Face attendance](#how-face-attendance-works) · [Question papers](#how-a-question-paper-is-made) · [Architecture](#architecture) · [Tests](#run-the-tests) · [Face accuracy](#face-accuracy) · [Privacy](#privacy) · [Limits](#known-limits) · [Credits](#credits-and-licences)
+[Preview](#preview) · [Video](#video) · [Features](#features) · [Run it on Windows](#run-it-on-windows) · [Get a login](#get-a-login) · [Face attendance](#how-face-attendance-works) · [Question papers](#how-a-question-paper-is-made) · [Architecture](#architecture) · [Tests](#run-the-tests) · [Face accuracy](#face-accuracy) · [Privacy](#privacy) · [Limits](#known-limits) · [Credits](#credits-and-licences)
 
 ## Preview
 
@@ -29,6 +29,10 @@ A question paper and a fee receipt, both PDF files:
 A mark sheet and the fee collection report:
 
 <img src="docs/screenshots/results.webp" alt="Mark sheet of one course and semester with failed subjects in red" width="49%"> <img src="docs/screenshots/fee-report.webp" alt="Fee collection report with totals, filters and buttons for Excel and PDF" width="49%">
+
+## Video
+
+A full walkthrough of the code and the app: [watch the video on Google Drive](https://drive.google.com/file/d/13grfU6sYj6zkzJBr0Xih-wrCWtitkQNh/view?usp=sharing)
 
 ## Features
 
